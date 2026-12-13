@@ -368,7 +368,7 @@ static void uat_display_ms(const struct uat_adsb_mdb *mdb, FILE *to)
 
     fprintf(to,
             "MS:\n"
-            " Emitter category:  %s\n"
+            " MooseEmitter category:  %s\n"
             " Callsign:          %s%s\n"
             " Emergency status:  %s\n"
             " UAT version:       %u"
