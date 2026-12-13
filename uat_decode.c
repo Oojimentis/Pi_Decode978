@@ -1381,7 +1381,8 @@ char sev[128] = {0};
 #define NEXRAD_TTL_SECONDS 900             // 15 minutes
 
 typedef struct {
-    int active;
+ int active;
+    uint16_t product_id; // 63 = Regional, 64 = CONUS
     uint32_t block_id;
     int scale_factor;
     int south_hemi;
@@ -1414,15 +1415,17 @@ static void nexrad_block_location(uint32_t block_id, int scale_factor, int south
 }
 // Insert or update a decoded RLE block in the cache
 
-static void cache_upsert_nexrad_block(uint32_t block_id, int scale_factor, int south_hemi,
-                                      const uint8_t bins[128], time_t now) {
+static void cache_upsert_nexrad_block(uint16_t product_id, uint32_t block_id,
+                                      int scale_factor, int south_hemi,
+                                      const uint8_t *bins, time_t now) {
     int free_idx = -1;
     int oldest_idx = 0;
     time_t oldest_time = now + 1;
 
     for (int i = 0; i < MAX_NEXRAD_BLOCKS; i++) {
         if (nexrad_cache[i].active) {
-            if (nexrad_cache[i].block_id == block_id &&
+            if (nexrad_cache[i].product_id == product_id &&
+                nexrad_cache[i].block_id == block_id &&
                 nexrad_cache[i].scale_factor == scale_factor &&
                 nexrad_cache[i].south_hemi == south_hemi) {
                 memcpy(nexrad_cache[i].bins, bins, 128);
@@ -1440,9 +1443,11 @@ static void cache_upsert_nexrad_block(uint32_t block_id, int scale_factor, int s
 
     int target = (free_idx != -1) ? free_idx : oldest_idx;
     nexrad_cache[target].active = 1;
+    nexrad_cache[target].product_id = product_id;
     nexrad_cache[target].block_id = block_id;
     nexrad_cache[target].scale_factor = scale_factor;
     nexrad_cache[target].south_hemi = south_hemi;
+
     nexrad_cache[target].updated = now;
     memcpy(nexrad_cache[target].bins, bins, 128);
 }
@@ -1529,7 +1534,7 @@ static void flush_icing_cache_geojson(const char *geojson_path, time_t now) {
 }
 
 // Purge expired blocks and write the full active mosaic atomically to GeoJSON
-static void flush_nexrad_cache_geojson(const char *geojson_path, time_t now) {
+static void flush_nexrad_cache_geojson(const char *geojson_path, uint16_t target_product_id, time_t now) {
     if (!geojson_path || geojson_path[0] == '\0') return;
 
     char tmp_path[512];
@@ -1543,7 +1548,7 @@ static void flush_nexrad_cache_geojson(const char *geojson_path, time_t now) {
 
     for (int i = 0; i < MAX_NEXRAD_BLOCKS; i++) {
         if (!nexrad_cache[i].active) continue;
-
+if (nexrad_cache[i].product_id != target_product_id) continue; 
         if ((now - nexrad_cache[i].updated) > NEXRAD_TTL_SECONDS) {
             nexrad_cache[i].active = 0;
             continue;
@@ -1590,9 +1595,8 @@ static void flush_nexrad_cache_geojson(const char *geojson_path, time_t now) {
     rename(tmp_path, geojson_path);
 }
 
-void decode_fisb_nexrad_apdu(const uint8_t *data, size_t len, const char *geojson_path) {
-   size_t offset = 0;
-    time_t now = time(NULL);
+static void decode_fisb_nexrad_apdu(uint16_t product_id, const uint8_t *data, size_t len,
+                                    const char *geojson_path, time_t now) {   size_t offset = 0;
 
     while (offset + 3 <= len) {
         uint32_t hdr = ((uint32_t)data[offset] << 16) |
@@ -1619,21 +1623,21 @@ void decode_fisb_nexrad_apdu(const uint8_t *data, size_t len, const char *geojso
                 }
             }
 
-            cache_upsert_nexrad_block(block_id, scale_factor, south_hemi, bins, now);
+cache_upsert_nexrad_block(product_id, block_id, scale_factor, south_hemi, bins, now);
         } else {
             if (offset >= len) break;
             uint8_t bitmap_len = data[offset++] & 0x0F;
             if (offset + bitmap_len > len) break;
 
             uint8_t empty_bins[128] = {0};
-            cache_upsert_nexrad_block(block_id, scale_factor, south_hemi, empty_bins, now);
+cache_upsert_nexrad_block(product_id, block_id, scale_factor, south_hemi, empty_bins, now);
 
             for (uint8_t byte_i = 0; byte_i < bitmap_len; byte_i++) {
                 uint8_t b = data[offset++];
                 for (int bit = 0; bit < 8; bit++) {
                     if ((b >> bit) & 0x01) {
                         uint32_t empty_id = block_id + (byte_i * 8) + bit + 1;
-                        cache_upsert_nexrad_block(empty_id, scale_factor, south_hemi, empty_bins, now);
+                        cache_upsert_nexrad_block(product_id, empty_id, scale_factor, south_hemi, empty_bins, now);
                     }
                 }
             }
@@ -1641,7 +1645,11 @@ void decode_fisb_nexrad_apdu(const uint8_t *data, size_t len, const char *geojso
     }
 
     if (geojson_path != NULL) {
-        flush_nexrad_cache_geojson(geojson_path, now);
+        if (product_id == 63) {
+        flush_nexrad_cache_geojson("nexrad_63.geojson", 63, now);
+    } else if (product_id == 64) {
+        flush_nexrad_cache_geojson("nexrad_64.geojson", 64, now);
+    }
     }
 }
 
@@ -1755,6 +1763,336 @@ static void decode_fisb_icing(uint16_t product_id, const uint8_t *data, size_t l
         flush_icing_cache_geojson(icing_geojson_path, now);
     }
 }
+
+#define MAX_TURB_BLOCKS 1024
+#define TURB_TTL_SECONDS 1800 // 30 minutes (broadcast every 15 minutes)
+
+typedef struct {
+    int active;
+    uint32_t block_id;
+    int altitude_ft;
+    time_t updated;
+    uint8_t intensity[128];
+} turb_block_t;
+
+static turb_block_t turb_cache[MAX_TURB_BLOCKS];
+
+static void cache_upsert_turb_block(uint32_t block_id, int altitude_ft,
+                                    const uint8_t *intensity, time_t now) {
+    int free_idx = -1;
+    int oldest_idx = 0;
+    time_t oldest_time = turb_cache[0].updated;
+
+    for (int i = 0; i < MAX_TURB_BLOCKS; i++) {
+        if (turb_cache[i].active) {
+            if (turb_cache[i].block_id == block_id &&
+                turb_cache[i].altitude_ft == altitude_ft) {
+                turb_cache[i].updated = now;
+                memcpy(turb_cache[i].intensity, intensity, 128);
+                return;
+            }
+            if (turb_cache[i].updated < oldest_time) {
+                oldest_time = turb_cache[i].updated;
+                oldest_idx = i;
+            }
+        } else if (free_idx == -1) {
+            free_idx = i;
+        }
+    }
+
+    int target = (free_idx != -1) ? free_idx : oldest_idx;
+    turb_cache[target].active = 1;
+    turb_cache[target].block_id = block_id;
+    turb_cache[target].altitude_ft = altitude_ft;
+    turb_cache[target].updated = now;
+    memcpy(turb_cache[target].intensity, intensity, 128);
+}
+
+
+static void flush_turb_cache_geojson(const char *geojson_path, time_t now) {
+    if (!geojson_path || geojson_path[0] == '\0') return;
+
+    char tmp_path[512];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", geojson_path);
+
+    FILE *gj = fopen(tmp_path, "w");
+    if (!gj) return;
+
+    fprintf(gj, "{\"type\":\"FeatureCollection\",\"features\":[\n");
+    int first_feat = 1;
+
+    for (int i = 0; i < MAX_TURB_BLOCKS; i++) {
+        if (!turb_cache[i].active) continue;
+
+        if ((now - turb_cache[i].updated) > TURB_TTL_SECONDS) {
+            turb_cache[i].active = 0;
+            continue;
+        }
+
+        double latN, lonW, latSize, lonSize;
+        nexrad_block_location(turb_cache[i].block_id, 1, 0,
+                              &latN, &lonW, &latSize, &lonSize);
+
+        double dlat = latSize / 4.0;
+        double dlon = lonSize / 32.0;
+        double latS = latN - latSize;
+
+        for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 32; col++) {
+                uint8_t val = turb_cache[i].intensity[row * 32 + col] & 0x07;
+                // Skip smooth/none (0) and No Data (7)
+                if (val == 0 || val == 7) continue;
+
+                double b_latS = latS + row * dlat;
+                double b_latN = b_latS + dlat;
+                double b_lonW = lonW + col * dlon;
+                double b_lonE = b_lonW + dlon;
+
+                if (!first_feat) fprintf(gj, ",\n");
+                first_feat = 0;
+
+                fprintf(gj,
+                        "{\"type\":\"Feature\",\"properties\":{\"altitude\":%d,\"intensity\":%u},"
+                        "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]]}}",
+                        turb_cache[i].altitude_ft, val,
+                        b_lonW, b_latN,
+                        b_lonE, b_latN,
+                        b_lonE, b_latS,
+                        b_lonW, b_latS,
+                        b_lonW, b_latN);
+            }
+        }
+    }
+
+    fprintf(gj, "\n]}\n");
+    fclose(gj);
+    rename(tmp_path, geojson_path);
+}
+
+static void decode_fisb_turbulence(uint16_t product_id, const uint8_t *data, size_t len,
+                                   const char *turb_geojson_path, time_t now) {
+    size_t offset = 0;
+
+    while (offset + 3 <= len) {
+        uint32_t hdr = ((uint32_t)data[offset] << 16) |
+                       ((uint32_t)data[offset + 1] << 8) |
+                       (uint32_t)data[offset + 2];
+        offset += 3;
+
+        int is_rle        = (hdr >> 23) & 0x01;
+        uint8_t alt_idx   = (hdr >> 20) & 0x07;
+        uint32_t block_id = hdr & 0xFFFFF;
+
+        int altitude_ft = 0;
+        if (product_id == 90) {
+            altitude_ft = (alt_idx + 1) * 2000;       // 2,000 .. 16,000 ft MSL
+        } else if (product_id == 91) {
+            if (alt_idx > 3) continue;                // 4..7 reserved
+            altitude_ft = 18000 + (alt_idx * 2000);   // 18,000 .. 24,000 ft MSL
+        }
+
+        uint8_t bins[128] = {0};
+
+        if (is_rle) {
+            if (offset >= len) break;
+            uint8_t rle_len = data[offset++]; // Number of RLE bytes in this block
+            if (offset + rle_len > len) break;
+
+            int bin_idx = 0;
+            for (uint8_t r = 0; r < rle_len && bin_idx < 128; r++) {
+                uint8_t b = data[offset++];
+                uint8_t intensity = (b >> 5) & 0x07;
+                int run = (b & 0x1F) + 1;
+                for (int k = 0; k < run && bin_idx < 128; k++) {
+                    bins[bin_idx++] = intensity;
+                }
+            }
+            cache_upsert_turb_block(block_id, altitude_ft, bins, now);
+        } else {
+            if (offset >= len) break;
+            uint8_t bitmap_len = data[offset++] & 0x0F;
+            if (offset + bitmap_len > len) break;
+
+            cache_upsert_turb_block(block_id, altitude_ft, bins, now);
+
+            for (uint8_t byte_i = 0; byte_i < bitmap_len; byte_i++) {
+                uint8_t b = data[offset++];
+                for (int bit = 0; bit < 8; bit++) {
+                    if ((b >> bit) & 0x01) {
+                        uint32_t empty_id = block_id + (byte_i * 8) + bit + 1;
+                        cache_upsert_turb_block(empty_id, altitude_ft, bins, now);
+                    }
+                }
+            }
+        }
+    }
+    if (turb_geojson_path != NULL) {
+        flush_turb_cache_geojson(turb_geojson_path, now);
+    }
+
+}
+
+#define MAX_CLOUDTOP_BLOCKS 1024
+#define CLOUDTOP_TTL_SECONDS 1800 // 30 minutes (broadcast every 15 minutes)
+
+typedef struct {
+    int active;
+    uint32_t block_id;
+    int scale_factor;
+    time_t updated;
+    uint8_t tops[128];
+} cloudtop_block_t;
+
+static cloudtop_block_t cloudtop_cache[MAX_CLOUDTOP_BLOCKS];
+
+static void cache_upsert_cloudtop_block(uint32_t block_id, int scale_factor,
+                                        const uint8_t *tops, time_t now) {
+    int free_idx = -1;
+    int oldest_idx = 0;
+    time_t oldest_time = cloudtop_cache[0].updated;
+
+    for (int i = 0; i < MAX_CLOUDTOP_BLOCKS; i++) {
+        if (cloudtop_cache[i].active) {
+            if (cloudtop_cache[i].block_id == block_id &&
+                cloudtop_cache[i].scale_factor == scale_factor) {
+                cloudtop_cache[i].updated = now;
+                memcpy(cloudtop_cache[i].tops, tops, 128);
+                return;
+            }
+            if (cloudtop_cache[i].updated < oldest_time) {
+                oldest_time = cloudtop_cache[i].updated;
+                oldest_idx = i;
+            }
+        } else if (free_idx == -1) {
+            free_idx = i;
+        }
+    }
+
+    int target = (free_idx != -1) ? free_idx : oldest_idx;
+    cloudtop_cache[target].active = 1;
+    cloudtop_cache[target].block_id = block_id;
+    cloudtop_cache[target].scale_factor = scale_factor;
+    cloudtop_cache[target].updated = now;
+    memcpy(cloudtop_cache[target].tops, tops, 128);
+}
+
+
+static void flush_cloudtop_cache_geojson(const char *geojson_path, time_t now) {
+    if (!geojson_path || geojson_path[0] == '\0') return;
+
+    char tmp_path[512];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", geojson_path);
+
+    FILE *gj = fopen(tmp_path, "w");
+    if (!gj) return;
+
+    fprintf(gj, "{\"type\":\"FeatureCollection\",\"features\":[\n");
+    int first_feat = 1;
+
+    for (int i = 0; i < MAX_CLOUDTOP_BLOCKS; i++) {
+        if (!cloudtop_cache[i].active) continue;
+
+        if ((now - cloudtop_cache[i].updated) > CLOUDTOP_TTL_SECONDS) {
+            cloudtop_cache[i].active = 0;
+            continue;
+        }
+
+        double latN, lonW, latSize, lonSize;
+        nexrad_block_location(cloudtop_cache[i].block_id,
+                              cloudtop_cache[i].scale_factor, 0,
+                              &latN, &lonW, &latSize, &lonSize);
+
+        double dlat = latSize / 4.0;
+        double dlon = lonSize / 32.0;
+        double latS = latN - latSize;
+
+        for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 32; col++) {
+                uint8_t val = cloudtop_cache[i].tops[row * 32 + col] & 0x07;
+                // Skip clear (0) and No Data (7)
+                if (val == 0 || val == 7) continue;
+
+                double b_latS = latS + row * dlat;
+                double b_latN = b_latS + dlat;
+                double b_lonW = lonW + col * dlon;
+                double b_lonE = b_lonW + dlon;
+
+                if (!first_feat) fprintf(gj, ",\n");
+                first_feat = 0;
+fprintf(gj,
+                        "{\"type\":\"Feature\",\"properties\":{\"top_level\":%u},"
+                        "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]]}}",
+                        val,
+                        b_lonW, b_latN,
+                        b_lonE, b_latN,
+                        b_lonE, b_latS,
+                        b_lonW, b_latS,
+                        b_lonW, b_latN);
+            }
+        }
+    }
+
+    fprintf(gj, "\n]}\n");
+    fclose(gj);
+    rename(tmp_path, geojson_path);
+}
+
+static void decode_fisb_cloudtops(const uint8_t *data, size_t len,
+                                  const char *cloudtop_geojson_path, time_t now) {
+    size_t offset = 0;
+
+    while (offset + 3 <= len) {
+        uint32_t hdr = ((uint32_t)data[offset] << 16) |
+                       ((uint32_t)data[offset + 1] << 8) |
+                       (uint32_t)data[offset + 2];
+        offset += 3;
+
+        int is_rle        = (hdr >> 23) & 0x01;
+        int scale_factor  = (hdr >> 21) & 0x03;
+        if (scale_factor == 0) scale_factor = 1; // Default 5x CONUS scaling
+        uint32_t block_id = hdr & 0xFFFFF;
+
+        uint8_t bins[128] = {0};
+
+        if (is_rle) {
+            if (offset >= len) break;
+            uint8_t rle_len = data[offset++];
+            if (offset + rle_len > len) break;
+
+            int bin_idx = 0;
+            for (uint8_t r = 0; r < rle_len && bin_idx < 128; r++) {
+                uint8_t b = data[offset++];
+                uint8_t level = (b >> 5) & 0x07;
+                int run = (b & 0x1F) + 1;
+                for (int k = 0; k < run && bin_idx < 128; k++) {
+                    bins[bin_idx++] = level;
+                }
+            }
+            cache_upsert_cloudtop_block(block_id, scale_factor, bins, now);
+        } else {
+            if (offset >= len) break;
+            uint8_t bitmap_len = data[offset++] & 0x0F;
+            if (offset + bitmap_len > len) break;
+
+            cache_upsert_cloudtop_block(block_id, scale_factor, bins, now);
+
+            for (uint8_t byte_i = 0; byte_i < bitmap_len; byte_i++) {
+                uint8_t b = data[offset++];
+                for (int bit = 0; bit < 8; bit++) {
+                    if ((b >> bit) & 0x01) {
+                        uint32_t empty_id = block_id + (byte_i * 8) + bit + 1;
+                        cache_upsert_cloudtop_block(empty_id, scale_factor, bins, now);
+                    }
+                }
+            }
+        }
+    }
+
+    if (cloudtop_geojson_path != NULL) {
+        flush_cloudtop_cache_geojson(cloudtop_geojson_path, now);
+    }
+}
+
 
 static void print_pirep_icing(const char *ic, FILE *to) {
     char sev[128];
@@ -3137,22 +3475,33 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
  
     case 63: // Regional NEXRAD
     case 64: // CONUS NEXRAD
-        decode_fisb_nexrad_apdu(apdu->data, apdu->length, "nexrad.geojson");
+        decode_fisb_nexrad_apdu(apdu->product_id,
+            (const uint8_t *)apdu->data,apdu->length,"nexrad.geojson",time(NULL));
     break;
 
     case 70: // Icing Forecast - Low (2,000 - 16,000 ft MSL)
     case 71: // Icing Forecast - High (18,000 - 24,000 ft MSL)
-         decode_fisb_icing(apdu->product_id,
-                          (const uint8_t *)apdu->data,
-                          apdu->length,
-                          "icing.geojson",
-                          time(NULL));
-        break;
+        decode_fisb_icing(apdu->product_id,(const uint8_t *)apdu->data,apdu->length,
+                          "icing.geojson", time(NULL));
+    break;
 
+    case 90: /* Product ID 90: Turbulence Forecast - Low (2,000 - 16,000 ft MSL) */
+    case 91: /* Product ID 91: Turbulence Forecast - High (18,000 - 24,000 ft MSL) */
+    {
+        fprintf(to, " Turbulence Forecast (%s): %d bytes\n",
+                (apdu->product_id == 90) ? "Low 2k-16k ft" : "High 18k-24k ft",
+                apdu->length);
+        decode_fisb_turbulence(apdu->product_id,(const uint8_t *)apdu->data,apdu->length,
+                               "turbulence.geojson", time(NULL));
+    }
+    break;
 
-
-
-
+    case 84: /* Product ID 84: Cloud Tops */
+    {
+        fprintf(to, " Cloud Tops: %d bytes\n", apdu->length);
+        decode_fisb_cloudtops((const uint8_t *)apdu->data, apdu->length, "cloudtops.geojson", time(NULL));
+    }
+    break;
 
     case 8:  /* Product ID 8: Graphical / Textual NOTAMs & TFRs */
     case 15:

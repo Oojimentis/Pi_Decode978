@@ -6,36 +6,88 @@
   <link rel="stylesheet" href="leaflet.css" />
   <script src="leaflet.js"></script>
   <style>
-    body, html, #map { height: 100%; margin: 0; background: #1a1a1a; font-family: monospace; }
+ body, html, #map { height: 100%; margin: 0; background: #1a1a1a; font-family: monospace; }
+
     #hud {
-      position: absolute; top: 10px; left: 50px; z-index: 1000;
-      background: rgba(0, 0, 0, 0.85); color: #0f0; padding: 10px 14px;
-      border: 1px solid #0f0; border-radius: 4px; font-size: 13px;
-      display: flex; flex-direction: column; gap: 8px;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 240px;
+      max-height: calc(100vh - 20px);
+      overflow-y: auto;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.85);
+      color: #0f0;
+      padding: 12px 14px;
+      border: 1px solid #0f0;
+      border-radius: 4px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+    #status {
+      line-height: 1.4;
+      word-break: break-word;
     }
     .controls {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      color: #eee; border-top: 1px solid #333; padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      color: #eee;
+      border-top: 1px solid #333;
+      padding-top: 8px;
+    }
+    .controls label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .controls label input[type="checkbox"] {
+      margin-right: 6px;
     }
     select {
-      background: #111; color: #0ff; border: 1px solid #0ff;
-      padding: 3px 6px; font-family: monospace; border-radius: 3px;
+      background: #111;
+      color: #0ff;
+      border: 1px solid #0ff;
+      padding: 3px 6px;
+      font-family: monospace;
+      border-radius: 3px;
+      width: 125px;
     }
-    label { cursor: pointer; user-select: none; }
     .legend {
-      display: flex; gap: 8px; font-size: 11px; color: #ccc; flex-wrap: wrap;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: #ccc;
+      border-top: 1px solid #222;
+      padding-top: 4px;
     }
     .swatch {
-      display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: middle;
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 5px;
+      vertical-align: middle;
     }
+
   </style>
 </head>
 <body>
   <div id="hud">
     <div id="status">Initializing map...</div>
     <div class="controls">
-      <label><input type="checkbox" id="toggleNexrad" checked /> NEXRAD</label>
-      <label><input type="checkbox" id="toggleIcing" checked /> Icing</label>
+    <label><input type="checkbox" id="toggle63" checked /> NEXRAD 63 (Regional)</label>
+    <label><input type="checkbox" id="toggle64" checked /> NEXRAD 64 (CONUS)</label>
+    <label><input type="checkbox" id="toggleIcing" checked /> Icing</label>
+    <label><input type="checkbox" id="toggleTurb" checked /> Turbulence</label>
+    <label><input type="checkbox" id="toggleClouds" checked /> Cloud Tops</label>
       <label>Alt:
         <select id="altSelect">
           <option value="all">All Altitudes</option>
@@ -59,21 +111,47 @@
           <option value="soft">Soft Radar</option>
         </select>
       </label>
-    </div>
-    <div class="legend">
-      <span>dBZ:</span>
-      <span><i class="swatch" style="background:#00e640"></i>15</span>
-      <span><i class="swatch" style="background:#aaff00"></i>30</span>
-      <span><i class="swatch" style="background:#ffee00"></i>40</span>
-      <span><i class="swatch" style="background:#ff8800"></i>45</span>
-      <span><i class="swatch" style="background:#ff1a1a"></i>50</span>
-      <span><i class="swatch" style="background:#e600e6"></i>55+</span>
-    </div>
   </div>
 
+  <div id="legendBox" style="display:flex; flex-direction:column; gap:4px; border-top:1px solid #333; padding-top:6px;">
+      <div class="legend" id="legNexrad">
+        <span style="min-width:62px; color:#8f8;">NEXRAD:</span>
+        <span><i class="swatch" style="background:rgb(0,204,51)"></i>5-15</span>
+        <span><i class="swatch" style="background:rgb(0,255,68)"></i>15-30</span>
+        <span><i class="swatch" style="background:rgb(170,255,0)"></i>30-40</span>
+        <span><i class="swatch" style="background:rgb(255,238,0)"></i>40-45</span>
+        <span><i class="swatch" style="background:rgb(255,136,0)"></i>45-50</span>
+        <span><i class="swatch" style="background:rgb(255,26,26)"></i>50-55</span>
+        <span><i class="swatch" style="background:rgb(220,0,220)"></i>55+ dBZ</span>
+      </div>
+      <div class="legend" id="legIcing">
+        <span style="min-width:62px; color:#6ff;">Icing:</span>
+        <span><i class="swatch" style="background:rgb(102,255,255)"></i>Trace</span>
+        <span><i class="swatch" style="background:rgb(0,204,255)"></i>Light</span>
+        <span><i class="swatch" style="background:rgb(51,136,255)"></i>Moderate</span>
+        <span><i class="swatch" style="background:rgb(195,40,255)"></i>Severe</span>
+      </div>
+      <div class="legend" id="legTurb">
+        <span style="min-width:62px; color:#fa4;">Turb:</span>
+        <span><i class="swatch" style="background:rgb(255,170,68)"></i>Light</span>
+        <span><i class="swatch" style="background:rgb(255,102,0)"></i>Moderate</span>
+        <span><i class="swatch" style="background:rgb(255,34,0)"></i>Severe</span>
+        <span><i class="swatch" style="background:rgb(204,0,68)"></i>Extreme</span>
+      </div>
+      <div class="legend" id="legClouds">
+        <span style="min-width:62px; color:#cfd;">Clouds:</span>
+        <span><i class="swatch" style="background:rgb(112,128,144)"></i>5k</span>
+        <span><i class="swatch" style="background:rgb(144,164,174)"></i>10k</span>
+        <span><i class="swatch" style="background:rgb(176,190,197)"></i>15k</span>
+        <span><i class="swatch" style="background:rgb(207,216,220)"></i>20k</span>
+        <span><i class="swatch" style="background:rgb(224,247,250)"></i>25k</span>
+        <span><i class="swatch" style="background:rgb(255,255,255)"></i>35k+ ft</span>
+      </div>
+    </div>>
+  </div>
 <div id="map"></div>
 
-  <script>
+<script>
     const statusEl = document.getElementById('status');
 
     window.onerror = function(msg, url, line) {
@@ -81,8 +159,11 @@
       statusEl.textContent = 'JS Error line ' + line + ': ' + msg;
     };
 
-    const toggleNexradEl = document.getElementById('toggleNexrad');
+    const toggleCloudsEl = document.getElementById('toggleClouds');
+    const toggle63El = document.getElementById('toggle63');
+    const toggle64El = document.getElementById('toggle64');
     const toggleIcingEl = document.getElementById('toggleIcing');
+    const toggleTurbEl = document.getElementById('toggleTurb');
     const altSelectEl = document.getElementById('altSelect');
     const renderModeEl = document.getElementById('renderMode');
 
@@ -92,26 +173,41 @@
       throw new Error('Leaflet missing');
     }
 
-    const map = L.map('map').setView([40.8, -73.4], 8);
+  function syncLegends() {
+      document.getElementById('legNexrad').style.display = (toggle63El.checked || toggle64El.checked) ? 'flex' : 'none';
+      document.getElementById('legIcing').style.display  = toggleIcingEl.checked ? 'flex' : 'none';
+      document.getElementById('legTurb').style.display   = toggleTurbEl.checked ? 'flex' : 'none';
+      document.getElementById('legClouds').style.display = toggleCloudsEl.checked ? 'flex' : 'none';
+    }
 
-    // Plain dark grey base map with zero labels or roads
-    const esriHost = ['server', 'arcgisonline', 'com'].join('.');
-    L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+  function hexToRgbObj(hex) {
+      const n = parseInt(hex, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  const map = L.map('map').setView([40.8, -73.4], 8);
+
+  const esriHost = ['server', 'arcgisonline', 'com'].join('.');
+  L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles Esri',
       maxZoom: 16
-    }).addTo(map);
+  }).addTo(map);
 
-    // Custom Leaflet Canvas Layer that interpolates bin centers into smooth weather radar bands
-    const SmoothRadarCanvas = L.Layer.extend({
+  const SmoothRadarCanvas = L.Layer.extend({
       initialize: function(options) {
-        this.palette = options.palette;
-        this.points = []; // [{lat, lng, val, dLat, dLng}]
+        this.palette = {};
+        for (const k in options.hexMap) {
+          this.palette[k] = hexToRgbObj(options.hexMap[k]);
+        }
+        this.points = [];
         this.opacity = options.opacity || 0.82;
+        this.zIndex = options.zIndex || 410;
       },
       onAdd: function(map) {
         this._map = map;
         this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated');
         this._canvas.style.pointerEvents = 'none';
+        this._canvas.style.zIndex = this.zIndex;
         map.getPanes().overlayPane.appendChild(this._canvas);
         map.on('moveend zoomend resize', this._redraw, this);
         this._redraw();
@@ -143,7 +239,7 @@
         }
         this._redraw();
       },
- _redraw: function() {
+      _redraw: function() {
         if (!this._map || !this._canvas) return;
         const size = this._map.getSize();
         const topLeft = this._map.containerPointToLayerPoint([0, 0]);
@@ -157,33 +253,28 @@
 
         if (this.points.length === 0) return;
 
-        // Offscreen scalar intensity buffer (uses red channel to accumulate smooth field)
         const off = document.createElement('canvas');
         off.width = size.x;
         off.height = size.y;
         const octx = off.getContext('2d');
 
-        // Use 'lighten' blending so overlapping bin kernels take max intensity without over-saturating
         octx.globalCompositeOperation = 'lighten';
 
         for (let i = 0; i < this.points.length; i++) {
           const p = this.points[i];
           const cPt = this._map.latLngToContainerPoint([p.lat, p.lng]);
 
-          // Calculate pixel dimensions of this bin at current zoom, then expand into overlapping kernel
           const nwPt = this._map.latLngToContainerPoint([p.lat + p.dLat * 0.5, p.lng - p.dLng * 0.5]);
           const sePt = this._map.latLngToContainerPoint([p.lat - p.dLat * 0.5, p.lng + p.dLng * 0.5]);
           const binW = Math.abs(sePt.x - nwPt.x);
           const binH = Math.abs(sePt.y - nwPt.y);
 
-          // Skip off-screen points with generous margin
           const radius = Math.max(binW, binH) * 1.15;
           if (cPt.x + radius < 0 || cPt.x - radius > size.x ||
               cPt.y + radius < 0 || cPt.y - radius > size.y) {
             continue;
           }
 
-          // Encode intensity 1..7 into red channel (36..252)
           const level = Math.min(255, Math.round((p.val / 7) * 255));
           const grad = octx.createRadialGradient(cPt.x, cPt.y, radius * 0.15, cPt.x, cPt.y, radius);
           grad.addColorStop(0.0, 'rgba(' + level + ',0,0,1)');
@@ -195,29 +286,27 @@
           octx.arc(cPt.x, cPt.y, radius, 0, Math.PI * 2);
           octx.fill();
         }
-      // Map continuous scalar field to crisp NWS radar bands or smooth color ramp
-        const img = octx.getImageData(0, 0, size.x, size.y);
+  const img = octx.getImageData(0, 0, size.x, size.y);
         const data = img.data;
         const isContour = renderModeEl.value === 'contour';
         const alphaOut = Math.round(this.opacity * 255);
 
         for (let i = 0; i < data.length; i += 4) {
-          const scalar = data[i]; // 0..255 intensity
+          const scalar = data[i];
           const alpha = data[i + 3];
           if (alpha < 45 || scalar < 20) {
             data[i + 3] = 0;
             continue;
           }
 
-          // Quantize into 1..7 weather bands for clean, non-pixelated radar contours
           let band = Math.ceil((scalar / 255) * 7);
           if (band < 1) band = 1;
           if (band > 7) band = 7;
 
           const rgb = this.palette[band] || this.palette[1];
-          data[i]     = rgb[0];
-          data[i + 1] = rgb[1];
-          data[i + 2] = rgb[2];
+          data[i]     = rgb.r;
+          data[i + 1] = rgb.g;
+          data[i + 2] = rgb.b;
           data[i + 3] = isContour ? alphaOut : Math.round((alpha / 255) * alphaOut);
         }
 
@@ -225,145 +314,340 @@
       }
     });
 
-  function hexToRgb(hex) {
-      const n = parseInt(hex, 16);
-      return [ (n >> 16) & 255, (n >> 8) & 255, n & 255 ];
-    }
+  const nexradHexMap = {
+      1: '00cc33',
+      2: '00ff44',
+      3: 'aaff00',
+      4: 'ffee00',
+      5: 'ff8800',
+      6: 'ff1a1a',
+      7: 'dc00dc'
+  };
 
-    const nexradPalette = {
-      1: hexToRgb('00cc33'),
-      2: hexToRgb('00ff44'),
-      3: hexToRgb('aaff00'),
-      4: hexToRgb('ffee00'),
-      5: hexToRgb('ff8800'),
-      6: hexToRgb('ff1a1a'),
-      7: hexToRgb('dc00dc')
-    };
+  const icingHexMap = {
+      1: '66ffff',
+      2: '00ccff',
+      3: '3388ff',
+      4: '5555ff',
+      5: '8833ff',
+      6: 'aa22ff',
+      7: 'c328ff'
+  };
 
-    const icingPalette = {
-      1: hexToRgb('66ffff'),
-      2: hexToRgb('00ccff'),
-      3: hexToRgb('3388ff'),
-      4: hexToRgb('5555ff'),
-      5: hexToRgb('8833ff'),
-      6: hexToRgb('aa22ff'),
-      7: hexToRgb('c328ff')
-    };
+  const turbHexMap = {
+      1: 'ffaa44',
+      2: 'ff6600',
+      3: 'ff2200',
+      4: 'cc0044',
+      5: 'cc0044',
+      6: 'cc0044',
+      7: 'cc0044'
+  };
 
+  const cloudHexMap = {
+      1: '708090', // Low cloud tops (slate grey)
+      2: '90a4ae', // Medium-low tops (cool grey)
+      3: 'b0bec5', // Mid-level tops (silver)
+      4: 'cfd8dc', // High tops (bright silver-white)
+      5: 'e0f7fa', // Very high tops (ice white)
+      6: 'ffffff', // Extreme convective tops (pure white)
+      7: 'ffffff'
+  };
 
-
-
-    const radarLayer = new SmoothRadarCanvas({ palette: nexradPalette, opacity: 0.82 }).addTo(map);
-    const icingLayer = new SmoothRadarCanvas({ palette: icingPalette, opacity: 0.68 }).addTo(map);
+  const icingLayer = new SmoothRadarCanvas({ hexMap: icingHexMap, opacity: 0.65, zIndex: 410 }).addTo(map);
+  const turbLayer  = new SmoothRadarCanvas({ hexMap: turbHexMap,  opacity: 0.65, zIndex: 415 }).addTo(map);
+  const layer64    = new SmoothRadarCanvas({ hexMap: nexradHexMap, opacity: 0.72, zIndex: 420 }).addTo(map);
+  const layer63    = new SmoothRadarCanvas({ hexMap: nexradHexMap, opacity: 0.88, zIndex: 430 }).addTo(map);
+  const cloudLayer = new SmoothRadarCanvas({ hexMap: cloudHexMap, opacity: 0.48, zIndex: 405 }).addTo(map);
 
     let cachedIcingData = null;
-let initialFitDone = false;
-let nexradStatus = 'NEXRAD: waiting...';
-let icingStatus = 'Icing: waiting...';
-function updateStatus() {
-statusEl.style.color = '#0f0';
-statusEl.textContent = nexradStatus + ' | ' + icingStatus;
-}
-function renderIcingLayer() {
-if (!toggleIcingEl.checked || !cachedIcingData || !cachedIcingData.features) {
-icingLayer.setFeatures([], 'severity');
-icingStatus = toggleIcingEl.checked ? 'Icing: 0 bins' : 'Icing: hidden';
-updateStatus();
-return;
-}
-const selectedAlt = altSelectEl.value;
-const filtered = cachedIcingData.features.filter(function(f) {
-if (selectedAlt === 'all') return true;
-return String(f.properties.altitude) === selectedAlt;
-});
-// Scale severity 1..4 onto 1..7 band lookup
-const scaled = filtered.map(function(f) {
-return {
-geometry: f.geometry,
-properties: { band: Math.min(7, Math.round((f.properties.severity / 4) * 7)) }
-};
-});
-icingLayer.setFeatures(scaled, 'band');
-const altLabel = selectedAlt === 'all' ? 'all alts' : (selectedAlt + ' ft');
-icingStatus = 'Icing (' + altLabel + '): ' + filtered.length + '/' + cachedIcingData.features.length + ' bins';
-updateStatus();
-}
+    let cachedTurbData = null;
+    let initialFitDone = false;
 
-    async function refreshRadar() {
-      try {
-        const res = await fetch('nexrad.geojson?t=' + Date.now());
-        if (!res.ok) {
-          nexradStatus = 'NEXRAD: HTTP ' + res.status;
-          updateStatus();
-          return;
-        }
-        const data = await res.json();
-        const feats = data.features || null;
+    let status63 = '63(Reg): wait';
+    let status64 = '64(CONUS): wait';
+    let statusIcing = 'Icing: wait';
+    let statusClouds = 'Clouds: wait';
+    let statusTurb = 'Turb: wait';
 
-        if (toggleNexradEl.checked && feats && feats.length > 0) {
-          radarLayer.setFeatures(feats, 'intensity');
-          if (!initialFitDone && radarLayer.points.length > 0) {
-            const lats = radarLayer.points.map(function(p) { return p.lat; });
-            const lngs = radarLayer.points.map(function(p) { return p.lng; });
-            map.fitBounds([
-              [Math.min.apply(null, lats), Math.min.apply(null, lngs)],
-              [Math.max.apply(null, lats), Math.max.apply(null, lngs)]
-            ], { maxZoom: 9 });
-            initialFitDone = true;
-          }
-        } else {
-          radarLayer.setFeatures(null, 'intensity');
-        }
+  function updateStatus() {
+    statusEl.style.color = '#0f0';
+    statusEl.textContent = status63 + ' | ' + status64 + ' | ' + statusIcing + ' | ' + statusTurb + ' | ' + statusClouds;
+  }
 
-        const count = feats ? feats.length : 0;
-        nexradStatus = toggleNexradEl.checked ? ('NEXRAD: ' + count + ' bins') : 'NEXRAD: hidden';
+  function fitToPoints(points, maxZoom) {
+    if (initialFitDone || !points || points.length === 0) return;
+      let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+
+    for (let i = 0; i < points.length; i++) {
+      if (points[i].lat < minLat) minLat = points[i].lat;
+      if (points[i].lat > maxLat) maxLat = points[i].lat;
+      if (points[i].lng < minLng) minLng = points[i].lng;
+      if (points[i].lng > maxLng) maxLng = points[i].lng;
+    }
+
+      map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { maxZoom: maxZoom });
+      initialFitDone = true;
+  }
+
+  function renderIcingLayer() {
+      if (!toggleIcingEl.checked || !cachedIcingData || !cachedIcingData.features) {
+        icingLayer.setFeatures(null, 'severity');
+        statusIcing = toggleIcingEl.checked ? 'Icing: 0' : 'Icing: off';
         updateStatus();
-      } catch (e) {
-        nexradStatus = 'NEXRAD err: ' + e.message;
+        return;
+      }
+
+      const selectedAlt = altSelectEl.value;
+      const filtered = cachedIcingData.features.filter(function(f) {
+      
+        if (selectedAlt === 'all') return true;
+          return String(f.properties.altitude) === selectedAlt;
+      });
+
+      const scaled = filtered.map(function(f) {
+
+    return {
+      geometry: f.geometry,
+      properties: { band: Math.min(7, Math.round((f.properties.severity / 4) * 7)) }
+     };
+});
+
+  icingLayer.setFeatures(scaled, 'band');
+
+  const altLabel = selectedAlt === 'all' ? 'all' : (selectedAlt + 'ft');
+  statusIcing = 'Icing(' + altLabel + '): ' + filtered.length + '/' + cachedIcingData.features.length;
+  updateStatus();
+}
+
+  function renderTurbLayer() {
+    if (!toggleTurbEl.checked || !cachedTurbData || !cachedTurbData.features) {
+      turbLayer.setFeatures(null, 'intensity');
+      statusTurb = toggleTurbEl.checked ? 'Turb: 0' : 'Turb: off';
+      updateStatus();
+      return;
+    }
+  const selectedAlt = altSelectEl.value;
+  const filtered = cachedTurbData.features.filter(function(f) {
+
+  if (selectedAlt === 'all') return true;
+    return String(f.properties.altitude) === selectedAlt;
+});
+
+  const scaled = filtered.map(function(f) {
+    return {
+      geometry: f.geometry,
+      properties: { band: Math.min(7, Math.round((f.properties.intensity / 4) * 7)) }
+    };
+});
+
+  turbLayer.setFeatures(scaled, 'band');
+
+  const altLabel = selectedAlt === 'all' ? 'all' : (selectedAlt + 'ft');
+    statusTurb = 'Turb(' + altLabel + '): ' + filtered.length + '/' + cachedTurbData.features.length;
+    updateStatus();
+  }
+
+  async function refreshNexradFile(url, checkboxEl, targetLayer, label, onStatus) {
+    try {
+      const res = await fetch(url + '?t=' + Date.now());
+      if (!res.ok) {
+        onStatus(label + ': HTTP ' + res.status);
+        updateStatus();
+        return;
+      }
+
+      const data = await res.json();
+      const feats = data.features || null;
+
+      if (checkboxEl.checked && feats && feats.length > 0) {
+        targetLayer.setFeatures(feats, 'intensity');
+        fitToPoints(targetLayer.points, label.indexOf('63') !== -1 ? 9 : 7);
+      } else {
+          targetLayer.setFeatures(null, 'intensity');
+      }
+
+      const count = feats ? feats.length : 0;
+        
+      onStatus(checkboxEl.checked ? (label + ': ' + count) : (label + ': off'));
+      updateStatus();
+    } catch (e) {
+        onStatus(label + ' err');
+        updateStatus();
+      }
+}
+
+  function refreshAllNexrad() {
+    refreshNexradFile('nexrad_63.geojson', toggle63El, layer63, '63(Reg)', function(s) { status63 = s; });
+    refreshNexradFile('nexrad_64.geojson', toggle64El, layer64, '64(CONUS)', function(s) { status64 = s; });
+  }
+
+  async function refreshIcing() {
+    try {
+      const res = await fetch('icing.geojson?t=' + Date.now());
+      if (!res.ok) {
+        statusIcing = 'Icing: HTTP ' + res.status;
+        updateStatus();
+        return;
+      }
+      cachedIcingData = await res.json();
+      renderIcingLayer();
+      fitToPoints(icingLayer.points, 8);
+    } catch (e) {
+      statusIcing = 'Icing err';
+      updateStatus();
+    }
+}
+
+  async function refreshIcing() {
+    try {
+      const res = await fetch('icing.geojson?t=' + Date.now());
+      if (!res.ok) {
+        statusIcing = 'Icing: HTTP ' + res.status;
+        updateStatus();
+        return;
+      }
+      cachedIcingData = await res.json();
+      renderIcingLayer();
+      fitToPoints(icingLayer.points, 8);
+    } catch (e) {
+        statusIcing = 'Icing err';
         updateStatus();
       }
     }
 
-    async function refreshIcing() {
-      try {
-        const res = await fetch('icing.geojson?t=' + Date.now());
-        if (!res.ok) {
-          icingStatus = 'Icing: waiting (HTTP ' + res.status + ')';
-          updateStatus();
-          return;
-        }
-        cachedIcingData = await res.json();
-        renderIcingLayer();
-
-        if (!initialFitDone && icingLayer.points.length > 0) {
-          const lats = icingLayer.points.map(function(p) { return p.lat; });
-          const lngs = icingLayer.points.map(function(p) { return p.lng; });
-          map.fitBounds([
-            [Math.min.apply(null, lats), Math.min.apply(null, lngs)],
-            [Math.max.apply(null, lats), Math.max.apply(null, lngs)]
-          ], { maxZoom: 8 });
-          initialFitDone = true;
-        }
-      } catch (e) {
-        icingStatus = 'Icing err: ' + e.message;
+  async function refreshTurb() {
+    try {
+      const res = await fetch('turbulence.geojson?t=' + Date.now());
+      if (!res.ok) {
+        statusTurb = 'Turb: HTTP ' + res.status;
         updateStatus();
+        return;
       }
+      cachedTurbData = await res.json();
+      renderTurbLayer();
+      fitToPoints(turbLayer.points, 8);
+    } catch (e) {
+      statusTurb = 'Turb err';
+      updateStatus();
+    }
+  }
+
+  async function refreshClouds() {
+    try {
+      const res = await fetch('cloudtops.geojson?t=' + Date.now());
+      if (!res.ok) {
+        statusClouds = 'Clouds: HTTP ' + res.status;
+        updateStatus();
+        return;
+      }
+
+      const data = await res.json();
+      const feats = data.features || null;
+
+      if (toggleCloudsEl.checked && feats && feats.length > 0) {
+        cloudLayer.setFeatures(feats, 'top_level');
+        fitToPoints(cloudLayer.points, 8);
+      } else {
+        cloudLayer.setFeatures(null, 'top_level');
     }
 
-    toggleNexradEl.addEventListener('change', refreshRadar);
-    toggleIcingEl.addEventListener('change', renderIcingLayer);
-    altSelectEl.addEventListener('change', renderIcingLayer);
-    renderModeEl.addEventListener('change', function() {
-      radarLayer._redraw();
-      icingLayer._redraw();
+    const count = feats ? feats.length : 0;
+    statusClouds = toggleCloudsEl.checked ? ('Clouds: ' + count) : 'Clouds: off';
+    updateStatus();
+  } catch (e) {
+    statusClouds = 'Clouds err';
+    updateStatus();
+  }
+}
+
+  let cachedCloudData = null;
+
+  // Minimum cloud-top height (ft MSL) corresponding to top_level 1..6
+  const cloudMinAltFt = {
+      1: 5000,
+      2: 10000,
+      3: 15000,
+      4: 20000,
+      5: 25000,
+      6: 35000
+  };
+
+  function renderCloudLayer() {
+    if (!toggleCloudsEl.checked || !cachedCloudData || !cachedCloudData.features) {
+      cloudLayer.setFeatures(null, 'top_level');
+      statusClouds = toggleCloudsEl.checked ? 'Clouds: 0' : 'Clouds: off';
+      updateStatus();
+      return;
+    }
+
+    const selectedAlt = altSelectEl.value;
+    const filtered = cachedCloudData.features.filter(function(f) {
+        
+    if (selectedAlt === 'all') return true;
+      
+    const minFt = cloudMinAltFt[f.properties.top_level] || 0;
+    return minFt >= Number(selectedAlt);
     });
 
-    refreshRadar();
-    refreshIcing();
-    setInterval(refreshRadar, 5000);
-    setInterval(refreshIcing, 10000);
+    cloudLayer.setFeatures(filtered, 'top_level');
+    const altLabel = selectedAlt === 'all' ? 'all' : ('>=' + selectedAlt + 'ft');
+    statusClouds = 'Clouds(' + altLabel + '): ' + filtered.length + '/' + cachedCloudData.features.length;
+    updateStatus();
+  }
+
+  async function refreshClouds() {
+    try {
+      const res = await fetch('cloudtops.geojson?t=' + Date.now());
+      if (!res.ok) {
+        statusClouds = 'Clouds: HTTP ' + res.status;
+        updateStatus();
+        return;
+      }
+      cachedCloudData = await res.json();
+      renderCloudLayer();
+      fitToPoints(cloudLayer.points, 8);
+    } catch (e) {
+      statusClouds = 'Clouds err';
+      updateStatus();
+    }
+  }
+
+  toggle63El.addEventListener('change', refreshAllNexrad);
+  toggle64El.addEventListener('change', refreshAllNexrad);
+  toggleIcingEl.addEventListener('change', renderIcingLayer);
+  toggleTurbEl.addEventListener('change', renderTurbLayer);
+  toggleCloudsEl.addEventListener('change', refreshClouds);
+
+  altSelectEl.addEventListener('change', function() {
+    renderIcingLayer();
+    renderTurbLayer();
+  });
+    
+  renderModeEl.addEventListener('change', function() {
+    layer63._redraw();
+    layer64._redraw();
+    icingLayer._redraw();
+    turbLayer._redraw();
+    cloudLayer._redraw();
+  });
+
+  refreshAllNexrad();
+  refreshIcing();
+  refreshTurb();
+  refreshClouds();
+
+  setInterval(refreshClouds, 10000);
+  setInterval(refreshAllNexrad, 5000);
+  setInterval(refreshIcing, 10000);
+  setInterval(refreshTurb, 10000);
+
+  toggleCloudsEl.addEventListener('change', renderCloudLayer);
+  altSelectEl.addEventListener('change', function() {
+    renderIcingLayer();
+    renderTurbLayer();
+    renderCloudLayer();
+  });
   </script>
 </body>
 </html>
-
-
