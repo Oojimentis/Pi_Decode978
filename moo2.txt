@@ -188,247 +188,206 @@ INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 1
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 2
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 3
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 4
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 5
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 6
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 7
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 8
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 9
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 10
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 11
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 12
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 13
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 14
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 15
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 16
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 17
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 18
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 19
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 20
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 21
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 22
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 23
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 24
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 25
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 26
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 27
 
 INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 28
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 31
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 33
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 35
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 38
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 41
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 44
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 47
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 50
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 53
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 57
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 62
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 66
 
 INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 70
 
 UPLINK:
 
@@ -436,43 +395,36 @@ INFORMATION FRAME ( 48 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 71
 
 INFORMATION FRAME ( 51 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 72
 
 INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 73
 
 INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 74
 
 INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 75
 
 INFORMATION FRAME ( 54 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 76
 
 INFORMATION FRAME ( 55 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:04
-  [NEXRAD Cache] Active blocks in mosaic: 77
 
 UPLINK:
 
@@ -772,37 +724,31 @@ INFORMATION FRAME ( 49 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:06
-  [NEXRAD Cache] Active blocks in mosaic: 78
 
 INFORMATION FRAME ( 51 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:06
-  [NEXRAD Cache] Active blocks in mosaic: 78
 
 INFORMATION FRAME ( 52 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:06
-  [NEXRAD Cache] Active blocks in mosaic: 79
 
 INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:06
-  [NEXRAD Cache] Active blocks in mosaic: 79
 
 INFORMATION FRAME ( 55 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:06
-  [NEXRAD Cache] Active blocks in mosaic: 79
 
 INFORMATION FRAME ( 60 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:06
-  [NEXRAD Cache] Active blocks in mosaic: 79
 
 UPLINK:
 
@@ -2231,91 +2177,76 @@ INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 80
 
 INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 81
 
 INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 82
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 82
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 83
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 84
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 85
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 86
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 87
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 88
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 88
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 89
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 90
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 91
 
 INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 92
 
 UPLINK:
 
@@ -2323,91 +2254,76 @@ INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 93
 
 INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 94
 
 INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 95
 
 INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 95
 
 INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 95
 
 INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 96
 
 INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 97
 
 INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 98
 
 INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 99
 
 INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 100
 
 INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 101
 
 INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 102
 
 INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 103
 
 INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 104
 
 INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
  Product time:      17:18
-  [NEXRAD Cache] Active blocks in mosaic: 105
 
 UPLINK:
 
@@ -2795,13 +2711,6 @@ INFORMATION FRAME ( 111 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        70 (Icing Forecast - Low) - Graphic
  Product time:      17:00
- Data:              84 90 93 04 08 00 14 03 54 00 09 00 00 00 FF 01 ........T.......
-                    00 03 FF 00 00 01 08 01 09 03 00 01 BE 01 00 01 ................
-                    09 02 08 00 14 00 54 00 4C 00 0C 00 14 01 00 06 ......T.L.......
-                    FF 00 00 01 08 01 09 03 00 01 BE 01 00 01 09 02 ................
-                    08 00 09 00 0B 00 0C 02 14 00 00 05 FF 01 00 01 ................
-                    08 05 00 01 BE 01 00 00 09 02 08 01 09 00 0A 01 ................
-                    0B 00 14 01 0C 05 FF 0C 00 00 FF                ...........
 
 INFORMATION FRAME ( 114 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
@@ -2823,30 +2732,11 @@ INFORMATION FRAME ( 147 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        70 (Icing Forecast - Low) - Graphic
  Product time:      17:00
- Data:              F3 FB 2E 05 00 00 08 01 09 00 00 00 09 00 08 01 ................
-                    09 00 08 00 00 01 09 03 08 00 09 02 12 00 13 00 ................
-                    1B 00 1A 00 11 00 08 00 1A 02 00 01 08 09 09 00 ................
-                    00 01 09 02 08 00 00 00 09 00 11 00 12 01 13 00 ................
-                    1B 00 1A 01 11 00 1A 02 00 00 08 02 09 00 00 00 ................
-                    09 01 0A 01 08 01 09 00 00 03 09 00 00 01 08 00 ................
-                    11 01 1C 00 12 01 11 00 10 00 11 00 1A 03 00 01 ................
-                    09 01 00 00 09 00 0A 01 53 01 08 01 09 01 08 00 ........S.......
-                    09 01 11 01 08 00 11 01 1C 03 1A 00 1B 00 1A    ...............
 
 INFORMATION FRAME ( 149 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        70 (Icing Forecast - Low) - Graphic
  Product time:      17:00
- Data:              D4 38 B4 00 00 01 08 02 09 02 00 00 11 02 5A 00 .8............Z.
-                    5C 01 59 00 12 01 51 00 53 00 13 01 11 01 12 02 \.Y...Q.S.......
-                    11 03 1A 02 09 01 08 00 00 01 09 00 1C 01 5D 00 ..............].
-                    5C 00 5A 02 5C 02 1C 02 13 01 11 00 10 02 11 01 \.Z.\...........
-                    1A 01 25 01 0C 00 09 01 08 00 00 00 09 01 1C 01 ..%.............
-                    5D 00 5C 01 1C 01 5C 01 1C 00 11 02 13 00 09 00 ].\...\.........
-                    08 01 10 00 19 02 1A 01 25 01 0C 00 00 00 08 01 ........%.......
-                    00 01 08 01 11 01 5C 01 1C 00 5C 00 5A 00 14 00 ......\...\.Z...
-                    1C 00 11 00 12 01 13 01 09 01 11 00 19 02 1A 01 ................
-                    25                                              %
 
 UPLINK:
 
@@ -2854,31 +2744,11 @@ INFORMATION FRAME ( 151 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        70 (Icing Forecast - Low) - Graphic
  Product time:      17:00
- Data:              D3 FB 2E 04 00 00 08 00 53 00 5B 00 1A 00 10 00 ........S.[.....
-                    5C 00 59 00 1C 00 5C 00 11 00 08 04 51 01 5B 01 \.Y...\.....Q.[.
-                    5A 00 10 00 53 01 5D 00 5B 00 50 00 5B 02 00 01 Z...S.].[.P.[...
-                    1D 00 13 01 5B 00 5C 01 1C 01 5C 00 1C 01 08 03 ....[.\...\.....
-                    51 04 50 03 5C 00 5B 00 5C 00 1C 02 00 01 1D 01 Q.P.\.[.\.......
-                    1B 00 5B 02 5C 01 5B 00 10 00 08 00 10 02 51 01 ..[.\.[.......Q.
-                    50 02 51 01 65 00 5C 01 59 00 5B 00 5C 00 1C 02 P.Q.e.\.Y.[.\...
-                    00 00 13 00 1B 01 19 00 5B 01 5C 01 9D 00 53 00 ........[.\...S.
-                    50 00 08 00 10 07 51 01 65 01 59 00 19 00 59 00 P.....Q.e.Y...Y.
-                    64 00 1A                                        d..
 
 INFORMATION FRAME ( 151 bytes) - Type 0 (FIS-B APDU)
 FIS-B:
  Product ID:        70 (Icing Forecast - Low) - Graphic
  Product time:      17:00
- Data:              D3 E9 9A 00 13 01 5C 01 5B 02 5C 06 9D 01 08 01 ......\.[.\.....
-                    13 00 11 00 10 00 59 00 5A 00 5C 00 65 01 25 00 ......Y.Z.\.e.%.
-                    5C 00 59 00 10 01 00 00 13 01 5C 04 5B 06 9D 00 \.Y.......\.[...
-                    1C 00 10 01 13 00 10 00 51 00 59 00 5A 00 5D 00 ........Q.Y.Z.].
-                    65 01 25 00 65 00 59 02 00 00 54 00 5C 00 1C 00 e.%.e.Y...T.\...
-                    53 00 5B 00 18 01 5B 00 9C 01 9D 01 9C 01 9D 01 S.[...[.........
-                    1C 02 13 00 51 00 5C 00 1C 01 1D 01 25 04 00 01 ....Q.\.....%...
-                    5C 00 1C 00 53 00 5B 03 1B 00 1C 00 A5 02 A4 02 \...S.[.........
-                    1C 00 13 01 1C 00 5B 00 5C 00 1C 01 1D 01 25 00 ......[.\.....%.
-                    1B 03 00                                        ...
 
 UPLINK:
 

@@ -261,6 +261,7 @@ static void uat_display_sv(const struct uat_adsb_mdb *mdb, FILE *to)
 }
 
 static char base40_alphabet[40] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ  ..";
+
 static void uat_decode_ms(uint8_t *frame, struct uat_adsb_mdb *mdb)
 {
     uint16_t v;
@@ -368,7 +369,7 @@ static void uat_display_ms(const struct uat_adsb_mdb *mdb, FILE *to)
 
     fprintf(to,
             "MS:\n"
-            " MooseEmitter category:  %s\n"
+            " Emitter category:  %s\n"
             " Callsign:          %s%s\n"
             " Emergency status:  %s\n"
             " UAT version:       %u"
@@ -613,14 +614,12 @@ static void display_generic_data(uint8_t *data, uint16_t length, FILE *to)
 
 // fprintf(stderr, "%s", *data);
 
-   fprintf(to,
-           " Data:              ");
+   fprintf(to, " Data:              ");
    for (i = 0; i < length; i += 16) {
         unsigned j;
         
         if (i > 0)
-            fprintf(to,
-                    "                    ");
+            fprintf(to, "                    ");
         
         for (j = i; j < i+16; ++j) {
             if (j < length)
@@ -1389,6 +1388,7 @@ typedef struct {
     time_t updated;
     uint8_t bins[128];
 } nexrad_cached_block_t;
+
 static nexrad_cached_block_t nexrad_cache[MAX_NEXRAD_BLOCKS];
 
 static void nexrad_block_location(uint32_t block_id, int scale_factor, int south_hemi,                                double *latN, double *lonW,
@@ -1413,6 +1413,7 @@ static void nexrad_block_location(uint32_t block_id, int scale_factor, int south
     *latN = south_hemi ? -raw_lat : (raw_lat + BLOCK_HEIGHT);
 }
 // Insert or update a decoded RLE block in the cache
+
 static void cache_upsert_nexrad_block(uint32_t block_id, int scale_factor, int south_hemi,
                                       const uint8_t bins[128], time_t now) {
     int free_idx = -1;
@@ -1526,7 +1527,6 @@ static void flush_icing_cache_geojson(const char *geojson_path, time_t now) {
     fclose(gj);
     rename(tmp_path, geojson_path);
 }
-
 
 // Purge expired blocks and write the full active mosaic atomically to GeoJSON
 static void flush_nexrad_cache_geojson(const char *geojson_path, time_t now) {
@@ -1646,8 +1646,8 @@ void decode_fisb_nexrad_apdu(const uint8_t *data, size_t len, const char *geojso
 }
 
 static void cache_upsert_icing_block(uint32_t block_id, int altitude_ft,
-                                     const uint8_t *prob, const uint8_t *sev,
-                                     const uint8_t *sld, time_t now) {
+         const uint8_t *prob, const uint8_t *sev, const uint8_t *sld, time_t now) 
+{
     int free_idx = -1;
     int oldest_idx = 0;
     time_t oldest_time = icing_cache[0].updated;

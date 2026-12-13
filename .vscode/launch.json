@@ -1,0 +1,19 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+     "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run uat2text Pipeline",
+            "type": "cppdbg", 
+            "request": "launch",
+            "program": "/bin/bash",
+            "args": [
+                "-c",
+                "cat test.txt | grep '^+' | ./uat2text > moo2.txt"
+            ],
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}
