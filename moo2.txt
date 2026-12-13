@@ -1,0 +1,3728 @@
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 67 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KN38
+  Station Info: Grand Canyon Regional Airport (Wellsboro, PA)
+ Report time:       111655Z
+ Text:
+AUTO 26005KT 7SM FEW013 SCT018 SCT046 03/02 A2969 RMK  
+     AO2=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 260 deg at 5 kt
+    Visibility: 7 statute miles
+    Sky: Few clouds at 1300 ft AGL
+    Sky: Scattered clouds at 1800 ft AGL
+    Sky: Scattered clouds at 4600 ft AGL
+    Altimeter: 29.69 inHg
+    Temp / Dewpoint: 3.0 C (37.4 F) / 2.0 C (35.6 F)
+    Relative Humidity: 93%
+    Pressure Altitude: 230 ft | Density Altitude: -1155 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 67 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KOIC
+  Station Info: Lt Warren Eaton Airport (Norwich, NY)
+ Report time:       111655Z
+ Text:
+AUTO VRB02KT 10SM SCT028 SCT036 OVC050 04/01 A2967  
+     RMK AO2=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: Variable at 2 kt
+    Visibility: 10 statute miles
+    Sky: Scattered clouds at 2800 ft AGL
+    Sky: Scattered clouds at 3600 ft AGL
+    Sky: Overcast at 5000 ft AGL
+    Altimeter: 29.67 inHg
+    Temp / Dewpoint: 4.0 C (39.2 F) / 1.0 C (33.8 F)
+    Relative Humidity: 81%
+    Pressure Altitude: 250 ft | Density Altitude: -1011 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 67 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KCBE
+  Station Info: Greater Cumberland Regional Airport (Wiley Ford, WV)
+ Report time:       111655Z
+ Text:
+AUTO 30011G19KT 10SM OVC029 07/00 A2987 RMK AO2  
+     T00660004=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 300 deg at 11 kt, gusting to 19 kt
+    Visibility: 10 statute miles
+    Sky: Overcast at 2900 ft AGL
+    Altimeter: 29.87 inHg
+    Temp / Dewpoint: 6.6 C (43.9 F) / 0.4 C (32.7 F)
+    Relative Humidity: 65%
+    Pressure Altitude: 50 ft | Density Altitude: -946 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 69 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KRVL
+  Station Info: Mifflin County Airport (Reedsville, PA)
+ Report time:       111655Z
+ Text:
+AUTO VRB05G11KT 8SM SCT030 BKN050 BKN075 07/01 A2975  
+     RMK AO2=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: Variable at 5 kt, gusting to 11 kt
+    Visibility: 8 statute miles
+    Sky: Scattered clouds at 3000 ft AGL
+    Sky: Broken clouds at 5000 ft AGL
+    Sky: Broken clouds at 7500 ft AGL
+    Altimeter: 29.75 inHg
+    Temp / Dewpoint: 7.0 C (44.6 F) / 1.0 C (33.8 F)
+    Relative Humidity: 66%
+    Pressure Altitude: 170 ft | Density Altitude: -750 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 70 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KONX
+  Station Info: Currituck County Regional Airport (Maple, NC)
+ Report time:       111655Z
+ Text:
+AUTO 29008G17KT 260V330 10SM CLR 12/02 A2982 RMK AO2  
+     T01190020=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 290 deg at 8 kt, gusting to 17 kt
+    Visibility: 10 statute miles
+    Sky: Clear
+    Altimeter: 29.82 inHg
+    Temp / Dewpoint: 11.9 C (53.4 F) / 2.0 C (35.6 F)
+    Relative Humidity: 51%
+    Pressure Altitude: 100 ft | Density Altitude: -248 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 70 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KCGE
+  Station Info: Cambridge Dorchester Airport (Cambridge, MD)
+ Report time:       111655Z
+ Text:
+AUTO 33012G19KT 10SM FEW029 BKN070 OVC085 10/03 A2975  
+     RMK A01=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 330 deg at 12 kt, gusting to 19 kt
+    Visibility: 10 statute miles
+    Sky: Few clouds at 2900 ft AGL
+    Sky: Broken clouds at 7000 ft AGL
+    Sky: Overcast at 8500 ft AGL
+    Altimeter: 29.75 inHg
+    Temp / Dewpoint: 10.0 C (50.0 F) / 3.0 C (37.4 F)
+    Relative Humidity: 62%
+    Pressure Altitude: 170 ft | Density Altitude: -390 ft (at 0 ft field elev)
+
+UPLINK:
+
+INFORMATION FRAME ( 114 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/12 18:15
+  Station Info: LaGuardia Airport (New York, NY)
+ NOTAM Record (Facility: KLGA, Report ID: 3035, Ver: 2, Format: 2):
+  Text: 3TNOTAM-D KLGA.12/143 121815Z !LGA 12/143 LGA AIRSPACE SEE FDC 6/2178 ZDC, 6/2175 ZNY, 6/2177 ZBW 91.141 VIP 2612121815-2612130045
+
+  Decoded:      !LGA 12/143 LGA AIRSPACE SEE FDC 6/2178 ZDC, 6/2175 ZNY, 6/2177 ZBW 91.141 VIP
+  Effective:    2026-12-12 18:15Z -> 2026-12-13 00:45Z
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 1
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 2
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 3
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 4
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 5
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 6
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 7
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 8
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 9
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 10
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 11
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 12
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 13
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 14
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 15
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 16
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 17
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 18
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 19
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 20
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 21
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 22
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 23
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 24
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 25
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 26
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 27
+
+INFORMATION FRAME ( 8 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 28
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 31
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 33
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 35
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 38
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 41
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 44
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 47
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 50
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 53
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 57
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 62
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 66
+
+INFORMATION FRAME ( 9 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 70
+
+UPLINK:
+
+INFORMATION FRAME ( 48 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 71
+
+INFORMATION FRAME ( 51 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 72
+
+INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 73
+
+INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 74
+
+INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 75
+
+INFORMATION FRAME ( 54 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 76
+
+INFORMATION FRAME ( 55 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:04
+  [NEXRAD Cache] Active blocks in mosaic: 77
+
+UPLINK:
+
+INFORMATION FRAME ( 131 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/1 08:13
+  Station Info: Northeast Philadelphia Airport (Philadelphia, PA)
+ NOTAM Record (Facility: KPNE, Report ID: 3000, Ver: 2, Format: 2):
+  Text: STNOTAM-D KPNE.12/001 010813Z !PNE 12/001 PNE OBST TOWER LGT (ASR 1262942) 400410.00N0750031.30W (0.8NM S PNE) 185FT (60FT AGL) U/S 2612010813-2701150813
+
+  Decoded:      !PNE 12/001 PNE Obstruction Tower Light (ASR 1262942) 400410.00N0750031.30W (0.8NM S PNE) 185FT (60FT Above Ground Level) Unserviceable
+  Effective:    2026-12-01 08:13Z -> 2027-01-15 08:13Z
+
+INFORMATION FRAME ( 132 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/9 22:55
+  Station Info: Windham Airport (North Windham, CT)
+ NOTAM Record (Facility: KIJD, Report ID: 3003, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KIJD.12/014 092255Z !IJD 12/014 IJD OBST TOWER LGT (ASN 2019-ANE-3860-OE) 414448N0721328W (2NM W IJD) 525FT (95FT AGL) U/S 2612092255-2612232255
+
+  Decoded:      !IJD 12/014 IJD Obstruction Tower Light (ASN 2019-ANE-3860-OE) 414448N0721328W (2NM W IJD) 525FT (95FT Above Ground Level) Unserviceable
+  Effective:    2026-12-09 22:55Z -> 2026-12-23 22:55Z
+
+INFORMATION FRAME ( 132 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/4 01:05
+  Station Info: Mc Guire Air Force Base (Wrightstown, NJ)
+ NOTAM Record (Facility: KWRI, Report ID: 3000, Ver: 2, Format: 2):
+  Text: STNOTAM-D KWRI.12/001 040105Z !WRI 12/001 WRI OBST TOWER LGT (ASR 1064293) 395152.00N0743240.00W (9.3NM S WRI) 502FT (352FT AGL) U/S 2612040105-2703040105
+
+  Decoded:      !WRI 12/001 WRI Obstruction Tower Light (ASR 1064293) 395152.00N0743240.00W (9.3NM S WRI) 502FT (352FT Above Ground Level) Unserviceable
+  Effective:    2026-12-04 01:05Z -> 2027-03-04 01:05Z
+
+UPLINK:
+
+INFORMATION FRAME ( 43 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/4 01:04
+  Station Info: Atlantic City International Airport (Atlantic City, NJ)
+ NOTAM Record (Facility: KACY, Report ID: 3955, Ver: 2, Format: 8):
+  [NOTAM format 8 payload, 38 bytes]
+
+INFORMATION FRAME ( 43 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/9 22:49
+  Station Info: Waterbury Oxford Airport (Oxford, CT)
+ NOTAM Record (Facility: KOXC, Report ID: 3731, Ver: 2, Format: 8):
+  [NOTAM format 8 payload, 38 bytes]
+
+INFORMATION FRAME ( 57 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      15:15
+ RType: PIREP  Report location:   HFD
+ Report time:       111515Z
+ Text:
+PVD UA /OV HFD/TM 1515/FL05/TP P28A/TA 03/IC TRACE
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /PVD UA 
+    Location: HFD
+    Time: 15:15Z
+    Altitude: 500 ft (FL05)
+    Aircraft Type: P28A
+    Temperature: 03 C
+    Icing: TRACE
+ (TRACE
+)
+
+INFORMATION FRAME ( 67 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      15:18
+ RType: PIREP  Report location:   MLT
+ Report time:       111518Z
+ Text:
+MLT UA /OV MLT/TM 1518/FL240/TP DH8D/TB MOD CAT/RM +/- 50-100FT
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /MLT UA 
+    Location: MLT
+    Time: 15:18Z
+    Altitude: 24000 ft (FL240)
+    Aircraft Type: DH8D
+    Turbulence: Moderate Clear Air Turbulence (CAT)
+    Remarks: +
+    Field: /- 50-100FT
+
+
+INFORMATION FRAME ( 72 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      15:15
+ RType: PIREP  Report location:   KJST
+  Station Info: John Murtha Johnstown Cambria County Airport (Johnstown, PA)
+ Report time:       111515Z
+ Text:
+JST UA /OV KJST/TM 1515/FL002/TP CRJ2/SK BASES 002 AGL/RM DURD RWY 33
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /JST UA 
+    Location: KJST
+    Time: 15:15Z
+    Altitude: 200 ft (FL002)
+    Aircraft Type: CRJ2
+    Sky Cover: BASES 002 AGL
+    Remarks: DURD RWY 33
+
+
+UPLINK:
+
+INFORMATION FRAME ( 133 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/9 22:55
+  Station Info: Groton New London Airport (Groton, CT)
+ NOTAM Record (Facility: KGON, Report ID: 3003, Ver: 2, Format: 2):
+  Text: CTNOTAM-D KGON.12/012 092255Z !GON 12/012 GON OBST TOWER LGT (ASN 2012-ANE-224-OE) 412623N0720521W (6.9NM N GON) 237FT (222FT AGL) U/S 2612092255-2612232255
+
+  Decoded:      !GON 12/012 GON Obstruction Tower Light (ASN 2012-ANE-224-OE) 412623N0720521W (6.9NM N GON) 237FT (222FT Above Ground Level) Unserviceable
+  Effective:    2026-12-09 22:55Z -> 2026-12-23 22:55Z
+
+INFORMATION FRAME ( 136 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 06:50
+  Station Info: Pennridge Airport (Perkasie, PA)
+ NOTAM Record (Facility: KCKZ, Report ID: 3032, Ver: 2, Format: 2):
+  Text: 3TNOTAM-D KCKZ.12/131 110650Z !IPT 12/131 CKZ OBST TOWER LGT (ASR 1026042) 402008.30N0751333.30W (4.3NM SE CKZ) 875.7FT (210.0FT AGL) U/S 2612110650-2703110650
+
+  Decoded:      !IPT 12/131 CKZ Obstruction Tower Light (ASR 1026042) 402008.30N0751333.30W (4.3NM SE CKZ) 875.7FT (210.0FT Above Ground Level) Unserviceable
+  Effective:    2026-12-11 06:50Z -> 2027-03-11 06:50Z
+
+INFORMATION FRAME ( 136 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/17 14:00
+  Station Info: Mc Guire Air Force Base (Wrightstown, NJ)
+ NOTAM Record (Facility: KWRI, Report ID: 3000, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KWRI.12/002 171400Z !WRI 12/002 WRI AIRSPACE FLTCK ACFT OPS WI AN AREA DEFINED AS 5NM RADIUS OF WRI SFC-3500FT AGL ACFT CS FLC95 2612171400-2612172200
+
+  Decoded:      !WRI 12/002 WRI AIRSPACE FLTCK ACFT OPS WI AN AREA DEFINED AS 5NM RADIUS OF WRI SFC-3500FT Above Ground Level ACFT CS FLC95
+  Effective:    2026-12-17 14:00Z -> 2026-12-17 22:00Z
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 52 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 A6 77 BF 08 A2 63 C8 08 A3 6E 56 08 A1 28 BE ..w...c...nV..(.
+                    08 AA E2 6F 08 AA D6 B8 08 AD 5E 1D 08 AC E4 05 ...o......^.....
+                    08 A4 D8 01 08 A3 7C C1 08 A9 D7 41 08 AD 6C F9 ......|....A..l.
+                    08 A5 A2 4F                                     ...O
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 60 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        12 (SIGMET) - Text/Graphic
+ Product time:      12/11 16:46
+ SIGMET Record 1 (Report ID: 65292, Overlay: 0x4F):
+  Text: M,KM3L,
+MH-M3L BLZ-M3K>TL ?M3KV
+  AIRMET Series:      UNKNOWN (General Weather Advisory)
+
+UPLINK:
+
+INFORMATION FRAME ( 4 bytes) - Type 14 (Reserved for Future Use (14))
+ Data:              01 60 4B 00                                     .`K.
+
+INFORMATION FRAME ( 55 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      15:41
+ RType: PIREP  Report location:   HAR
+ Report time:       111541Z
+ Text:
+MDT UA /OV HAR/TM 1541/FL045/TP E145/TB NEG 045
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /MDT UA 
+    Location: HAR
+    Time: 15:41Z
+    Altitude: 4500 ft (FL045)
+    Aircraft Type: E145
+    Turbulence: None (Negative) at 4,500 ft
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 43 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 14:42
+  Station Info: Lehigh Valley International Airport (Allentown/Bethlehem, PA)
+ NOTAM Record (Facility: KABE, Report ID: 83, Ver: 2, Format: 8):
+  [NOTAM format 8 payload, 38 bytes]
+
+INFORMATION FRAME ( 43 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 14:43
+  Station Info: Lehigh Valley International Airport (Allentown/Bethlehem, PA)
+ NOTAM Record (Facility: KABE, Report ID: 99, Ver: 2, Format: 8):
+  [NOTAM format 8 payload, 38 bytes]
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 75 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        13 (SUA Status) - Text/Graphic
+ Product time:      12/12 14:00
+ SUA Record (Facility: , Report ID: 1200, Ver: 2, Format: 2):
+  Text: CTSUA 121400 8264443|31068|W|M|SNAKE MOA|2612121400|2612122100|060|180|A|Y||||
+
+  Decoded SUA:
+    Designator: SNAKE MOA (Catalog ID: 31068, Type: W)
+    Status:     ACTIVE
+    Altitude:   FL060 to FL180
+    Effective:  2612121400Z to 2612122100Z
+    Catalog:    SNAKE MOA (Type=MOA | Chart Alt=6000 FT to 180 FL | Hours=0)
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 306 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        14 (G-AIRMET) - Text/Graphic
+ Product time:      12/11 14:45
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":14,"product_name":"G-AIRMET","record_id":"0x00000085","geom_type":"0xEF","valid_start":"12-11T15:00Z","valid_end":"12-11T18:00Z","altitude_ft":4000},"geometry":{"type":"Polygon","coordinates":[[[-62.05765,44.20555],[-63.50578,43.72765],[-64.43687,43.07465],[-66.99326,41.32782],[-68.29308,40.58968],[-69.70619,40.34729],[-71.07056,39.79385],[-72.57088,38.90465],[-74.40353,37.39815],[-75.36964,36.35719],[-75.89561,35.67741],[-76.84387,35.59845],[-78.39981,36.05301],[-79.50531,35.72067],[-80.90057,35.10201],[-81.89690,35.18715],[-83.03055,34.92622],[-84.01588,34.20387],[-85.24635,34.52728],[-86.17332,35.48447],[-86.75011,36.94908],[-88.01765,39.03099],[-89.02565,39.88655],[-90.51773,40.63568],[-91.27098,41.69243],[-91.69189,42.75604],[-91.72623,43.49213],[-92.08397,44.34494],[-93.27255,-44.81117],[-99.73526,-42.82608],[-100.97534,-42.18132],[-102.37129,-41.67114],[-103.56743,-41.90048],[-104.94484,-41.71646],[-105.38086,-41.16714],[-104.62280,-40.83344],[-104.07829,-40.53131],[-104.00482,-39.75952],[-104.31862,-38.64922],[-106.22269,-38.19122],[-107.26364,-38.09372],[-108.04230,-38.33611],[-108.78731,-39.37775],[-108.79005,-40.39467],[-109.85023,-41.32645],[-110.61996,-42.36946],[-62.05765,44.20555]]]}}]}
+
+UPLINK:
+
+INFORMATION FRAME ( 49 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:06
+  [NEXRAD Cache] Active blocks in mosaic: 78
+
+INFORMATION FRAME ( 51 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:06
+  [NEXRAD Cache] Active blocks in mosaic: 78
+
+INFORMATION FRAME ( 52 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:06
+  [NEXRAD Cache] Active blocks in mosaic: 79
+
+INFORMATION FRAME ( 53 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:06
+  [NEXRAD Cache] Active blocks in mosaic: 79
+
+INFORMATION FRAME ( 55 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:06
+  [NEXRAD Cache] Active blocks in mosaic: 79
+
+INFORMATION FRAME ( 60 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:06
+  [NEXRAD Cache] Active blocks in mosaic: 79
+
+UPLINK:
+
+INFORMATION FRAME ( 354 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        14 (G-AIRMET) - Text/Graphic
+ Product time:      12/11 14:45
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":14,"product_name":"G-AIRMET","record_id":"0x00000085","geom_type":"0xEF","valid_start":"12-11T18:00Z","valid_end":"12-11T21:00Z","altitude_ft":8000},"geometry":{"type":"Polygon","coordinates":[[[-62.74567,42.16003],[-64.11415,40.62950],[-64.42177,39.33311],[-65.12421,36.79390],[-65.62889,35.98572],[-66.61903,35.09514],[-67.88658,33.85574],[-69.18159,32.82166],[-70.93460,31.62689],[-72.91901,30.67589],[-77.36847,30.48500],[-78.40050,30.91415],[-79.18533,31.68869],[-80.00107,32.33688],[-81.19583,32.80449],[-83.09509,33.69987],[-84.97787,33.97247],[-87.42508,34.31580],[-88.48183,34.55338],[-89.71779,35.24757],[-91.01555,36.36269],[-91.40831,38.07930],[-92.13272,40.19417],[-92.41287,41.05934],[-92.57080,42.42302],[-93.09608,44.13895],[-93.92830,-44.38683],[-95.07637,-42.81029],[-96.51009,-41.33057],[-97.55447,-40.80597],[-98.85979,-40.62469],[-100.56061,-41.47957],[-100.90256,-42.52258],[-101.44020,-43.15430],[-103.28796,-44.30237],[-104.94141,44.42940],[-105.71594,43.05061],[-106.90590,41.46309],[-107.55341,40.75172],[-108.60603,40.17082],[-110.88364,39.51508],[-113.03352,39.03648],[-115.72929,38.21388],[-118.88306,37.62611],[-121.03844,37.48192],[-121.66122,37.09740],[-122.17484,36.31531],[-122.38426,35.26405],[-122.82509,34.60693],[-123.49251,33.88115],[-124.60762,33.14781],[-125.84770,32.56897],[-127.32880,32.17278],[-130.62607,32.49275],[-62.74567,42.16003]]]}}]}
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 73 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        13 (SUA Status) - Text/Graphic
+ Product time:      12/11 15:00
+ SUA Record (Facility: , Report ID: 1221, Ver: 2, Format: 2):
+  Text: 3TSUA 111500 8267870|7635|P|W|102-LOW|2612111500|2612112000|000|170|A|Y||||
+
+  Decoded SUA:
+    Designator: 102-LOW (Catalog ID: 7635, Type: P)
+    Status:     ACTIVE
+    Altitude:   FL000 to FL170
+    Effective:  2612111500Z to 2612112000Z
+
+INFORMATION FRAME ( 73 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        13 (SUA Status) - Text/Graphic
+ Product time:      12/11 15:00
+ SUA Record (Facility: , Report ID: 1221, Ver: 2, Format: 2):
+  Text: #TSUA 111500 8267869|7650|P|W|102-HIGH|2612111500|2612112000|180|450|A|Y||||
+
+  Decoded SUA:
+    Designator: 102-HIGH (Catalog ID: 7650, Type: P)
+    Status:     ACTIVE
+    Altitude:   FL180 to FL450
+    Effective:  2612111500Z to 2612112000Z
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 74 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        13 (SUA Status) - Text/Graphic
+ Product time:      12/11 17:00
+ SUA Record (Facility: , Report ID: 482, Ver: 2, Format: 2):
+  Text: CTSUA 111700 8257040|24049|P|B|AR330(W)|2612111700|2612111820|180|220|A|Y||||
+
+  Decoded SUA:
+    Designator: AR330(W) (Catalog ID: 24049, Type: P)
+    Status:     ACTIVE
+    Altitude:   FL180 to FL220
+    Effective:  2612111700Z to 2612111820Z
+
+INFORMATION FRAME ( 75 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/15 13:00
+  Station Info: Trenton Mercer Airport (Ewing Township, NJ)
+ NOTAM Record (Facility: KTTN, Report ID: 3005, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KTTN.12/022 151300Z !TTN 12/022 TTN TWY C CLSD 2612151300-2612151900
+
+  Decoded:      !TTN 12/022 TTN Taxiway C Closed
+  Effective:    2026-12-15 13:00Z -> 2026-12-15 19:00Z
+
+INFORMATION FRAME ( 76 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      14:20
+ RType: PIREP  Report location:   BUF
+ Report time:       111420Z
+ Text:
+BUF UA /OV BUF220020/TM 1420/FL080/TP A320/TA 3/IC LT MIXED 080-070/RM DURD
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /BUF UA 
+    Location: BUF220020
+    Time: 14:20Z
+    Altitude: 8000 ft (FL080)
+    Aircraft Type: A320
+    Temperature: 3 C
+    Icing: LT MIXED 080-070 (LT MIXED 080-070)
+    Remarks: DURD
+
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 13:30
+  Station Info: Atlantic City International Airport (Atlantic City, NJ)
+ NOTAM Record (Facility: KACY, Report ID: 3007, Ver: 2, Format: 2):
+  Text: 3TNOTAM-D KACY.12/031 111330Z !ACY 12/031 ACY RWY 04/22 CLSD 2612111330-2612112130
+
+  Decoded:      !ACY 12/031 ACY Runway 04/22 Closed
+  Effective:    2026-12-11 13:30Z -> 2026-12-11 21:30Z
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/14 14:00
+  Station Info: Orange County Airport (Montgomery, NY)
+ NOTAM Record (Facility: KMGJ, Report ID: 3000, Ver: 2, Format: 2):
+  Text: STNOTAM-D KMGJ.12/001 141400Z !MGJ 12/001 MGJ SVC WX REP U/S 2612141400-2612141500
+
+  Decoded:      !MGJ 12/001 MGJ SVC WX REP Unserviceable
+  Effective:    2026-12-14 14:00Z -> 2026-12-14 15:00Z
+
+UPLINK:
+
+INFORMATION FRAME ( 83 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      14:30
+ RType: PIREP  Report location:   KAGC
+  Station Info: Allegheny County Airport (Pittsburgh, PA)
+ Report time:       111430Z
+ Text:
+AGC UA /OV KAGC/TM 1430/FL019/TP E55P/SK OVC019/TB LGT CHOP/IC NEG IC/RM DURD RWY 28
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /AGC UA 
+    Location: KAGC
+    Time: 14:30Z
+    Altitude: 1900 ft (FL019)
+    Aircraft Type: E55P
+    Sky Cover: OVC019
+    Turbulence: Light Chop
+    Icing: None (Negative) IC (NEG IC)
+    Remarks: DURD RWY 28
+
+
+INFORMATION FRAME ( 86 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 15:49
+  Station Info: Waterbury Oxford Airport (Oxford, CT)
+ NOTAM Record (Facility: KOXC, Report ID: 3005, Ver: 2, Format: 2):
+  Text: 3TNOTAM-D KOXC.12/023 111549Z !OXC 12/023 OXC RWY 36 RWY END ID LGT U/S 2612111549-2701052359
+
+  Decoded:      !OXC 12/023 OXC Runway 36 Runway END ID Light Unserviceable
+  Effective:    2026-12-11 15:49Z -> 2027-01-05 23:59Z
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 36 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 AA 24 DD 08 A2 63 C8 08 A1 28 BE 08 AA D6 B8 ..$...c...(.....
+                    08 AD 5E 1D 08 AC E4 05 08 A9 D7 41 08 AB 29 FF ..^........A..).
+                    08 A5 A2 4F                                     ...O
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              F4 7F 04 E0 11 D1 E0 10 E1 0E E0 0F E1 0F E0 0E ................
+                    E1 10                                           ..
+
+INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              F4 0C BD 01 B0 E1 15 00 11 40 E1 1A 20 E1 1C 00 .........@.. ...
+                    E1 18                                           ..
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              A4 6D 66 A1 E0 14 A1 00 31 E0 0F E1 0F E0 0F E1 .mf.....1.......
+                    0F E0 0F                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              E4 76 3A E0 0F E1 0F E0 0F E1 0F E0 0F E1 0F E0 .v:.............
+                    0F E1 0F                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              A4 2F E0 12 E1 13 10 71 12 E1 13 20 61 12 E1 1D ./.....q... a...
+                    12 E1 1D                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 41 7E B0 E1 13 B0 E1 13 20 11 60 E1 19 10 11 .A~...... .`....
+                    10 E1 13                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              E4 4A 3E E1 1A 20 E1 1C 10 E1 17 00 D1 20 D1 00 .J>.. ....... ..
+                    11 00 61                                        ..a
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              C4 64 A6 60 11 60 E1 0F 60 11 60 E1 0F B0 E1 13 .d.`.`..`.`.....
+                    B0 E1 13                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              C4 53 12 40 11 20 E1 15 40 11 30 E1 14 A0 E1 14 .S.@. ..@.0.....
+                    90 E1 15                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              E4 03 F3 10 11 60 E1 14 00 21 60 E1 18 80 E1 15 .....`...!`.....
+                    90 E1 12                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              C4 6D 66 C0 11 B0 41 B0 51 80 41 A0 61 80 41 A0 .mf...A.Q.A.a.A.
+                    91 50 41                                        .PA
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              E4 53 08 E1 14 10 11 60 E1 18 60 E1 15 00 21 50 .S.....`..`...!P
+                    E1 1A 40                                        ..@
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A4 4A 43 C1 E0 10 E1 0E E0 12 C1 E0 12 A1 00 01 .JC.............
+                    E0 10 11                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              C4 5B D2 00 E1 13 A0 E1 14 A0 51 00 C1 B0 E1 12 .[........Q.....
+                    40 21 40                                        @!@
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              A4 41 7E B1 42 51 82 B1 42 51 82 B1 42 41 92 B1 .A~.BQ..BQ..BA..
+                    32 21 C2                                        2!.
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 64 A6 60 11 60 E1 0F 60 11 60 E1 0F B0 E1 13 .d.`.`..`.`.....
+                    90 E1 15                                        ...
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              C4 7F 04 E0 15 91 E0 15 91 E0 13 31 00 61 E0 12 ...........1.a..
+                    41 00 61                                        A.a
+
+UPLINK:
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A4 15 82 21 12 11 22 E1 14 00 92 E1 15 82 E1 14 ...!..".........
+                    00 11 62 E1 17                                  ..b..
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              A4 1E 56 91 92 33 72 91 72 53 72 B1 52 63 32 23 ..V..3r.rSr.Rc2#
+                    B1 52 63 32 23                                  .Rc2#
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              A4 90 93 E0 0E 31 E0 1A 41 E0 1A 31 50 01 E0 12 .....1..A..1P...
+                    51 50 11 40 01                                  QP.@.
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              94 03 EE E2 10 E1 0E E2 10 E1 0E E2 10 11 12 A1 ................
+                    E2 0F 21 12 A1                                  ..!..
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              84 2F E0 82 3F 82 31 E2 0E 2F 82 41 E2 0E 2F 82 ./..?.1../.A../.
+                    61 B2 3F 92 91                                  a.?..
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              A4 38 AA 02 E1 17 60 02 E1 12 10 21 60 02 E1 18 .8....`....!`...
+                    30 11 12 E1 1D                                  0....
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              B4 15 8C 31 00 E1 19 02 E1 1E 02 E1 1E 02 31 00 ...1..........1.
+                    21 20 E1 13 02                                  ! ...
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              C4 4A 43 61 00 51 E0 11 51 20 41 E0 11 51 20 41 .JCa.Q..Q A..Q A
+                    E0 11 D1 E0 11                                  .....
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              94 53 08 32 01 32 E1 16 32 01 42 E1 15 B2 E1 13 .S.2.2..2.B.....
+                    52 31 12 E1 13                                  R1...
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              84 53 08 72 AF C1 72 CF A1 72 CF 21 1F 51 82 AF .S.r..r..r.!.Q..
+                    21 02 2F 02 31                                  !./.1
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 64 9C C0 71 E0 15 61 10 11 E0 13 71 10 11 E0 .d..q..a....q...
+                    0E 11 00 A1 C0                                  .....
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A4 0C C2 81 10 A1 12 E1 11 10 91 32 E1 0F 10 B1 ...........2....
+                    12 E1 1D 12 41 02                               ....A.
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A3 F2 5F 51 50 21 42 E1 14 10 41 32 E1 15 00 61 .._QP!B...A2...a
+                    12 E1 15 10 E1 13                               ......
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 7E FF 80 61 70 21 30 01 80 61 70 31 C0 71 70 .~..ap!0..ap1.qp
+                    21 C0 71 50 31 40                               !.qP1@
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              C4 2F E0 A1 12 81 10 E1 12 12 71 20 E1 12 12 81 ./........q ....
+                    00 E1 12 12 E1 13                               ......
+
+UPLINK:
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A4 76 35 40 E1 15 B0 61 00 B1 40 31 20 E1 13 40 .v5@...a..@1 ..@
+                    31 20 51 00 C1 40                               1 Q..@
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A4 1E 4C 21 12 E1 15 10 A1 22 E1 1C 22 B1 00 61 ..L!.....".."..a
+                    00 71 12 E1 14 00                               .q....
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              84 53 0D 30 01 20 61 A0 51 20 41 00 51 90 61 00 .S.0. a.Q A.Q.a.
+                    C1 90 E1 15 90 71                               .....q
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 15 82 51 32 E1 1B 32 C1 10 31 00 71 22 E1 13 ...Q2..2..1.q"..
+                    20 41 22 E1 14 20                                A".. 
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 64 A1 80 41 60 31 E0 0E 51 60 31 E0 0E 51 70 .d..A`1..Q`1..Qp
+                    21 D0 71 60 11 70                               !.q`.p
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              A4 53 12 61 E2 11 11 42 61 12 11 C2 41 22 A1 E2 .S.a...Ba...A"..
+                    0F 01 32 91 E2 15                               ..2...
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A4 1E 51 11 00 11 30 E1 17 60 E1 17 10 21 20 E1 ..Q...0..`...! .
+                    17 00 31 20 E1 17                               ..1 ..
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              84 2F E5 31 90 E1 15 90 E1 15 90 11 10 E1 10 10 ./.1............
+                    21 30 31 00 E1 0E                               !01...
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              B4 5B D7 30 C1 E0 0E 11 10 B1 E0 0F 11 10 B1 E0 .[.0............
+                    10 01 10 A1 E0 10                               ......
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              B4 53 12 40 21 20 B1 00 71 40 21 20 A1 00 81 A0 .S.@! ..q@! ....
+                    A1 00 81 80 E1 16                               ......
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              E4 4A 43 61 10 41 E0 11 51 10 51 E0 11 51 10 41 .JCa.A..Q.Q..Q.A
+                    E0 12 B1 C0 21 30                               ....!0
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              84 27 16 51 12 E1 0E 20 B1 12 E1 0E 50 A1 22 91 .'.Q... ....P.".
+                    80 91 22 91 90 01                               .."...
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              F3 F2 5F C1 10 01 22 E1 0F 00 71 20 01 22 E1 19 .._..."...q ."..
+                    10 E1 1D 20 C1 22                               ... ."
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A4 53 0D E1 0E 80 11 50 E1 0E 80 11 30 E1 0E E0 .S.....P....0...
+                    10 E1 0E E0 10 11                               ......
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              A3 E0 CB 71 30 E1 0F 32 51 70 B1 52 51 70 91 72 ...q0..2Qp.RQp.r
+                    51 00 21 20 A1 72                               Q.! .r
+
+UPLINK:
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              F4 2F E5 11 B0 21 00 E1 11 B0 01 00 E1 11 D0 E1 ./...!..........
+                    10 10 21 80 E1 0E                               ..!...
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              F4 27 1B 21 10 21 80 E1 11 10 31 70 E1 17 70 E1 .'.!.!....1p..p.
+                    13 00 21 70 E1 0E                               ..!p..
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              B3 E9 95 71 10 E1 1D 20 E1 0F 22 91 20 E1 0F 22 ...q... ..". .."
+                    01 02 71 40 A1 72                               ..q@.r
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 0C B8 41 22 E1 1C 13 22 E1 17 12 13 32 E1 17 ...A"..."....2..
+                    12 13 11 32 E1 13                               ...2..
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        91 (Turbulence Forecast - High) - Graphic
+ Product time:      17:00
+ Data:              84 6D 66 20 E1 0E 00 31 A0 E1 0F 00 31 A0 E1 0F .mf ...1....1...
+                    00 31 B0 E1 13 80                               .1....
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        90 (Turbulence Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 87 C9 A0 61 50 11 40 01 A0 61 C0 01 A0 51 E0 ....aP.@..a...Q.
+                    18 51 70 21 30 01                               .Qp!0.
+
+INFORMATION FRAME ( 95 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:00
+ RType: PIREP  Report location:   PHL
+ Report time:       111600Z
+ Text:
+PHL UA /OV PHL18013/TM 1600/FL050/TP B738/TA M06/IC LIGHT RIME/RM OUT OF ICING DESCENDING THRU 4,000
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /PHL UA 
+    Location: PHL18013
+    Time: 16:00Z
+    Altitude: 5000 ft (FL050)
+    Aircraft Type: B738
+    Temperature: -06 C
+    Icing: LIGHT RIME (LIGHT RIME)
+    Remarks: OUT OF ICING DESCENDING THRU 4,000
+
+
+UPLINK:
+
+INFORMATION FRAME ( 66 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:12
+ RType: SPECI  Report location:   KMSS
+  Station Info: Massena International Airport Richards Field (Massena, NY)
+ Report time:       111712Z
+ Text:
+AUTO 00000KT 3SM BR OVC004 01/00 A2970 RMK AO2  
+     T00060000=
+
+  Decoded METAR:
+    Flight Category: LIFR (Low IFR): Ceiling < 500 ft AGL or visibility < 1 SM
+    Report Modifier: Automated station
+    Wind: Calm
+    Visibility: 3 statute miles
+    Weather: BR
+    Sky: Overcast at 400 ft AGL
+    Altimeter: 29.70 inHg
+    Temp / Dewpoint: 0.6 C (33.1 F) / 0.0 C (32.0 F)
+    Relative Humidity: 96%
+    Pressure Altitude: 220 ft | Density Altitude: -1456 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 72 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:54
+ RType: METAR  Report location:   KGED
+  Station Info: Delaware Coastal Airport (Georgetown, DE)
+ Report time:       111654Z
+ Text:
+AUTO 32006G20KT 10SM OVC021 07/02 A2972 RMK AO2  
+     SLP063 T00720022=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 320 deg at 6 kt, gusting to 20 kt
+    Visibility: 10 statute miles
+    Sky: Overcast at 2100 ft AGL
+    Altimeter: 29.72 inHg
+    Temp / Dewpoint: 7.2 C (45.0 F) / 2.2 C (36.0 F)
+    Relative Humidity: 71%
+    Pressure Altitude: 200 ft | Density Altitude: -688 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 73 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:52
+ RType: METAR  Report location:   KIAD
+  Station Info: Washington Dulles International Airport (Dulles, VA)
+ Report time:       111652Z
+ Text:
+30014G23KT 10SM SCT065 BKN200 09/01 A2978 RMK AO2  
+     SLP086 T00940006=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Wind: 300 deg at 14 kt, gusting to 23 kt
+    Visibility: 10 statute miles
+    Sky: Scattered clouds at 6500 ft AGL
+    Sky: Broken clouds at 20000 ft AGL
+    Altimeter: 29.78 inHg
+    Temp / Dewpoint: 9.4 C (48.9 F) / 0.6 C (33.1 F)
+    Relative Humidity: 54%
+    Pressure Altitude: 140 ft | Density Altitude: -499 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 74 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:08
+ RType: SPECI  Report location:   KJST
+  Station Info: John Murtha Johnstown Cambria County Airport (Johnstown, PA)
+ Report time:       111708Z
+ Text:
+AUTO 28009KT 1/2SM -SN FG VV002 00/00 A2976 RMK AO2  
+     P0001 T00000000=
+
+  Decoded METAR:
+    Flight Category: LIFR (Low IFR): Ceiling < 500 ft AGL or visibility < 1 SM
+    Report Modifier: Automated station
+    Wind: 280 deg at 9 kt
+    Visibility: 1/2 statute miles
+    Weather: -SN
+    Weather: FG
+    Sky: Vertical visibility at 200 ft AGL
+    Altimeter: 29.76 inHg
+    Temp / Dewpoint: 0.0 C (32.0 F) / 0.0 C (32.0 F)
+    Relative Humidity: 100%
+    Pressure Altitude: 160 ft | Density Altitude: -1602 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 74 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:56
+ RType: METAR  Report location:   KBHB
+  Station Info: Hancock County-Bar Harbor Airport (Bar Harbor, ME)
+ Report time:       111656Z
+ Text:
+AUTO 03014KT 10SM FEW017 04/00 A2954 RMK AO2 SLP004  
+     T00390000 PNO $=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 030 deg at 14 kt
+    Visibility: 10 statute miles
+    Sky: Few clouds at 1700 ft AGL
+    Altimeter: 29.54 inHg
+    Temp / Dewpoint: 3.9 C (39.0 F) / 0.0 C (32.0 F)
+    Relative Humidity: 76%
+    Pressure Altitude: 380 ft | Density Altitude: -862 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+UPLINK:
+
+INFORMATION FRAME ( 74 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   K2G4
+  Station Info: Garrett County Airport (Accident, MD)
+ Report time:       111655Z
+ Text:
+AUTO 31013G22KT 280V350 2 1/2SM -SN BR OVC003 M01/M01  
+     A2977 RMK AO2=
+
+  Decoded METAR:
+    Flight Category: LIFR (Low IFR): Ceiling < 500 ft AGL or visibility < 1 SM
+    Report Modifier: Automated station
+    Wind: 310 deg at 13 kt, gusting to 22 kt
+    Visibility: 1/2 statute miles
+    Weather: -SN
+    Weather: BR
+    Sky: Overcast at 300 ft AGL
+    Altimeter: 29.77 inHg
+    Temp / Dewpoint: -1.0 C (30.2 F) / -1.0 C (30.2 F)
+    Relative Humidity: 100%
+    Pressure Altitude: 150 ft | Density Altitude: -1734 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 74 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:54
+ RType: METAR  Report location:   KDYL
+  Station Info: Doylestown Airport (Doylestown, PA)
+ Report time:       111654Z
+ Text:
+AUTO 30009KT 10SM SCT017 07/02 A2967 RMK AO2 SLP051  
+     T00670022 PNO $=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 300 deg at 9 kt
+    Visibility: 10 statute miles
+    Sky: Scattered clouds at 1700 ft AGL
+    Altimeter: 29.67 inHg
+    Temp / Dewpoint: 6.7 C (44.1 F) / 2.2 C (36.0 F)
+    Relative Humidity: 73%
+    Pressure Altitude: 250 ft | Density Altitude: -687 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 75 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KPOV
+  Station Info: Portage County Regional Airport (Ravenna, OH)
+ Report time:       111655Z
+ Text:
+AUTO 29009KT 10SM SCT019 SCT023 BKN033 03/01 A2988  
+     RMK AO2 T00300010=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 290 deg at 9 kt
+    Visibility: 10 statute miles
+    Sky: Scattered clouds at 1900 ft AGL
+    Sky: Scattered clouds at 2300 ft AGL
+    Sky: Broken clouds at 3300 ft AGL
+    Altimeter: 29.88 inHg
+    Temp / Dewpoint: 3.0 C (37.4 F) / 1.0 C (33.8 F)
+    Relative Humidity: 87%
+    Pressure Altitude: 40 ft | Density Altitude: -1390 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 76 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:53
+ RType: METAR  Report location:   KMPO
+  Station Info: Pocono Mountains Municipal Airport (Mount Pocono, PA)
+ Report time:       111653Z
+ Text:
+AUTO 28012KT 10SM FEW019 OVC090 03/M01 A2963 RMK AO2  
+     SLP047 T00331011=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 280 deg at 12 kt
+    Visibility: 10 statute miles
+    Sky: Few clouds at 1900 ft AGL
+    Sky: Overcast at 9000 ft AGL
+    Altimeter: 29.63 inHg
+    Temp / Dewpoint: 3.3 C (37.9 F) / -1.1 C (30.0 F)
+    Relative Humidity: 73%
+    Pressure Altitude: 290 ft | Density Altitude: -1045 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 76 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:56
+ RType: METAR  Report location:   KART
+  Station Info: Watertown International Airport (Watertown, NY)
+ Report time:       111656Z
+ Text:
+AUTO 29006KT 10SM BKN012 OVC055 04/02 A2968 RMK AO2  
+     SLP055 T00440022 $=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 290 deg at 6 kt
+    Visibility: 10 statute miles
+    Sky: Broken clouds at 1200 ft AGL
+    Sky: Overcast at 5500 ft AGL
+    Altimeter: 29.68 inHg
+    Temp / Dewpoint: 4.4 C (39.9 F) / 2.2 C (36.0 F)
+    Relative Humidity: 86%
+    Pressure Altitude: 240 ft | Density Altitude: -975 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+UPLINK:
+
+INFORMATION FRAME ( 77 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:56
+ RType: METAR  Report location:   KGAI
+  Station Info: Montgomery County Airpark (Gaithersburg, MD)
+ Report time:       111656Z
+ Text:
+AUTO 32012G18KT 10SM FEW036 BKN065 09/02 A2977 RMK  
+     AO2 SLP098 T00940017=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 320 deg at 12 kt, gusting to 18 kt
+    Visibility: 10 statute miles
+    Sky: Few clouds at 3600 ft AGL
+    Sky: Broken clouds at 6500 ft AGL
+    Altimeter: 29.77 inHg
+    Temp / Dewpoint: 9.4 C (48.9 F) / 1.7 C (35.1 F)
+    Relative Humidity: 59%
+    Pressure Altitude: 150 ft | Density Altitude: -486 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 77 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KVVS
+  Station Info: Joseph A. Hardy Connellsville Airport (Connellsville, PA)
+ Report time:       111655Z
+ Text:
+AUTO 30009G16KT 10SM SCT013 BKN033 OVC060 04/02 A2987  
+     RMK AO2 T00400018=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 300 deg at 9 kt, gusting to 16 kt
+    Visibility: 10 statute miles
+    Sky: Scattered clouds at 1300 ft AGL
+    Sky: Broken clouds at 3300 ft AGL
+    Sky: Overcast at 6000 ft AGL
+    Altimeter: 29.87 inHg
+    Temp / Dewpoint: 4.0 C (39.2 F) / 1.8 C (35.2 F)
+    Relative Humidity: 86%
+    Pressure Altitude: 50 ft | Density Altitude: -1258 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 77 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:51
+ RType: METAR  Report location:   KSLK
+  Station Info: Adirondack Regional Airport (Saranac Lake, NY)
+ Report time:       111651Z
+ Text:
+AUTO 23004KT 10SM BKN041 OVC050 03/M02 A2960 RMK 
+AO2 SLP041 T00281022 TSNO=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 230 deg at 4 kt
+    Visibility: 10 statute miles
+    Sky: Broken clouds at 4100 ft AGL
+    Sky: Overcast at 5000 ft AGL
+    Altimeter: 29.60 inHg
+    Temp / Dewpoint: 2.8 C (37.0 F) / -2.2 C (28.0 F)
+    Relative Humidity: 70%
+    Pressure Altitude: 320 ft | Density Altitude: -1068 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      15:51
+ RType: METAR  Report location:   KJFK
+  Station Info: John F. Kennedy International Airport (New York, NY)
+ Report time:       111551Z
+ Text:
+30009KT 10SM FEW045 BKN110 BKN250 09/01 A2965 RMK AO2  
+     SLP039 T00890006 $=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Wind: 300 deg at 9 kt
+    Visibility: 10 statute miles
+    Sky: Few clouds at 4500 ft AGL
+    Sky: Broken clouds at 11000 ft AGL
+    Sky: Broken clouds at 25000 ft AGL
+    Altimeter: 29.65 inHg
+    Temp / Dewpoint: 8.9 C (48.0 F) / 0.6 C (33.1 F)
+    Relative Humidity: 56%
+    Pressure Altitude: 270 ft | Density Altitude: -398 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 79 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:53
+ RType: METAR  Report location:   KIWI
+  Station Info: Wiscasset Airport (Wiscasset, ME)
+ Report time:       111653Z
+ Text:
+AUTO 00000KT 10SM OVC007 04/02 A2958 RMK AO2 CIG  
+     006V011 SLP017 T00440017=
+
+  Decoded METAR:
+    Flight Category: IFR: Ceiling 500-900 ft AGL or visibility 1 to < 3 SM
+    Report Modifier: Automated station
+    Wind: Calm
+    Visibility: 10 statute miles
+    Sky: Overcast at 700 ft AGL
+    Altimeter: 29.58 inHg
+    Temp / Dewpoint: 4.4 C (39.9 F) / 1.7 C (35.1 F)
+    Relative Humidity: 83%
+    Pressure Altitude: 340 ft | Density Altitude: -851 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 72 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:56
+ RType: METAR  Report location:   KNYG
+  Station Info: Quantico Marine Corps Airfield / Turner Field (Quantico, VA)
+ Report time:       111656Z
+ Text:
+VRB06KT 7SM FEW050 FEW065 12/01 A2980 RMK AO2 SLP092  
+     T01220006 $=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Wind: Variable at 6 kt
+    Visibility: 7 statute miles
+    Sky: Few clouds at 5000 ft AGL
+    Sky: Few clouds at 6500 ft AGL
+    Altimeter: 29.80 inHg
+    Temp / Dewpoint: 12.2 C (54.0 F) / 0.6 C (33.1 F)
+    Relative Humidity: 45%
+    Pressure Altitude: 120 ft | Density Altitude: -187 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 193 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      11:37
+ RType: TAF  Report location:   KLBE
+  Station Info: Arnold Palmer Regional Airport (Latrobe, PA)
+ Report time:       111137Z
+ Text:
+1112/1212 22005KT P6SM BKN035
+     FM111400 27010G20KT P6SM BKN035
+     FM111600 28012G20KT 5SM -RA OVC015
+      TEMPO 1116/1119 2SM -RA BKN009
+     FM111900 28012G20KT 6SM -SHRA BKN020
+      PROB30 1119/1124 3SM -SHRA
+     FM120100 23005KT P6SM SCT030=
+
+  Decoded TAF:
+  [Valid 11 12:00Z to 12 12:00Z]
+    Wind: 220 deg at 5 kt
+    Visibility: > 6 statute miles
+    Sky: Broken ceiling at 3500 ft
+  [From day 11 at 14:00Z]
+    Wind: 270 deg at 10 kt, gusting 20 kt
+    Visibility: > 6 statute miles
+    Sky: Broken ceiling at 3500 ft
+  [From day 11 at 16:00Z]
+    Wind: 280 deg at 12 kt, gusting 20 kt
+    Visibility: 5 statute miles
+    Token/Wx: -RA     Light Rain
+    Sky: Overcast ceiling at 1500 ft
+  [Temporary fluctuations]
+  [Valid 11 16:00Z to 11 19:00Z]
+    Visibility: 2 statute miles
+    Token/Wx: -RA     Light Rain
+    Sky: Broken ceiling at 900 ft
+  [From day 11 at 19:00Z]
+    Wind: 280 deg at 12 kt, gusting 20 kt
+    Visibility: 6 statute miles
+    Token/Wx: -SHRA     Light Showers of Rain
+    Sky: Broken ceiling at 2000 ft
+  [30% Probability]
+  [Valid 11 19:00Z to 11 24:00Z]
+    Visibility: 3 statute miles
+    Token/Wx: -SHRA     Light Showers of Rain
+  [From day 12 at 01:00Z]
+    Wind: 230 deg at 5 kt
+    Visibility: > 6 statute miles
+    Sky: Scattered clouds at 3000 ft
+
+INFORMATION FRAME ( 198 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      11:22
+ RType: TAF  Report location:   KYNG
+  Station Info: Youngstown Warren Regional Airport (Youngstown/Warren, OH)
+ Report time:       111122Z
+ Text:
+1112/1212 27005KT P6SM BKN030
+     FM111300 28006KT 5SM -SHRASN SCT009 OVC025
+      TEMPO 1114/1115 4SM -SHRASN OVC009
+     FM111600 31012G20KT P6SM OVC025
+     FM111900 31012G20KT P6SM BKN050
+     FM112300 28007KT P6SM BKN050
+     FM120800 22005KT P6SM SKC=
+
+  Decoded TAF:
+  [Valid 11 12:00Z to 12 12:00Z]
+    Wind: 270 deg at 5 kt
+    Visibility: > 6 statute miles
+    Sky: Broken ceiling at 3000 ft
+  [From day 11 at 13:00Z]
+    Wind: 280 deg at 6 kt
+    Visibility: 5 statute miles
+    Token/Wx: -SHRASN     Light Showers of Rain, Snow
+    Sky: Scattered clouds at 900 ft
+    Sky: Overcast ceiling at 2500 ft
+  [Temporary fluctuations]
+  [Valid 11 14:00Z to 11 15:00Z]
+    Visibility: 4 statute miles
+    Token/Wx: -SHRASN     Light Showers of Rain, Snow
+    Sky: Overcast ceiling at 900 ft
+  [From day 11 at 16:00Z]
+    Wind: 310 deg at 12 kt, gusting 20 kt
+    Visibility: > 6 statute miles
+    Sky: Overcast ceiling at 2500 ft
+  [From day 11 at 19:00Z]
+    Wind: 310 deg at 12 kt, gusting 20 kt
+    Visibility: > 6 statute miles
+    Sky: Broken ceiling at 5000 ft
+  [From day 11 at 23:00Z]
+    Wind: 280 deg at 7 kt
+    Visibility: > 6 statute miles
+    Sky: Broken ceiling at 5000 ft
+  [From day 12 at 08:00Z]
+    Wind: 220 deg at 5 kt
+    Visibility: > 6 statute miles
+    Sky: Clear
+
+UPLINK:
+
+INFORMATION FRAME ( 93 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        14 (G-AIRMET) - Text/Graphic
+ Product time:      12/11 14:45
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":14,"product_name":"G-AIRMET","record_id":"0x000000C7","geom_type":"0xEF","valid_start":"66-211T09:12Z","valid_end":"11-18T00:12Z","altitude_ft":22800},"geometry":{"type":"Polygon","coordinates":[[[15.58411,9.08432],[84.16815,9.05943],[41.43133,9.04055],[16.66815,9.00913],[-2.47004,9.01085],[-16.29084,9.03265],[-12.92902,9.02647],[-44.98713,9.06509],[-16.92804,9.10904],[11.46063,9.08432],[15.58411,9.08432]]]}}]}
+
+INFORMATION FRAME ( 93 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:55
+ RType: METAR  Report location:   KW99
+  Station Info: Grant County Airport (Petersburg, WV)
+ Report time:       111655Z
+ Text:
+AUTO 31010G20KT 3SM -RA FEW005 SCT015 OVC038 05/02  
+     A2985 RMK AO2 FEW V SCT P0000 T00510022 $=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 310 deg at 10 kt, gusting to 20 kt
+    Visibility: 3 statute miles
+    Weather: -RA
+    Sky: Few clouds at 500 ft AGL
+    Sky: Scattered clouds at 1500 ft AGL
+    Sky: Overcast at 3800 ft AGL
+    Altimeter: 29.85 inHg
+    Temp / Dewpoint: 5.1 C (41.2 F) / 2.2 C (36.0 F)
+    Relative Humidity: 82%
+    Pressure Altitude: 70 ft | Density Altitude: -1101 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 94 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      16:52
+ RType: METAR  Report location:   KNHK
+  Station Info: Patuxent River Naval Air Station (Trapnell Field) (Patuxent River, MD)
+ Report time:       111652Z
+ Text:
+30015G21KT 10SM FEW035 FEW090 SCT250 11/01 A2976 RMK  
+     AO2 PK WND 32026/1634 SLP079 T01110011 $=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Wind: 300 deg at 15 kt, gusting to 21 kt
+    Visibility: 10 statute miles
+    Sky: Few clouds at 3500 ft AGL
+    Sky: Few clouds at 9000 ft AGL
+    Sky: Scattered clouds at 25000 ft AGL
+    Altimeter: 29.76 inHg
+    Temp / Dewpoint: 11.1 C (52.0 F) / 1.1 C (34.0 F)
+    Relative Humidity: 50%
+    Pressure Altitude: 160 ft | Density Altitude: -270 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 99 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        14 (G-AIRMET) - Text/Graphic
+ Product time:      12/11 14:45
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":14,"product_name":"G-AIRMET","record_id":"0x000000C6","geom_type":"0xEF","valid_start":"67-212T10:12Z","valid_end":"11-18T00:12Z","altitude_ft":19500},"geometry":{"type":"Polygon","coordinates":[[[15.58411,8.79232],[-74.20149,31.26211],[-87.47297,31.26778],[-144.97541,31.24546],[171.16716,31.21902],[136.69207,31.23207],[128.71599,31.26692],[155.85222,31.29747],[-169.80452,31.30125],[-131.04475,31.32151],[-85.84700,31.29232],[15.58411,8.79232]]]}}]}
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 16 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      9/29 11:37
+ NOTAM Record (Facility: , Report ID: 1265, Ver: 2, Format: 2):
+  Text: L
+  Decoded:      L
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 32 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 A1 A8 53 08 AA 24 DD 08 A2 63 C8 08 AC F8 8C ...S..$...c.....
+                    08 AA D6 B8 08 AA 1D 94 08 A6 6F 5F 08 AC 94 D7 ..........o_....
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 70 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        13 (SUA Status) - Text/Graphic
+ Product time:      1/2 17:00
+ SUA Record (Facility: , Report ID: 377, Ver: 2, Format: 2):
+  Text: 3TSUA 021700 7881784|25320|H|P|P50|2601021700|2612312359|000|030|A|Y||||
+
+  Decoded SUA:
+    Designator: P50 (Catalog ID: 25320, Type: H)
+    Status:     ACTIVE
+    Altitude:   FL000 to FL030
+    Effective:  2601021700Z to 2612312359Z
+
+UPLINK:
+
+INFORMATION FRAME ( 134 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      11/16 19:00
+  Station Info: Long Island MacArthur Airport (Islip, NY)
+ NOTAM Record (Facility: KISP, Report ID: 3035, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KISP.11/142 161900Z !ISP 11/142 ISP TWY G HOLDING BAY BTN APCH END OF RWY 06 AND WEST OF TWY W COMMISSIONED 380FT X 125FT ASPH LGTD 2611161900-PERM
+
+  Decoded:      !ISP 11/142 ISP Taxiway G HOLDING BAY Between Approach END OF Runway 06 AND WEST OF Taxiway W COMMISSIONED 380FT X 125FT ASPH Lighted
+  Effective:    2026-11-16 19:00Z -> PERM
+
+INFORMATION FRAME ( 134 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/9 22:49
+  Station Info: Meriden Markham Municipal Airport (Meriden, CT)
+ NOTAM Record (Facility: KMMK, Report ID: 3001, Ver: 2, Format: 2):
+  Text: CTNOTAM-D KMMK.12/004 092249Z !MMK 12/004 MMK OBST TOWER LGT (ASN 2020-ANE-6504-OE) 413007N0725017W (0.6NM SW MMK) 307FT (61FT AGL) U/S 2612092249-2612232249
+
+  Decoded:      !MMK 12/004 MMK Obstruction Tower Light (ASN 2020-ANE-6504-OE) 413007N0725017W (0.6NM SW MMK) 307FT (61FT Above Ground Level) Unserviceable
+  Effective:    2026-12-09 22:49Z -> 2026-12-23 22:49Z
+
+INFORMATION FRAME ( 134 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/9 22:54
+  Station Info: Meriden Markham Municipal Airport (Meriden, CT)
+ NOTAM Record (Facility: KMMK, Report ID: 3002, Ver: 2, Format: 2):
+  Text: 3TNOTAM-D KMMK.12/011 092254Z !MMK 12/011 MMK OBST TOWER LGT (ASN 2017-ANE-4094-OE) 413142N0725018W (1.3NM N MMK) 355FT (115FT AGL) U/S 2612092254-2612232254
+
+  Decoded:      !MMK 12/011 MMK Obstruction Tower Light (ASN 2017-ANE-4094-OE) 413142N0725018W (1.3NM N MMK) 355FT (115FT Above Ground Level) Unserviceable
+  Effective:    2026-12-09 22:54Z -> 2026-12-23 22:54Z
+
+UPLINK:
+
+INFORMATION FRAME ( 134 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/9 22:52
+  Station Info: Westover Metropolitan Airport / Westover Air Reserve Base (Chicopee, MA)
+ NOTAM Record (Facility: KCEF, Report ID: 3000, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KCEF.12/002 092252Z !CEF 12/002 CEF OBST TOWER LGT (ASN 2011-ANE-1637-OE) 420944N0723225W (1.9NM S CEF) 390FT (168FT AGL) U/S 2612092252-2612232252
+
+  Decoded:      !CEF 12/002 CEF Obstruction Tower Light (ASN 2011-ANE-1637-OE) 420944N0723225W (1.9NM S CEF) 390FT (168FT Above Ground Level) Unserviceable
+  Effective:    2026-12-09 22:52Z -> 2026-12-23 22:52Z
+
+INFORMATION FRAME ( 134 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/9 22:52
+  Station Info: Waterbury Oxford Airport (Oxford, CT)
+ NOTAM Record (Facility: KOXC, Report ID: 3003, Ver: 2, Format: 2):
+  Text: 3TNOTAM-D KOXC.12/015 092252Z !OXC 12/015 OXC OBST TOWER LGT (ASN 2016-ANE-2344-OE) 412906N0730721W (0.7NM NE OXC) 911FT (81FT AGL) U/S 2612092252-2612232252
+
+  Decoded:      !OXC 12/015 OXC Obstruction Tower Light (ASN 2016-ANE-2344-OE) 412906N0730721W (0.7NM NE OXC) 911FT (81FT Above Ground Level) Unserviceable
+  Effective:    2026-12-09 22:52Z -> 2026-12-23 22:52Z
+
+UPLINK:
+
+INFORMATION FRAME ( 12 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 A5 82 41 08 A7 9B 28 08 A2 63 C8             ...A...(..c.
+
+INFORMATION FRAME ( 74 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        13 (SUA Status) - Text/Graphic
+ Product time:      12/11 18:20
+ SUA Record (Facility: , Report ID: 521, Ver: 2, Format: 2):
+  Text: #TSUA 111820 8257041|24048|P|B|AR330(E)|2612111820|2612111940|180|220|A|Y||||
+
+  Decoded SUA:
+    Designator: AR330(E) (Catalog ID: 24048, Type: P)
+    Status:     ACTIVE
+    Altitude:   FL180 to FL220
+    Effective:  2612111820Z to 2612111940Z
+
+INFORMATION FRAME ( 75 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        13 (SUA Status) - Text/Graphic
+ Product time:      12/11 21:30
+ SUA Record (Facility: , Report ID: 659, Ver: 2, Format: 2):
+  Text: #TSUA 112130 8266311|31068|W|M|SNAKE MOA|2612112130|2612112330|060|180|A|Y||||
+
+  Decoded SUA:
+    Designator: SNAKE MOA (Catalog ID: 31068, Type: W)
+    Status:     ACTIVE
+    Altitude:   FL060 to FL180
+    Effective:  2612112130Z to 2612112330Z
+    Catalog:    SNAKE MOA (Type=MOA | Chart Alt=6000 FT to 180 FL | Hours=0)
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 24 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 AC E4 05 08 A0 75 D6 08 A5 82 41 08 A2 63 C8 ......u....A..c.
+                    08 A1 28 BE 08 AD 7F F8                         ..(.....
+
+INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 80
+
+INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 81
+
+INFORMATION FRAME ( 22 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 82
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 82
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 83
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 84
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 85
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 86
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 87
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 88
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 88
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 89
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 90
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 91
+
+INFORMATION FRAME ( 23 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 92
+
+UPLINK:
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 93
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 94
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 95
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 95
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 95
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 96
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 97
+
+INFORMATION FRAME ( 25 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 98
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 99
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 100
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 101
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 102
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 103
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 104
+
+INFORMATION FRAME ( 26 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        63 (Regional NEXRAD,Type 4 - 8 Level) - Graphic
+ Product time:      17:18
+  [NEXRAD Cache] Active blocks in mosaic: 105
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 4 bytes) - Type 14 (Reserved for Future Use (14))
+ Data:              01 60 4B 00                                     .`K.
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 240 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 13:00
+  Station Info: Dutchess County Airport (Poughkeepsie, NY)
+ NOTAM Record (Facility: KPOU, Report ID: 632, Ver: 2, Format: 2):
+  Text: P4NOTAM-FDC KPOU.6/2529 111300Z !FDC 6/2529 POU ODP HUDSON VALLEY RGNL, POUGHKEEPSIE, NY.
+TAKEOFF MINIMUMS AND (OBSTACLE) DEPARTURE PROCEDURES AMDT 2A...
+DEPARTURE PROCEDURE RWYS 15, 33 NA EXCEPT FOR ACFT EQUIPPED WITH SUITABLE RNAV SYSTEM WITH GPS,
+IGN VOR OUT OF SERVICE. 2612111300-2612111900EST
+
+  Decoded:      !FDC 6/2529 POU ODP HUDSON VALLEY RGNL, POUGHKEEPSIE, NY. TAKEOFF MINIMUMS AND (OBSTACLE) DEPARTURE PROCEDURES AMDT 2A... DEPARTURE PROCEDURE RWYS 15, 33 NA EXCEPT FOR ACFT EQUIPPED WITH SUITABLE Area Navigation SYSTEM WITH GPS, IGN VHF Omnidirectional Range OUT OF SERVICE.
+  Effective:    2026-12-11 13:00Z -> 2612111900EST
+
+UPLINK:
+
+INFORMATION FRAME ( 244 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 13:00
+  Station Info: Westchester County Airport (White Plains, NY)
+ NOTAM Record (Facility: KHPN, Report ID: 633, Ver: 2, Format: 2):
+  Text: P4NOTAM-FDC KHPN.6/2533 111300Z !FDC 6/2533 HPN IAP WESTCHESTER COUNTY, WHITE PLAINS, NY.
+ILS OR LOC RWY 16, AMDT 25C...
+ILS RWY 16 (SA CAT I-II), AMDT 25C...
+RADAR REQUIRED FOR PROCEDURE ENTRY EXCEPT FOR ACFT EQUIPPED WITH SUITABLE RNAV SYSTEM WITH GPS,
+IGN VOR OUT OF SERVICE. 2612111300-2612111900EST
+
+  Decoded:      !FDC 6/2533 HPN Instrument Approach Procedure WESTCHESTER COUNTY, WHITE PLAINS, NY. Instrument Landing System OR Localizer Runway 16, AMDT 25C... Instrument Landing System Runway 16 (SA CAT I-II), AMDT 25C... RADAR REQUIRED FOR PROCEDURE ENTRY EXCEPT FOR ACFT EQUIPPED WITH SUITABLE Area Navigation SYSTEM WITH GPS, IGN VHF Omnidirectional Range OUT OF SERVICE.
+  Effective:    2026-12-11 13:00Z -> 2612111900EST
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 28 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 AD 8E 29 08 AC E4 05 08 A7 9B 28 08 A2 63 C8 ...).......(..c.
+                    08 AC F8 8C 08 A0 17 FC 08 AA D6 B8             ............
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 56 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KCGE
+  Station Info: Cambridge Dorchester Airport (Cambridge, MD)
+ Report time:       111715Z
+ Text:
+AUTO 32017G23KT 10SM OVC070 10/03 A2975 RMK A01=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 320 deg at 17 kt, gusting to 23 kt
+    Visibility: 10 statute miles
+    Sky: Overcast at 7000 ft AGL
+    Altimeter: 29.75 inHg
+    Temp / Dewpoint: 10.0 C (50.0 F) / 3.0 C (37.4 F)
+    Relative Humidity: 62%
+    Pressure Altitude: 170 ft | Density Altitude: -390 ft (at 0 ft field elev)
+
+INFORMATION FRAME ( 63 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KOIC
+  Station Info: Lt Warren Eaton Airport (Norwich, NY)
+ Report time:       111715Z
+ Text:
+AUTO 33008KT 10SM BKN028 OVC050 06/M00 A2967 RMK  
+     AO2=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 330 deg at 8 kt
+    Visibility: 10 statute miles
+    Sky: Broken clouds at 2800 ft AGL
+    Sky: Overcast at 5000 ft AGL
+    Altimeter: 29.67 inHg
+    Temp / Dewpoint: 6.0 C (42.8 F) / 0.0 C (32.0 F)
+    Relative Humidity: 65%
+    Pressure Altitude: 250 ft | Density Altitude: -771 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 66 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KPGV
+  Station Info: Pitt-Greenville Airport (Greenville, NC)
+ Report time:       111715Z
+ Text:
+AUTO 30009G18KT 10SM CLR 13/02 A2988 RMK AO2 LTG DSNT  
+     NE=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 300 deg at 9 kt, gusting to 18 kt
+    Visibility: 10 statute miles
+    Sky: Clear
+    Altimeter: 29.88 inHg
+    Temp / Dewpoint: 13.0 C (55.4 F) / 2.0 C (35.6 F)
+    Relative Humidity: 47%
+    Pressure Altitude: 40 ft | Density Altitude: -190 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 66 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KXLL
+  Station Info: Allentown Queen City Municipal Airport (Allentown, PA)
+ Report time:       111715Z
+ Text:
+AUTO 29010KT 10SM BKN025 BKN070 07/02 A2971 RMK AO2  
+     TSNO=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 290 deg at 10 kt
+    Visibility: 10 statute miles
+    Sky: Broken clouds at 2500 ft AGL
+    Sky: Broken clouds at 7000 ft AGL
+    Altimeter: 29.71 inHg
+    Temp / Dewpoint: 7.0 C (44.6 F) / 2.0 C (35.6 F)
+    Relative Humidity: 70%
+    Pressure Altitude: 210 ft | Density Altitude: -700 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 69 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KRVL
+  Station Info: Mifflin County Airport (Reedsville, PA)
+ Report time:       111715Z
+ Text:
+AUTO 26011G16KT 9SM FEW030 BKN047 OVC070 07/01 A2975  
+     RMK AO2=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 260 deg at 11 kt, gusting to 16 kt
+    Visibility: 9 statute miles
+    Sky: Few clouds at 3000 ft AGL
+    Sky: Broken clouds at 4700 ft AGL
+    Sky: Overcast at 7000 ft AGL
+    Altimeter: 29.75 inHg
+    Temp / Dewpoint: 7.0 C (44.6 F) / 1.0 C (33.8 F)
+    Relative Humidity: 66%
+    Pressure Altitude: 170 ft | Density Altitude: -750 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 70 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   K2G2
+  Station Info: Jefferson County Airpark (Steubenville, OH)
+ Report time:       111715Z
+ Text:
+AUTO 30013G20KT 10SM FEW028 SCT060 OVC070 05/M01  
+     A2987 RMK A01=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 300 deg at 13 kt, gusting to 20 kt
+    Visibility: 10 statute miles
+    Sky: Few clouds at 2800 ft AGL
+    Sky: Scattered clouds at 6000 ft AGL
+    Sky: Overcast at 7000 ft AGL
+    Altimeter: 29.87 inHg
+    Temp / Dewpoint: 5.0 C (41.0 F) / -1.0 C (30.2 F)
+    Relative Humidity: 65%
+    Pressure Altitude: 50 ft | Density Altitude: -1138 ft (at 0 ft field elev)
+
+UPLINK:
+
+INFORMATION FRAME ( 74 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KW22
+  Station Info: Upshur County Regional Airport (Buckhannon, WV)
+ Report time:       111715Z
+ Text:
+AUTO VRB05G15KT 5SM -RA BR FEW012 SCT017 BKN024 02/00  
+     A2992 RMK AO2=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: Variable at 5 kt, gusting to 15 kt
+    Visibility: 5 statute miles
+    Weather: -RA
+    Weather: BR
+    Sky: Few clouds at 1200 ft AGL
+    Sky: Scattered clouds at 1700 ft AGL
+    Sky: Broken clouds at 2400 ft AGL
+    Altimeter: 29.92 inHg
+    Temp / Dewpoint: 2.0 C (35.6 F) / 0.0 C (32.0 F)
+    Relative Humidity: 87%
+    Pressure Altitude: 0 ft | Density Altitude: -1560 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 76 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KN38
+  Station Info: Grand Canyon Regional Airport (Wellsboro, PA)
+ Report time:       111715Z
+ Text:
+AUTO 25005KT 9SM FEW020 FEW029 BKN035 04/01 A2968 RMK  
+     AO2 LTG DSNT SE=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 250 deg at 5 kt
+    Visibility: 9 statute miles
+    Sky: Few clouds at 2000 ft AGL
+    Sky: Few clouds at 2900 ft AGL
+    Sky: Broken clouds at 3500 ft AGL
+    Altimeter: 29.68 inHg
+    Temp / Dewpoint: 4.0 C (39.2 F) / 1.0 C (33.8 F)
+    Relative Humidity: 81%
+    Pressure Altitude: 240 ft | Density Altitude: -1023 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 77 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KCBE
+  Station Info: Greater Cumberland Regional Airport (Wiley Ford, WV)
+ Report time:       111715Z
+ Text:
+AUTO 32010G20KT 10SM BKN029 BKN039 BKN065 07/01 A2987  
+     RMK AO2 T00660006=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 320 deg at 10 kt, gusting to 20 kt
+    Visibility: 10 statute miles
+    Sky: Broken clouds at 2900 ft AGL
+    Sky: Broken clouds at 3900 ft AGL
+    Sky: Broken clouds at 6500 ft AGL
+    Altimeter: 29.87 inHg
+    Temp / Dewpoint: 6.6 C (43.9 F) / 0.6 C (33.1 F)
+    Relative Humidity: 66%
+    Pressure Altitude: 50 ft | Density Altitude: -946 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KONX
+  Station Info: Currituck County Regional Airport (Maple, NC)
+ Report time:       111715Z
+ Text:
+AUTO 28016G25KT 250V310 10SM SCT043 BKN050 12/02  
+     A2982 RMK AO2 T01220015=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: 280 deg at 16 kt, gusting to 25 kt
+    Visibility: 10 statute miles
+    Sky: Scattered clouds at 4300 ft AGL
+    Sky: Broken clouds at 5000 ft AGL
+    Altimeter: 29.82 inHg
+    Temp / Dewpoint: 12.2 C (54.0 F) / 1.5 C (34.7 F)
+    Relative Humidity: 48%
+    Pressure Altitude: 100 ft | Density Altitude: -212 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+INFORMATION FRAME ( 80 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:15
+ RType: METAR  Report location:   KZER
+  Station Info: Schuylkill County Joe Zerbey Airport (Pottsville, PA)
+ Report time:       111715Z
+ Text:
+AUTO 30009G14KT 4SM HZ SCT016 BKN025 BKN060 05/01  
+     A2969 RMK AO2 LTG DSNT SE=
+
+  Decoded METAR:
+    Flight Category: MVFR (Marginal VFR): Ceiling 1,000-3,000 ft AGL or visibility 3-5 SM
+    Report Modifier: Automated station
+    Wind: 300 deg at 9 kt, gusting to 14 kt
+    Visibility: 4 statute miles
+    Weather: HZ
+    Sky: Scattered clouds at 1600 ft AGL
+    Sky: Broken clouds at 2500 ft AGL
+    Sky: Broken clouds at 6000 ft AGL
+    Altimeter: 29.69 inHg
+    Temp / Dewpoint: 5.0 C (41.0 F) / 1.0 C (33.8 F)
+    Relative Humidity: 75%
+    Pressure Altitude: 230 ft | Density Altitude: -915 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 111 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        70 (Icing Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              84 90 93 04 08 00 14 03 54 00 09 00 00 00 FF 01 ........T.......
+                    00 03 FF 00 00 01 08 01 09 03 00 01 BE 01 00 01 ................
+                    09 02 08 00 14 00 54 00 4C 00 0C 00 14 01 00 06 ......T.L.......
+                    FF 00 00 01 08 01 09 03 00 01 BE 01 00 01 09 02 ................
+                    08 00 09 00 0B 00 0C 02 14 00 00 05 FF 01 00 01 ................
+                    08 05 00 01 BE 01 00 00 09 02 08 01 09 00 0A 01 ................
+                    0B 00 14 01 0C 05 FF 0C 00 00 FF                ...........
+
+INFORMATION FRAME ( 114 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        14 (G-AIRMET) - Text/Graphic
+ Product time:      12/11 14:45
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":14,"product_name":"G-AIRMET","record_id":"0x00000081","geom_type":"0xEF","valid_start":"12-11T18:00Z","valid_end":"12-11T21:00Z","altitude_ft":7000},"geometry":{"type":"Polygon","coordinates":[[[-78.41011,41.30173],[-79.85207,40.57594],[-80.73990,38.81744],[-81.44302,37.41325],[-83.39584,35.89714],[-84.21776,34.93103],[-84.04404,34.40025],[-82.85339,34.81087],[-80.46112,36.24733],[-78.10318,37.91519],[-76.95786,39.29260],[-76.69968,40.52582],[-77.22977,41.18500],[-78.41011,41.30173],[-78.41011,41.30173]]]}}]}
+
+INFORMATION FRAME ( 114 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        14 (G-AIRMET) - Text/Graphic
+ Product time:      12/11 14:45
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":14,"product_name":"G-AIRMET","record_id":"0x00000081","geom_type":"0xEF","valid_start":"12-11T21:00Z","valid_end":"12-11T21:00Z","altitude_ft":8400},"geometry":{"type":"Polygon","coordinates":[[[-67.11548,44.74131],[-70.33722,42.25840],[-72.42119,39.90732],[-72.45689,38.19002],[-72.43217,37.21910],[-66.93626,38.87186],[-67.11548,44.74131],[-67.11548,44.74113],[-70.33722,42.25822],[-72.42119,39.90715],[-72.45689,38.18985],[-72.43217,37.21893],[-66.93626,38.87169],[-67.11548,44.74113],[-67.11548,44.74131]]]}}]}
+
+UPLINK:
+
+INFORMATION FRAME ( 147 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        70 (Icing Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              F3 FB 2E 05 00 00 08 01 09 00 00 00 09 00 08 01 ................
+                    09 00 08 00 00 01 09 03 08 00 09 02 12 00 13 00 ................
+                    1B 00 1A 00 11 00 08 00 1A 02 00 01 08 09 09 00 ................
+                    00 01 09 02 08 00 00 00 09 00 11 00 12 01 13 00 ................
+                    1B 00 1A 01 11 00 1A 02 00 00 08 02 09 00 00 00 ................
+                    09 01 0A 01 08 01 09 00 00 03 09 00 00 01 08 00 ................
+                    11 01 1C 00 12 01 11 00 10 00 11 00 1A 03 00 01 ................
+                    09 01 00 00 09 00 0A 01 53 01 08 01 09 01 08 00 ........S.......
+                    09 01 11 01 08 00 11 01 1C 03 1A 00 1B 00 1A    ...............
+
+INFORMATION FRAME ( 149 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        70 (Icing Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D4 38 B4 00 00 01 08 02 09 02 00 00 11 02 5A 00 .8............Z.
+                    5C 01 59 00 12 01 51 00 53 00 13 01 11 01 12 02 \.Y...Q.S.......
+                    11 03 1A 02 09 01 08 00 00 01 09 00 1C 01 5D 00 ..............].
+                    5C 00 5A 02 5C 02 1C 02 13 01 11 00 10 02 11 01 \.Z.\...........
+                    1A 01 25 01 0C 00 09 01 08 00 00 00 09 01 1C 01 ..%.............
+                    5D 00 5C 01 1C 01 5C 01 1C 00 11 02 13 00 09 00 ].\...\.........
+                    08 01 10 00 19 02 1A 01 25 01 0C 00 00 00 08 01 ........%.......
+                    00 01 08 01 11 01 5C 01 1C 00 5C 00 5A 00 14 00 ......\...\.Z...
+                    1C 00 11 00 12 01 13 01 09 01 11 00 19 02 1A 01 ................
+                    25                                              %
+
+UPLINK:
+
+INFORMATION FRAME ( 151 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        70 (Icing Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D3 FB 2E 04 00 00 08 00 53 00 5B 00 1A 00 10 00 ........S.[.....
+                    5C 00 59 00 1C 00 5C 00 11 00 08 04 51 01 5B 01 \.Y...\.....Q.[.
+                    5A 00 10 00 53 01 5D 00 5B 00 50 00 5B 02 00 01 Z...S.].[.P.[...
+                    1D 00 13 01 5B 00 5C 01 1C 01 5C 00 1C 01 08 03 ....[.\...\.....
+                    51 04 50 03 5C 00 5B 00 5C 00 1C 02 00 01 1D 01 Q.P.\.[.\.......
+                    1B 00 5B 02 5C 01 5B 00 10 00 08 00 10 02 51 01 ..[.\.[.......Q.
+                    50 02 51 01 65 00 5C 01 59 00 5B 00 5C 00 1C 02 P.Q.e.\.Y.[.\...
+                    00 00 13 00 1B 01 19 00 5B 01 5C 01 9D 00 53 00 ........[.\...S.
+                    50 00 08 00 10 07 51 01 65 01 59 00 19 00 59 00 P.....Q.e.Y...Y.
+                    64 00 1A                                        d..
+
+INFORMATION FRAME ( 151 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        70 (Icing Forecast - Low) - Graphic
+ Product time:      17:00
+ Data:              D3 E9 9A 00 13 01 5C 01 5B 02 5C 06 9D 01 08 01 ......\.[.\.....
+                    13 00 11 00 10 00 59 00 5A 00 5C 00 65 01 25 00 ......Y.Z.\.e.%.
+                    5C 00 59 00 10 01 00 00 13 01 5C 04 5B 06 9D 00 \.Y.......\.[...
+                    1C 00 10 01 13 00 10 00 51 00 59 00 5A 00 5D 00 ........Q.Y.Z.].
+                    65 01 25 00 65 00 59 02 00 00 54 00 5C 00 1C 00 e.%.e.Y...T.\...
+                    53 00 5B 00 18 01 5B 00 9C 01 9D 01 9C 01 9D 01 S.[...[.........
+                    1C 02 13 00 51 00 5C 00 1C 01 1D 01 25 04 00 01 ....Q.\.....%...
+                    5C 00 1C 00 53 00 5B 03 1B 00 1C 00 A5 02 A4 02 \...S.[.........
+                    1C 00 13 01 1C 00 5B 00 5C 00 1C 01 1D 01 25 00 ......[.\.....%.
+                    1B 03 00                                        ...
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 5F 5B E0 0F 14 A5 24 E0 0F 14 A5 24 E0 0F A5 ._[....$....$...
+                    34 05 E0 0E 04 95 24 25                         4.....$%
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 5F 61 E0 11 02 33 02 00 03 E0 18 02 33 00 13 ._a...3......3..
+                    E0 17 02 83 E0 16 83 20                         ....... 
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 F0 A0 05 90 28 E9 11 15 80 28 E9 11 15 80 28 .....(....(....(
+                    E9 11 15 80 28 69 00 99                         ....(i..
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 6B A9 84 03 E0 16 54 23 E0 17 44 23 10 03 E0 .k.....T#..D#...
+                    14 44 03 00 33 E0 11 04                         .D..3...
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 5D 9A 15 B4 60 04 90 15 B4 60 04 90 25 74 70 .]...`....`..%tp
+                    44 70 C4 40 34 03 04 70                         Dp.@4..p
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 20 18 A0 0C 2D 1C D0 02 A0 0C 1D 2C E0 19 2C . ...-......,..,
+                    00 0C E0 1C 0C 80 12 60                         .......`
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 64 A1 E0 12 85 34 E0 11 04 85 34 60 23 70 04 .d....4....4`#p.
+                    85 34 60 23 70 04 85 34                         .4`#p..4
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 09 39 E0 12 C6 80 02 60 56 35 46 80 02 60 46 ..9.....`V5F..`F
+                    65 26 80 02 60 46 65 26                         e&..`Fe&
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 27 1A B0 16 67 E0 16 16 47 06 07 E0 16 16 47 .'...g...G.....G
+                    06 07 E0 16 26 17 36 A0                         ....&.6.
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 FE B2 E0 13 58 59 E0 13 48 69 E0 13 28 89 80 .....XY..Hi..(..
+                    39 00 19 10 09 00 18 99                         9.......
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 3C 39 E6 13 15 16 15 E6 19 15 06 25 E6 12 15 .<9.........%...
+                    46 55 E6 12 25 46 45 56                         FU..%FEV
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 12 07 E0 10 0C AD 00 1C E0 10 0C 9D 10 1C E0 ................
+                    11 9D 20 0C E0 11 9D 3C                         .. ....<
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 F4 24 40 28 20 E9 14 50 18 40 29 4A A9 60 08 ..$@( ..P.@)J.`.
+                    40 19 5A A9 C0 29 4A A9                         @.Z..)J.
+
+INFORMATION FRAME ( 28 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 66 64 E4 11 D0 05 54 05 44 00 34 D0 05 A4 00 .fd....T.D.4....
+                    34 E0 0E A4 10 14 E0 10                         4.......
+
+UPLINK:
+
+INFORMATION FRAME ( 33 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 58 5A 05 E6 14 05 0A 0D 4E 0D 0B 25 E6 11 15 .XZ......N..%...
+                    0A 6E 0D 15 E6 12 15 8E 15 E6 12 15 8E          .n...........
+
+INFORMATION FRAME ( 33 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 FE AD 00 26 30 B3 64 43 36 20 D3 54 43 46 10 ....&0.dC6 .TCF.
+                    13 34 73 54 00 33 10 26 10 54 43 84 43          .4sT.3.&.TC.C
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 3A 71 25 04 23 10 43 E0 11 25 04 03 40 23 E0 .:q%.#.C..%..@#.
+                    12 04 05 13 E0 11 28 60 14 13 E0 10 18 80       ......(`......
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 07 78 B6 25 13 10 44 35 30 A6 35 03 40 24 45 ..x.%..D50.5.@$E
+                    20 B6 25 04 30 34 65 00 C6 25 20 03 24 85        .%.04e..% .$.
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 FB 30 E9 0E 0B 7C 1B 1A E9 0F 0A 19 8C 1B 2A ..0...|........*
+                    E9 0E 0A 19 8C 0B 4A E9 0E 1A 8C 0B 4A 19       ......J.....J.
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 E7 D7 39 0A A9 10 39 10 39 1A E9 11 10 29 0A ...9...9.9....).
+                    10 49 0A E9 14 2A 10 69 0A E9 13 1A 89 0A       .I...*.i......
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 02 32 43 04 45 14 95 50 25 43 04 45 14 95 50 ..2C.E..P%C.E..P
+                    25 43 45 24 95 60 15 33 04 35 74 35 14 80       %CE$.`.3.5t5..
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 E4 53 28 20 99 40 89 00 09 28 30 89 40 99 0A ..S( .@...(0.@..
+                    28 30 89 40 99 0A 28 40 0B 0A 49 80 69 0A       (0.@..(@..I.i.
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 02 34 05 26 05 50 4D E0 0F 05 26 05 50 4D E0 ..4.&.PM...&.PM.
+                    0F 05 36 50 4D E0 0F 25 16 50 0C 3D E0 0F       ..6PM..%.P.=..
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 3A 78 26 0B AD EE 10 36 1B 8D EE 10 05 26 08 .:x&....6.....&.
+                    0C 6D 0E 0D EE 10 05 17 0B 07 0B 5D EE 13       .m.........]..
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 53 13 E0 12 32 03 04 45 16 E0 12 22 13 04 45 .S...2..E..."..E
+                    16 E0 11 32 14 55 16 E0 11 03 02 03 95 06       ...2.U........
+
+UPLINK:
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 F9 6E C9 0B 9C 0B 5A 09 10 A9 0B 9C 0B 6A 00 ..n....Z......j.
+                    29 08 79 0B 9C 0B 6A 20 17 89 0B 6C 1B 7A       ).y...j ...l.z
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 44 FD 80 22 20 15 23 E0 17 06 10 15 23 E0 15 .D.." .#.....#..
+                    08 07 26 05 04 23 E0 14 18 17 25 04 23 B0       ..&..#....%.#.
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 3A 70 E0 15 57 36 E0 10 06 30 47 16 25 E0 0F .:p..W6...0G.%..
+                    16 10 15 47 16 25 E0 11 13 04 16 17 36 25       ...G.%......6%
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 FC F1 69 18 B9 38 19 38 E9 14 48 09 28 07 18 ...i..8.8..H.(..
+                    E9 13 48 09 28 07 18 E9 13 18 09 28 37 10       ..H.(......(7.
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 1E 58 7C 1B 39 0B ED 10 6C 0B 0A 49 0C ED 10 ..X|.9...l..I...
+                    6C 1B 0A 29 1C ED 10 6C 1B 0A 29 1C ED 10       l..)...l..)...
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 74 79 90 13 74 13 04 13 04 03 42 B0 74 13 34 .ty..t.....B.t.4
+                    03 42 A0 03 84 03 24 13 42 A0 13 A4 23 42       .B....$.B...#B
+
+INFORMATION FRAME ( 34 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 20 1A AC 1B 09 18 09 0A 0C CD AC 0B 1A 19 1A . ..............
+                    0C CD AC 0B 1A 1B ED 0F 9C 1B 19 1B ED 0F       ..............
+
+INFORMATION FRAME ( 35 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 F4 27 A9 28 39 0B 1C 0B 3C 00 48 99 48 19 0B ..'.(9...<.H.H..
+                    7C 50 89 58 09 1A 7C 50 99 68 0A 6C 20 08 20    |P.X..|P.h.l . 
+
+INFORMATION FRAME ( 35 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              84 00 6F 27 06 10 33 10 43 B4 23 27 06 10 C3 94 ..o'..3.C.#'....
+                    23 06 07 16 20 B3 94 23 36 30 A3 74 03 04 23    #... ..#60.t..#
+
+INFORMATION FRAME ( 35 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 F7 A8 50 03 04 16 19 07 08 49 10 A9 60 03 04 ...P......I..`..
+                    16 09 08 E9 12 80 16 E9 14 40 17 10 07 E9 15    .........@.....
+
+INFORMATION FRAME ( 35 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        84 (Cloud Tops) - Graphic
+ Product time:      17:00
+ Data:              83 FE B0 30 14 05 16 27 E0 17 24 05 07 18 07 16 ...0...'..$.....
+                    E0 17 04 05 38 07 06 E0 18 09 08 29 17 E0 11    ....8......)...
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 13 bytes) - Type 14 (Reserved for Future Use (14))
+ Data:              02 50 14 03 06 C8 7F 06 C8 81 06 C8 82          .P...........
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 4 bytes) - Type 14 (Reserved for Future Use (14))
+ Data:              01 60 4B 00                                     .`K.
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 43 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/12 18:00
+ NOTAM Record (Facility: KLIT, Report ID: 291, Ver: 2, Format: 8):
+  [NOTAM format 8 payload, 38 bytes]
+
+INFORMATION FRAME ( 52 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      18:17
+ RType: PIREP  Report location:   BUF
+ Report time:       111817Z
+ Text:
+BUF UA /OV BUF/TM 1817/FL025/TP CRJ7/SK B025
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /BUF UA 
+    Location: BUF
+    Time: 18:17Z
+    Altitude: 2500 ft (FL025)
+    Aircraft Type: CRJ7
+    Sky Cover: B025
+
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 80 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      19:08
+ RType: PIREP  Report location:   BENZO
+ Report time:       111908Z
+ Text:
+CKB UA /OV BENZO/TM 1908/FL075/TP LJ75/SK BASES 050/TA M11/IC TRACE ICE/RM DURD
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /CKB UA 
+    Location: BENZO
+    Time: 19:08Z
+    Altitude: 7500 ft (FL075)
+    Aircraft Type: LJ75
+    Sky Cover: BASES 050
+    Temperature: -11 C
+    Icing: TRACE ICE (TRACE ICE)
+    Remarks: DURD
+
+
+INFORMATION FRAME ( 88 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/12 18:00
+ NOTAM Record (Facility: KZDC, Report ID: 3003, Ver: 2, Format: 2):
+  Text: CTNOTAM-D KZDC.12/012 121800Z !SUAE 12/012 ZDC AIRSPACE W107A ACT SFC-UNL 2612121800-2612122359
+
+  Decoded:      !SUAE 12/012 ZDC AIRSPACE W107A Active SFC-UNL
+  Effective:    2026-12-12 18:00Z -> 2026-12-12 23:59Z
+
+INFORMATION FRAME ( 88 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      18:19
+ RType: PIREP  Report location:   AML
+ Report time:       111819Z
+ Text:
+DCA UA /OV AML160010/TM 1819/FL080/TP E75L/TA M08/TB LGT CHOP 040/IC LGT RME 080-060/RM DURD
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /DCA UA 
+    Location: AML160010
+    Time: 18:19Z
+    Altitude: 8000 ft (FL080)
+    Aircraft Type: E75L
+    Temperature: -08 C
+    Turbulence: Light Chop at 4,000 ft
+    Icing: Light RME 080-060 (LGT RME 080-060)
+    Remarks: DURD
+
+
+INFORMATION FRAME ( 88 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      18:02
+ RType: PIREP  Report location:   PIT
+ Report time:       111802Z
+ Text:
+PIT UA /OV 25SE PIT/TM 1802/FLDURD/TP BE40/SK OVC040 T100/TA M05/IC MOD CLR/RM LIGHT ICE 040
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /PIT UA 
+    Location: 25SE PIT
+    Time: 18:02Z
+    Altitude: During descent
+    Aircraft Type: BE40
+    Sky Cover: OVC040 T100
+    Temperature: -05 C
+    Icing: Moderate Clear Ice (MOD CLR)
+    Remarks: LIGHT ICE 040
+
+
+UPLINK:
+
+INFORMATION FRAME ( 88 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      17:21
+ RType: TAF  Report location:   KPSF
+  Station Info: Pittsfield Municipal Airport (Pittsfield, MA)
+ Report time:       111721Z
+ Text:
+1118/1218 30009KT P6SM BKN060
+     FM120600 28010KT P6SM BKN045
+     FM121500 30012KT P6SM SCT050=
+
+  Decoded TAF:
+  [Valid 11 18:00Z to 12 18:00Z]
+    Wind: 300 deg at 9 kt
+    Visibility: > 6 statute miles
+    Sky: Broken ceiling at 6000 ft
+  [From day 12 at 06:00Z]
+    Wind: 280 deg at 10 kt
+    Visibility: > 6 statute miles
+    Sky: Broken ceiling at 4500 ft
+  [From day 12 at 15:00Z]
+    Wind: 300 deg at 12 kt
+    Visibility: > 6 statute miles
+    Sky: Scattered clouds at 5000 ft
+
+INFORMATION FRAME ( 96 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      20:05
+ RType: PIREP  Report location:   AML
+ Report time:       112005Z
+ Text:
+JYO UA /OV AML017014 /TM 2005 /FL150 /TP CRJ7 /TA M14 /WV 30025KT /IC LGT-RIME /RM PRODUCED BY SKYPATH
+
+  pirep type:   0
+  Decoded PIREP:
+    Field: /JYO UA 
+    Location: AML017014 
+    Time: 20:05Z
+    Altitude: 15000 ft (FL150 )
+    Aircraft Type: CRJ7 
+    Temperature: -14  C
+    Wind: 30025KT 
+    Icing: Light RIME  (LGT-RIME )
+    Remarks: PRODUCED BY SKYPATH
+
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 43 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 20:52
+  Station Info: John F. Kennedy International Airport (New York, NY)
+ NOTAM Record (Facility: KJFK, Report ID: 3459, Ver: 2, Format: 8):
+  [NOTAM format 8 payload, 38 bytes]
+
+INFORMATION FRAME ( 91 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 20:52
+  Station Info: John F. Kennedy International Airport (New York, NY)
+ NOTAM Record (Facility: KJFK, Report ID: 3062, Ver: 2, Format: 2):
+  Text: CTNOTAM-D KJFK.12/248 112052Z !JFK 12/248 JFK TWY B BTN TWY A4 AND TWY WW CLSD 2612112052-2612112300
+
+  Decoded:      !JFK 12/248 JFK Taxiway B Between Taxiway A4 AND Taxiway WW Closed
+  Effective:    2026-12-11 20:52Z -> 2026-12-11 23:00Z
+
+INFORMATION FRAME ( 107 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/12 18:00
+ NOTAM Record (Facility: KZDC, Report ID: 3003, Ver: 2, Format: 2):
+  Text: STNOTAM-D KZDC.12/013 121800Z !SUAE 12/013 ZDC AIRSPACE W107C ACT SFC UP TO BUT NOT INCLUDING FL180 2612121800-2612122359
+
+  Decoded:      !SUAE 12/013 ZDC AIRSPACE W107C Active Surface UP TO BUT NOT INCLUDING FL180
+  Effective:    2026-12-12 18:00Z -> 2026-12-12 23:59Z
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 32 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 A1 28 BE 08 A2 BF D7 08 A8 94 26 08 AB E6 35 ..(........&...5
+                    08 AA 24 DD 08 AB F4 B2 08 A5 2F E1 08 AB 50 B9 ..$......./...P.
+
+INFORMATION FRAME ( 132 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      11/27 16:46
+  Station Info: Monmouth Executive Airport (Belmar/Farmingdale, NJ)
+ NOTAM Record (Facility: KBLM, Report ID: 3002, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KBLM.11/010 271646Z !BLM 11/010 BLM OBST TOWER LGT (ASR 1064455) 401646.00N0740525.00W (5.8NM N BLM) 323FT (209FT AGL) U/S 2611271646-2612271646
+
+  Decoded:      !BLM 11/010 BLM Obstruction Tower Light (ASR 1064455) 401646.00N0740525.00W (5.8NM N BLM) 323FT (209FT Above Ground Level) Unserviceable
+  Effective:    2026-11-27 16:46Z -> 2026-12-27 16:46Z
+
+INFORMATION FRAME ( 132 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/4 01:04
+  Station Info: Atlantic City International Airport (Atlantic City, NJ)
+ NOTAM Record (Facility: KACY, Report ID: 3005, Ver: 2, Format: 2):
+  Text: 3TNOTAM-D KACY.12/023 040104Z !ACY 12/023 ACY OBST TOWER LGT (ASR 1053552) 392235.80N0743342.20W (4.9NM S ACY) 371FT (353FT AGL) U/S 2612040104-2703040104
+
+  Decoded:      !ACY 12/023 ACY Obstruction Tower Light (ASR 1053552) 392235.80N0743342.20W (4.9NM S ACY) 371FT (353FT Above Ground Level) Unserviceable
+  Effective:    2026-12-04 01:04Z -> 2027-03-04 01:04Z
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 331 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Flags:             S
+ Product ID:        19 (****Unknown product) - unknown
+ Product time:      4/16 17:00
+ Data:              84 03 01 80 22 10 00 00 00 FF 4E 0D 98 28 0C 90 ....".....N..(..
+                    69 81 21 53 40 50 D4 25 61 4C 66 C8 0D 05 98 14 i.!S@P.%aLf.....
+                    04 B1 60 4C 50 D5 48 95 19 80 10 D4 24 F3 A0 05 ..`LP.H.....$...
+                    48 0F 4A 02 4E 81 42 05 81 62 43 24 E2 54 66 03 H.J.N.B..bC$.Tf.
+                    C6 81 34 05 0C 91 89 0E 03 0F 0C 15 09 3C E4 E0 ..4..........<..
+                    41 21 6D 0C F3 D2 10 93 81 50 51 20 5C 95 08 81 A!m......PQ \...
+                    42 05 80 60 41 81 72 60 06 04 D5 09 31 54 80 F1 B..`A.r`....1T..
+                    A0 50 81 60 10 51 89 38 51 20 04 94 93 40 10 C5 .P.`.Q.8Q ...@..
+                    B2 03 D2 80 93 A0 48 54 D4 48 90 D4 14 48 0F 4A ......HT.H...H.J
+                    04 12 3C 82 42 25 41 44 80 12 52 4D 00 43 16 00 ..<.B%AD..RM.C..
+                    44 2A 05 0F 81 35 43 22 03 0F 0C 15 09 3C E4 EC D*...5C".....<..
+                    81 42 01 52 04 85 4D 53 14 4E 02 4E 81 42 05 83 .B.R..MS.N.N.B..
+                    2D B0 D3 1D B1 DF 0C 2D CB 8C 34 C7 6C 76 D7 98 -......-..4.lv..
+                    05 38 48 10 05 25 20 C6 03 C6 83 48 21 18 40 E0 .8H..% ....H!.@.
+                    DA FC F3 DB 68 06 10 38 10 05 25 20 CA 03 C6 83 ....h..8..% ....
+                    48 13 14 35 52 25 46 6E B9 34 05 0C 90 4C 81 31 H..5R%Fn.4...L.1
+                    43 55 22 54 66 02 4E 4D 44 95 0D 42 4F 39 38 06 CU"Tf.NMD..BO98.
+                    3D 28 15 38 D0 4E 38 51 20 24 E5 05 48 61 52 14 =(.8.N8Q $..HaR.
+                    E0 C5 B2 01 09 4D 25 50 50 93 CE B2 04 C5 25 A5 .....M%PP.....%.
+                    52 16 C8 04 04 D0 47 24 E1 EC 80 F4 A0 10 54 D4 R.....G$......T.
+                    A0 93 83 35 03 29                               ...5.)
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 24 bytes) - Type 15 (TIS-B/ADS-R Service Status)
+ Data:              08 A0 75 D6 08 A2 63 C8 08 AD D0 FF 08 A1 28 BE ..u...c.......(.
+                    08 AB E6 35 08 A5 2F E1                         ...5../.
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/15 11:00
+  Station Info: Teterboro Airport (Teterboro, NJ)
+ NOTAM Record (Facility: KTEB, Report ID: 3013, Ver: 2, Format: 2):
+  Text: STNOTAM-D KTEB.12/053 151100Z !TEB 12/053 TEB RWY 01/19 CLSD 2612151100-2612151700
+
+  Decoded:      !TEB 12/053 TEB Runway 01/19 Closed
+  Effective:    2026-12-15 11:00Z -> 2026-12-15 17:00Z
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/8 16:32
+  Station Info: Teterboro Airport (Teterboro, NJ)
+ NOTAM Record (Facility: KTEB, Report ID: 3009, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KTEB.12/038 081632Z !TEB 12/038 TEB NAV DME U/S 2612081632-2612222359EST
+
+  Decoded:      !TEB 12/038 TEB NAV Distance Measuring Equipment Unserviceable
+  Effective:    2026-12-08 16:32Z -> 2612222359EST
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/16 11:00
+  Station Info: Teterboro Airport (Teterboro, NJ)
+ NOTAM Record (Facility: KTEB, Report ID: 3013, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KTEB.12/054 161100Z !TEB 12/054 TEB RWY 06/24 CLSD 2612161100-2612161700
+
+  Decoded:      !TEB 12/054 TEB Runway 06/24 Closed
+  Effective:    2026-12-16 11:00Z -> 2026-12-16 17:00Z
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/11 19:55
+  Station Info: Atlantic City International Airport (Atlantic City, NJ)
+ NOTAM Record (Facility: KACY, Report ID: 3015, Ver: 2, Format: 2):
+  Text: #TNOTAM-D KACY.12/062 111955Z !ACY 12/062 ACY RWY 04/22 CLSD 2612111955-2612112200
+
+  Decoded:      !ACY 12/062 ACY Runway 04/22 Closed
+  Effective:    2026-12-11 19:55Z -> 2026-12-11 22:00Z
+
+INFORMATION FRAME ( 78 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/7 12:00
+ NOTAM Record (Facility: KJPX, Report ID: 3001, Ver: 2, Format: 2):
+  Text: STNOTAM-D KJPX.12/005 071200Z !JPX 12/005 JPX RWY 16/34 CLSD 2612071200-2612182100
+
+  Decoded:      !JPX 12/005 JPX Runway 16/34 Closed
+  Effective:    2026-12-07 12:00Z -> 2026-12-18 21:00Z
+
+UPLINK:
+
+INFORMATION FRAME ( 81 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      12/10 10:58
+  Station Info: Newark Liberty International Airport (Newark, NJ)
+ NOTAM Record (Facility: KEWR, Report ID: 3021, Ver: 2, Format: 2):
+  Text: STNOTAM-D KEWR.12/085 101058Z !EWR 12/085 EWR SVC ATIS 115.7 U/S 2612101058-2612162359
+
+  Decoded:      !EWR 12/085 EWR SVC Automatic Terminal Information Service 115.7 Unserviceable
+  Effective:    2026-12-10 10:58Z -> 2026-12-16 23:59Z
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 4 bytes) - Type 14 (Reserved for Future Use (14))
+ Data:              01 60 4B 00                                     .`K.
+
+INFORMATION FRAME ( 385 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        8 (NOTAM) - Text/Graphic
+ Product time:      11/21 23:43
+  Station Info: Ocean County Airport (Toms River, NJ)
+ NOTAM Record (Facility: KMJX, Report ID: 2326, Ver: 2, Format: 2):
+  Text: 04NOTAM-FDC KMJX.6/9307 212343Z !FDC 6/9307 MJX IAP OCEAN COUNTY, TOMS RIVER, NJ. RNAV (GPS) RWY 24, AMDT 1B... NOTE: WHEN LOCAL ALTIMETER SETTING NOT RECEIVED, USE WRIGHTSTOWN ALTIMETER SETTING: INCREASE LPV DA TO 372; INCREASE LNAV/VNAV DA TO 399 AND INCREASE ALL MDA 60 FEET. INCREASE LPV VISIBILITY ALL CATS 1/8 SM AND LNAV CATS C/D AND CIRCLING CAT D VISIBILTY 1/4 SM. NOTE: BARO-VNAV AND VDP NA WHEN USING WRIGHTSTOWN ALTIMETER SETTING. MJX AWOS OUT OF SERVICE. 2611212343-2612182355EST
+
+  Decoded:      !FDC 6/9307 MJX Instrument Approach Procedure OCEAN COUNTY, TOMS RIVER, NJ. Area Navigation (GPS) Runway 24, AMDT 1B... NOTE: WHEN LOCAL ALTIMETER SETTING NOT RECEIVED, USE WRIGHTSTOWN ALTIMETER SETTING: INCREASE LPV DA TO 372; INCREASE LNAV/VNAV DA TO 399 AND INCREASE ALL MDA 60 FEET. INCREASE LPV VISIBILITY ALL CATS 1/8 SM AND LNAV CATS C/D AND CIRCLING CAT D VISIBILTY 1/4 SM. NOTE: BARO-VNAV AND VDP NA WHEN USING WRIGHTSTOWN ALTIMETER SETTING. MJX Automated Weather Observing System OUT OF SERVICE.
+  Effective:    2026-11-21 23:43Z -> 2612182355EST
+
+UPLINK:
+
+INFORMATION FRAME ( 407 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        18 (Graphical Weather Advisory) - unknown
+ Product time:      12/12 18:15
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C00","subtype":"0xD7","valid_start":"12-12T18:15Z","valid_end":"12-12T19:30Z","altitude_ft":30000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[-178.527789,0.045490],[-22.718353,0.002747],[21.159925,16.941304],[92.852218,26.887901],[162.767944,-4.635544],[0.045490,1.651168],[84.356890,-74.168551]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C06","subtype":"0xD8","valid_start":"12-12T18:15Z","valid_end":"12-12T19:30Z","altitude_ft":10000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[-178.527660,0.045490],[-22.723846,0.002747],[63.347425,16.941304],[119.571097,32.595298],[163.234863,107.870979],[0.045490,-155.848832],[84.356890,-74.168551]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C0C","subtype":"0xD7","valid_start":"12-12T18:45Z","valid_end":"12-12T23:45Z","altitude_ft":10000,"radius_nm":11.6,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[91.827614,-74.064181],[-178.527532,0.045490],[-22.718353,0.002747],[63.347425,16.941304],[119.571097,32.595298],[163.234863,107.870979],[0.045490,0.550389],[91.827614,-74.064181]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C12","subtype":"0xD8","valid_start":"12-12T22:45Z","valid_end":"12-13T00:45Z","altitude_ft":30000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[-178.527403,0.045490],[-22.723846,0.002747],[63.347447,16.941390],[92.852218,0.251548],[162.767944,-4.635544],[0.045490,-156.949611],[84.356890,-74.168551]]]}}]}
+
+UPLINK:
+
+INFORMATION FRAME ( 407 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        18 (Graphical Weather Advisory) - unknown
+ Product time:      12/12 18:15
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C00","subtype":"0xD7","valid_start":"12-12T18:15Z","valid_end":"12-12T19:30Z","altitude_ft":30000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[178.659711,0.045490],[-22.718353,0.002747],[21.159925,16.941304],[92.852218,26.887901],[162.767944,-4.635544],[0.045490,1.651168],[84.356890,-74.168551]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C06","subtype":"0xD8","valid_start":"12-12T18:15Z","valid_end":"12-12T19:30Z","altitude_ft":10000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[178.659840,0.045490],[-22.723846,0.002747],[63.347425,16.941304],[119.571097,32.595298],[163.234863,107.870979],[0.045490,-155.848832],[84.356890,-74.168551]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C0C","subtype":"0xD7","valid_start":"12-12T18:45Z","valid_end":"12-12T23:45Z","altitude_ft":10000,"radius_nm":11.6,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[91.827614,-74.064181],[178.659968,0.045490],[-22.718353,0.002747],[63.347425,16.941304],[119.571097,32.595298],[163.234863,107.870979],[0.045490,0.550389],[91.827614,-74.064181]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C12","subtype":"0xD8","valid_start":"12-12T22:45Z","valid_end":"12-13T00:45Z","altitude_ft":30000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[178.660097,0.045490],[-22.723846,0.002747],[63.347447,16.941390],[92.852218,0.251548],[162.767944,-4.635544],[0.045490,-156.949611],[84.356890,-74.168551]]]}}]}
+
+UPLINK:
+
+INFORMATION FRAME ( 407 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        18 (Graphical Weather Advisory) - unknown
+ Product time:      12/12 18:15
+   GeoJSON:
+   {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C00","subtype":"0xD7","valid_start":"12-12T18:15Z","valid_end":"12-12T19:30Z","altitude_ft":30000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[-177.121539,0.045490],[-22.718353,0.002747],[21.159925,16.941304],[92.852218,26.887901],[162.767944,-4.635544],[0.045490,1.651168],[84.356890,-74.168551]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C06","subtype":"0xD8","valid_start":"12-12T18:15Z","valid_end":"12-12T19:30Z","altitude_ft":10000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[-177.121410,0.045490],[-22.723846,0.002747],[63.347425,16.941304],[119.571097,32.595298],[163.234863,107.870979],[0.045490,-155.848832],[84.356890,-74.168551]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C0C","subtype":"0xD7","valid_start":"12-12T18:45Z","valid_end":"12-12T23:45Z","altitude_ft":10000,"radius_nm":11.6,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[91.827614,-74.064181],[-177.121282,0.045490],[-22.718353,0.002747],[63.347425,16.941304],[119.571097,32.595298],[163.234863,107.870979],[0.045490,0.550389],[91.827614,-74.064181]]]}},{"type":"Feature","properties":{"product_id":18,"product_name":"Graphical Weather Advisory","record_id":"0x0C12","subtype":"0xD8","valid_start":"12-12T22:45Z","valid_end":"12-13T00:45Z","altitude_ft":30000,"radius_nm":11.5,"flags":"0x00"},"geometry":{"type":"Polygon","coordinates":[[[84.356890,-74.168551],[-177.121153,0.045490],[-22.723846,0.002747],[63.347447,16.941390],[92.852218,0.251548],[162.767944,-4.635544],[0.045490,-156.949611],[84.356890,-74.168551]]]}}]}
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+UPLINK:
+
+INFORMATION FRAME ( 54 bytes) - Type 0 (FIS-B APDU)
+FIS-B:
+ Product ID:        413 (Generic Textual Data Product APDU Payload Format Type 2) - Text (DLAC)
+ Product time:      20:55
+ RType: METAR  Report location:   KUKT
+  Station Info: Quakertown Airport (Quakertown, PA)
+ Report time:       112055Z
+ Text:
+AUTO VRB04KT 10SM OVC075 08/01 A2974 RMK AO2=
+
+  Decoded METAR:
+    Flight Category: VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM
+    Report Modifier: Automated station
+    Wind: Variable at 4 kt
+    Visibility: 10 statute miles
+    Sky: Overcast at 7500 ft AGL
+    Altimeter: 29.74 inHg
+    Temp / Dewpoint: 8.0 C (46.4 F) / 1.0 C (33.8 F)
+    Relative Humidity: 61%
+    Pressure Altitude: 180 ft | Density Altitude: -617 ft (at 0 ft field elev)
+    Station Type: AO2 (With precip discriminator)
+
+UPLINK:
+
+UPLINK:
+

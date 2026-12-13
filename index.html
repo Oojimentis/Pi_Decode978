@@ -1,101 +1,369 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>dump978 FIS-B NEXRAD</title>
+  <title>dump978 FIS-B Weather Radar</title>
   <meta charset="utf-8" />
   <link rel="stylesheet" href="leaflet.css" />
   <script src="leaflet.js"></script>
   <style>
     body, html, #map { height: 100%; margin: 0; background: #1a1a1a; font-family: monospace; }
-    #status {
+    #hud {
       position: absolute; top: 10px; left: 50px; z-index: 1000;
-      background: rgba(0,0,0,0.8); color: #0f0; padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.85); color: #0f0; padding: 10px 14px;
       border: 1px solid #0f0; border-radius: 4px; font-size: 13px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .controls {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      color: #eee; border-top: 1px solid #333; padding-top: 6px;
+    }
+    select {
+      background: #111; color: #0ff; border: 1px solid #0ff;
+      padding: 3px 6px; font-family: monospace; border-radius: 3px;
+    }
+    label { cursor: pointer; user-select: none; }
+    .legend {
+      display: flex; gap: 8px; font-size: 11px; color: #ccc; flex-wrap: wrap;
+    }
+    .swatch {
+      display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: middle;
     }
   </style>
-</head>    
+</head>
 <body>
-  <div id="status">Initializing map...</div>
-  <div id="map"></div>
+  <div id="hud">
+    <div id="status">Initializing map...</div>
+    <div class="controls">
+      <label><input type="checkbox" id="toggleNexrad" checked /> NEXRAD</label>
+      <label><input type="checkbox" id="toggleIcing" checked /> Icing</label>
+      <label>Alt:
+        <select id="altSelect">
+          <option value="all">All Altitudes</option>
+          <option value="2000">2,000 ft</option>
+          <option value="4000">4,000 ft</option>
+          <option value="6000">6,000 ft</option>
+          <option value="8000" selected>8,000 ft</option>
+          <option value="10000">10,000 ft</option>
+          <option value="12000">12,000 ft</option>
+          <option value="14000">14,000 ft</option>
+          <option value="16000">16,000 ft</option>
+          <option value="18000">18,000 ft</option>
+          <option value="20000">20,000 ft</option>
+          <option value="22000">22,000 ft</option>
+          <option value="24000">24,000 ft</option>
+        </select>
+      </label>
+      <label>Style:
+        <select id="renderMode">
+          <option value="contour" selected>Smooth Contours</option>
+          <option value="soft">Soft Radar</option>
+        </select>
+      </label>
+    </div>
+    <div class="legend">
+      <span>dBZ:</span>
+      <span><i class="swatch" style="background:#00e640"></i>15</span>
+      <span><i class="swatch" style="background:#aaff00"></i>30</span>
+      <span><i class="swatch" style="background:#ffee00"></i>40</span>
+      <span><i class="swatch" style="background:#ff8800"></i>45</span>
+      <span><i class="swatch" style="background:#ff1a1a"></i>50</span>
+      <span><i class="swatch" style="background:#e600e6"></i>55+</span>
+    </div>
+  </div>
+
+<div id="map"></div>
+
   <script>
+    const statusEl = document.getElementById('status');
 
-const statusEl = document.getElementById('status');
+    window.onerror = function(msg, url, line) {
+      statusEl.style.color = '#f55';
+      statusEl.textContent = 'JS Error line ' + line + ': ' + msg;
+    };
 
-window.onerror = function(msg, url, line) {
-  statusEl.style.color = '#f55';
-  statusEl.textContent = `JS Error (line ${line}): ${msg}`;
-};
+    const toggleNexradEl = document.getElementById('toggleNexrad');
+    const toggleIcingEl = document.getElementById('toggleIcing');
+    const altSelectEl = document.getElementById('altSelect');
+    const renderModeEl = document.getElementById('renderMode');
 
-if (typeof L === 'undefined') {
-  statusEl.style.color = '#f55';
-  statusEl.textContent = 'ERROR: leaflet.js not loaded';
-  throw new Error('Leaflet missing');
-}
-
-const map = L.map('map').setView([40.8, -73.4], 8);
-
-const tileHost = ['tile', 'openstreetmap', 'org'].join('.');
-L.tileLayer(`https://${tileHost}/{z}/{x}/{y}.png`, {
-  attribution: '&copy; OpenStreetMap contributors',
-  maxZoom: 18
-}).addTo(map);
-
-const colors = {
-  1: '#006600',
-  2: '#009900',
-  3: '#00dd00',
-  4: '#eeee00',
-  5: '#ff8800',
-  6: '#ff0000',
-  7: '#ff00ff'
-};
-
-let radarLayer = null;
-let initialFitDone = false;
-
-async function refreshRadar() {
-  try {
-    const res = await fetch('nexrad.geojson?t=' + Date.now());
-    if (!res.ok) {
-      statusEl.textContent = 'Waiting for nexrad.geojson (HTTP ' + res.status + ')';
-      return;
+    if (typeof L === 'undefined') {
+      statusEl.style.color = '#f55';
+      statusEl.textContent = 'ERROR: leaflet.js missing in /tmp';
+      throw new Error('Leaflet missing');
     }
-    const data = await res.json();
-    const count = data.features ? data.features.length : 0;
 
-    if (radarLayer) map.removeLayer(radarLayer);
-    radarLayer = L.geoJSON(data, {
-      style: f => ({
-        fillColor: colors[f.properties.intensity] || '#00ff00',
-        fillOpacity: 0.7,
-        weight: 0
-      })
+    const map = L.map('map').setView([40.8, -73.4], 8);
+
+    // Plain dark grey base map with zero labels or roads
+    const esriHost = ['server', 'arcgisonline', 'com'].join('.');
+    L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles Esri',
+      maxZoom: 16
     }).addTo(map);
 
-    if (count > 0) {
-      const b = radarLayer.getBounds();
-      if (!initialFitDone) {
-        map.fitBounds(b, { maxZoom: 10 });
-        initialFitDone = true;
+    // Custom Leaflet Canvas Layer that interpolates bin centers into smooth weather radar bands
+    const SmoothRadarCanvas = L.Layer.extend({
+      initialize: function(options) {
+        this.palette = options.palette;
+        this.points = []; // [{lat, lng, val, dLat, dLng}]
+        this.opacity = options.opacity || 0.82;
+      },
+      onAdd: function(map) {
+        this._map = map;
+        this._canvas = L.DomUtil.create('canvas', 'leaflet-zoom-animated');
+        this._canvas.style.pointerEvents = 'none';
+        map.getPanes().overlayPane.appendChild(this._canvas);
+        map.on('moveend zoomend resize', this._redraw, this);
+        this._redraw();
+      },
+      onRemove: function(map) {
+        map.getPanes().overlayPane.removeChild(this._canvas);
+        map.off('moveend zoomend resize', this._redraw, this);
+      },
+      setFeatures: function(features, propName) {
+        this.points = [];
+        if (!features) {
+          this._redraw();
+          return;
+        }
+        for (let i = 0; i < features.length; i++) {
+          const f = features[i];
+          const ring = f.geometry && f.geometry.coordinates && f.geometry.coordinates[0];
+          if (!ring || ring.length < 4) continue;
+          const lonW = ring[0][0], latN = ring[0][1];
+          const lonE = ring[2][0], latS = ring[2][1];
+          const val = f.properties[propName] || 1;
+          this.points.push({
+            lat: (latN + latS) * 0.5,
+            lng: (lonW + lonE) * 0.5,
+            dLat: Math.abs(latN - latS),
+            dLng: Math.abs(lonE - lonW),
+            val: val
+          });
+        }
+        this._redraw();
+      },
+ _redraw: function() {
+        if (!this._map || !this._canvas) return;
+        const size = this._map.getSize();
+        const topLeft = this._map.containerPointToLayerPoint([0, 0]);
+        L.DomUtil.setPosition(this._canvas, topLeft);
+
+        this._canvas.width = size.x;
+        this._canvas.height = size.y;
+
+        const ctx = this._canvas.getContext('2d');
+        ctx.clearRect(0, 0, size.x, size.y);
+
+        if (this.points.length === 0) return;
+
+        // Offscreen scalar intensity buffer (uses red channel to accumulate smooth field)
+        const off = document.createElement('canvas');
+        off.width = size.x;
+        off.height = size.y;
+        const octx = off.getContext('2d');
+
+        // Use 'lighten' blending so overlapping bin kernels take max intensity without over-saturating
+        octx.globalCompositeOperation = 'lighten';
+
+        for (let i = 0; i < this.points.length; i++) {
+          const p = this.points[i];
+          const cPt = this._map.latLngToContainerPoint([p.lat, p.lng]);
+
+          // Calculate pixel dimensions of this bin at current zoom, then expand into overlapping kernel
+          const nwPt = this._map.latLngToContainerPoint([p.lat + p.dLat * 0.5, p.lng - p.dLng * 0.5]);
+          const sePt = this._map.latLngToContainerPoint([p.lat - p.dLat * 0.5, p.lng + p.dLng * 0.5]);
+          const binW = Math.abs(sePt.x - nwPt.x);
+          const binH = Math.abs(sePt.y - nwPt.y);
+
+          // Skip off-screen points with generous margin
+          const radius = Math.max(binW, binH) * 1.15;
+          if (cPt.x + radius < 0 || cPt.x - radius > size.x ||
+              cPt.y + radius < 0 || cPt.y - radius > size.y) {
+            continue;
+          }
+
+          // Encode intensity 1..7 into red channel (36..252)
+          const level = Math.min(255, Math.round((p.val / 7) * 255));
+          const grad = octx.createRadialGradient(cPt.x, cPt.y, radius * 0.15, cPt.x, cPt.y, radius);
+          grad.addColorStop(0.0, 'rgba(' + level + ',0,0,1)');
+          grad.addColorStop(0.65, 'rgba(' + level + ',0,0,0.75)');
+          grad.addColorStop(1.0, 'rgba(' + level + ',0,0,0)');
+
+          octx.fillStyle = grad;
+          octx.beginPath();
+          octx.arc(cPt.x, cPt.y, radius, 0, Math.PI * 2);
+          octx.fill();
+        }
+      // Map continuous scalar field to crisp NWS radar bands or smooth color ramp
+        const img = octx.getImageData(0, 0, size.x, size.y);
+        const data = img.data;
+        const isContour = renderModeEl.value === 'contour';
+        const alphaOut = Math.round(this.opacity * 255);
+
+        for (let i = 0; i < data.length; i += 4) {
+          const scalar = data[i]; // 0..255 intensity
+          const alpha = data[i + 3];
+          if (alpha < 45 || scalar < 20) {
+            data[i + 3] = 0;
+            continue;
+          }
+
+          // Quantize into 1..7 weather bands for clean, non-pixelated radar contours
+          let band = Math.ceil((scalar / 255) * 7);
+          if (band < 1) band = 1;
+          if (band > 7) band = 7;
+
+          const rgb = this.palette[band] || this.palette[1];
+          data[i]     = rgb[0];
+          data[i + 1] = rgb[1];
+          data[i + 2] = rgb[2];
+          data[i + 3] = isContour ? alphaOut : Math.round((alpha / 255) * alphaOut);
+        }
+
+        ctx.putImageData(img, 0, 0);
       }
-      statusEl.style.color = '#0f0';
-      statusEl.textContent = `Loaded ${count} radar bins @ ${b.getCenter().lat.toFixed(3)}, ${b.getCenter().lng.toFixed(3)}`;
-    } else {
-      statusEl.style.color = '#0f0';
-      statusEl.textContent = 'Connected: 0 active precipitation bins in latest frame';
+    });
+
+  function hexToRgb(hex) {
+      const n = parseInt(hex, 16);
+      return [ (n >> 16) & 255, (n >> 8) & 255, n & 255 ];
     }
-  } catch (e) {
-    statusEl.style.color = '#f55';
-    statusEl.textContent = 'JSON/Fetch error: ' + e.message;
-  }
+
+    const nexradPalette = {
+      1: hexToRgb('00cc33'),
+      2: hexToRgb('00ff44'),
+      3: hexToRgb('aaff00'),
+      4: hexToRgb('ffee00'),
+      5: hexToRgb('ff8800'),
+      6: hexToRgb('ff1a1a'),
+      7: hexToRgb('dc00dc')
+    };
+
+    const icingPalette = {
+      1: hexToRgb('66ffff'),
+      2: hexToRgb('00ccff'),
+      3: hexToRgb('3388ff'),
+      4: hexToRgb('5555ff'),
+      5: hexToRgb('8833ff'),
+      6: hexToRgb('aa22ff'),
+      7: hexToRgb('c328ff')
+    };
+
+
+
+
+    const radarLayer = new SmoothRadarCanvas({ palette: nexradPalette, opacity: 0.82 }).addTo(map);
+    const icingLayer = new SmoothRadarCanvas({ palette: icingPalette, opacity: 0.68 }).addTo(map);
+
+    let cachedIcingData = null;
+let initialFitDone = false;
+let nexradStatus = 'NEXRAD: waiting...';
+let icingStatus = 'Icing: waiting...';
+function updateStatus() {
+statusEl.style.color = '#0f0';
+statusEl.textContent = nexradStatus + ' | ' + icingStatus;
+}
+function renderIcingLayer() {
+if (!toggleIcingEl.checked || !cachedIcingData || !cachedIcingData.features) {
+icingLayer.setFeatures([], 'severity');
+icingStatus = toggleIcingEl.checked ? 'Icing: 0 bins' : 'Icing: hidden';
+updateStatus();
+return;
+}
+const selectedAlt = altSelectEl.value;
+const filtered = cachedIcingData.features.filter(function(f) {
+if (selectedAlt === 'all') return true;
+return String(f.properties.altitude) === selectedAlt;
+});
+// Scale severity 1..4 onto 1..7 band lookup
+const scaled = filtered.map(function(f) {
+return {
+geometry: f.geometry,
+properties: { band: Math.min(7, Math.round((f.properties.severity / 4) * 7)) }
+};
+});
+icingLayer.setFeatures(scaled, 'band');
+const altLabel = selectedAlt === 'all' ? 'all alts' : (selectedAlt + ' ft');
+icingStatus = 'Icing (' + altLabel + '): ' + filtered.length + '/' + cachedIcingData.features.length + ' bins';
+updateStatus();
 }
 
-refreshRadar();
-setInterval(refreshRadar, 5000);
+    async function refreshRadar() {
+      try {
+        const res = await fetch('nexrad.geojson?t=' + Date.now());
+        if (!res.ok) {
+          nexradStatus = 'NEXRAD: HTTP ' + res.status;
+          updateStatus();
+          return;
+        }
+        const data = await res.json();
+        const feats = data.features || null;
 
+        if (toggleNexradEl.checked && feats && feats.length > 0) {
+          radarLayer.setFeatures(feats, 'intensity');
+          if (!initialFitDone && radarLayer.points.length > 0) {
+            const lats = radarLayer.points.map(function(p) { return p.lat; });
+            const lngs = radarLayer.points.map(function(p) { return p.lng; });
+            map.fitBounds([
+              [Math.min.apply(null, lats), Math.min.apply(null, lngs)],
+              [Math.max.apply(null, lats), Math.max.apply(null, lngs)]
+            ], { maxZoom: 9 });
+            initialFitDone = true;
+          }
+        } else {
+          radarLayer.setFeatures(null, 'intensity');
+        }
 
+        const count = feats ? feats.length : 0;
+        nexradStatus = toggleNexradEl.checked ? ('NEXRAD: ' + count + ' bins') : 'NEXRAD: hidden';
+        updateStatus();
+      } catch (e) {
+        nexradStatus = 'NEXRAD err: ' + e.message;
+        updateStatus();
+      }
+    }
 
+    async function refreshIcing() {
+      try {
+        const res = await fetch('icing.geojson?t=' + Date.now());
+        if (!res.ok) {
+          icingStatus = 'Icing: waiting (HTTP ' + res.status + ')';
+          updateStatus();
+          return;
+        }
+        cachedIcingData = await res.json();
+        renderIcingLayer();
 
+        if (!initialFitDone && icingLayer.points.length > 0) {
+          const lats = icingLayer.points.map(function(p) { return p.lat; });
+          const lngs = icingLayer.points.map(function(p) { return p.lng; });
+          map.fitBounds([
+            [Math.min.apply(null, lats), Math.min.apply(null, lngs)],
+            [Math.max.apply(null, lats), Math.max.apply(null, lngs)]
+          ], { maxZoom: 8 });
+          initialFitDone = true;
+        }
+      } catch (e) {
+        icingStatus = 'Icing err: ' + e.message;
+        updateStatus();
+      }
+    }
+
+    toggleNexradEl.addEventListener('change', refreshRadar);
+    toggleIcingEl.addEventListener('change', renderIcingLayer);
+    altSelectEl.addEventListener('change', renderIcingLayer);
+    renderModeEl.addEventListener('change', function() {
+      radarLayer._redraw();
+      icingLayer._redraw();
+    });
+
+    refreshRadar();
+    refreshIcing();
+    setInterval(refreshRadar, 5000);
+    setInterval(refreshIcing, 10000);
   </script>
 </body>
 </html>
+
+
