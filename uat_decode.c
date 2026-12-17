@@ -3523,6 +3523,292 @@ static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data
     fprintf(to, "]}\n");
 }
 
+#define MAX_ACTIVE_NOTAMS 64
+#define NOTAM_TTL_SEC     3600 /* Expire polygons older than 60 minutes */
+
+struct notam_poly_slot {
+    int      active;
+    uint16_t file_id;
+    uint8_t  sub_type;
+    uint16_t alt_qual;
+    time_t   updated_at;
+    size_t   num_pts;
+    double  *lats;
+    double  *lons;
+};
+
+static struct notam_poly_slot notam_polys[MAX_ACTIVE_NOTAMS];
+
+static void export_polygon_geojson(const char *filename, uint16_t file_id, uint8_t sub_type, uint16_t alt_qual,
+                                   const double *lats, const double *lons,size_t num_pts) 
+{
+    if (num_pts < 3 || !lats || !lons) return;
+
+    time_t now = time(NULL);
+    int slot = -1;
+    int oldest_slot = 0;
+    time_t oldest_time = now + 1;
+
+    /* Find existing slot for file_id, an empty slot, or evict expired/oldest */
+    for (int i = 0; i < MAX_ACTIVE_NOTAMS; i++) {
+        if (notam_polys[i].active && (now - notam_polys[i].updated_at) > NOTAM_TTL_SEC) {
+            free(notam_polys[i].lats);
+            free(notam_polys[i].lons);
+            notam_polys[i].lats = NULL;
+            notam_polys[i].lons = NULL;
+            notam_polys[i].active = 0;
+        }
+        if (notam_polys[i].active && notam_polys[i].file_id == file_id) {
+            slot = i;
+            break;
+        }
+        if (!notam_polys[i].active && slot == -1) {
+            slot = i;
+        }
+        if (notam_polys[i].updated_at < oldest_time) {
+            oldest_time = notam_polys[i].updated_at;
+            oldest_slot = i;
+        }
+    }
+    if (slot == -1) {
+        slot = oldest_slot;
+    }
+
+    double *new_lats = malloc(num_pts * sizeof(double));
+    double *new_lons = malloc(num_pts * sizeof(double));
+    if (!new_lats || !new_lons) {
+        free(new_lats);
+        free(new_lons);
+        return;
+    }
+
+    memcpy(new_lats, lats, num_pts * sizeof(double));
+    memcpy(new_lons, lons, num_pts * sizeof(double));
+
+    free(notam_polys[slot].lats);
+    free(notam_polys[slot].lons);
+
+    notam_polys[slot].active     = 1;
+    notam_polys[slot].file_id    = file_id;
+    notam_polys[slot].sub_type   = sub_type;
+    notam_polys[slot].alt_qual   = alt_qual;
+    notam_polys[slot].updated_at = now;
+    notam_polys[slot].num_pts    = num_pts;
+    notam_polys[slot].lats       = new_lats;
+    notam_polys[slot].lons       = new_lons;
+
+    /* Write atomically via .tmp + rename so map.html never reads a half-written JSON */
+    char tmp_name[256];
+    snprintf(tmp_name, sizeof(tmp_name), "%s.tmp", filename);
+
+    FILE *f = fopen(tmp_name, "w");
+    if (!f) return;
+
+    fprintf(f, "{\n  \"type\": \"FeatureCollection\",\n  \"features\": [\n");
+
+    int first = 1;
+    for (int i = 0; i < MAX_ACTIVE_NOTAMS; i++) {
+        if (!notam_polys[i].active || notam_polys[i].num_pts < 3) continue;
+
+        if (!first) fprintf(f, ",\n");
+        first = 0;
+
+        fprintf(f, "    {\n");
+        fprintf(f, "      \"type\": \"Feature\",\n");
+        fprintf(f, "      \"properties\": { \"file_id\": %u, \"sub_type\": %u, \"alt_qual\": \"0x%04X\", \"vertices\": %zu },\n",
+                notam_polys[i].file_id, notam_polys[i].sub_type,
+                notam_polys[i].alt_qual, notam_polys[i].num_pts);
+        fprintf(f, "      \"geometry\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [[\n");
+
+        for (size_t j = 0; j < notam_polys[i].num_pts; j++) {
+            fprintf(f, "          [%.6f, %.6f],\n",
+                    notam_polys[i].lons[j], notam_polys[i].lats[j]);
+        }
+        /* Close GeoJSON linear ring */
+        fprintf(f, "          [%.6f, %.6f]\n",
+                notam_polys[i].lons[0], notam_polys[i].lats[0]);
+        fprintf(f, "        ]]\n      }\n    }");
+    }
+
+    fprintf(f, "\n  ]\n}\n");
+    fclose(f);
+    rename(tmp_name, filename);
+}
+
+/* Decode FIS-B Format 8 (Graphical Overlay) starting at bit 76 */
+static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, uint16_t file_id) {
+    if (rem < 39) {
+        fprintf(to, "  [Format 8: %zu bytes (short record)]\n", rem);
+        return;
+    }
+
+    uint8_t sub_type = p[9] & 0x0F;
+
+    /* Bytes 21..22: 16-bit Altitude / Qualifier field */
+    uint16_t alt_qual = ((uint16_t)p[21] << 8) | p[22];
+    uint8_t  alt_ref  = (alt_qual >> 12) & 0x0F;
+    uint8_t  alt_hi_6 = (alt_qual >> 6)  & 0x3F;
+    uint8_t  alt_lo_6 =  alt_qual        & 0x3F;
+
+    fprintf(to, "  Graphical NOTAM (Sub-type %u):\n", sub_type);
+
+    if (alt_qual == 0x0FD9) {
+        fprintf(to, "  Altitude/Qual: Aerodrome Surface/Default (0x0FD9)\n");
+    } else {
+        fprintf(to, "  Altitude/Qual: 0x%04X (Ref: %u, Lo: %u00 ft, Hi: %s)\n",
+                alt_qual, alt_ref, alt_lo_6,
+                (alt_hi_6 == 0x3F) ? "UNL" : "capped");
+    }
+
+    /* Geometry starts at byte 33, shifted left by 2 bits (DO-282B bit-packed geometry) */
+    size_t geo_start = 33;
+    size_t bit_len = rem - geo_start;
+    uint8_t *gbuf = malloc(bit_len);
+    if (!gbuf) return;
+    shift_bits_left(p + geo_start, bit_len, gbuf, 2);
+
+    /* 48-bit anchor geometry block: 20-bit Lat (bits 47..28), 20-bit Lon (bits 27..8), 8-bit Param */
+    uint64_t geo = ((uint64_t)gbuf[0] << 40) | ((uint64_t)gbuf[1] << 32) |
+                   ((uint64_t)gbuf[2] << 24) | ((uint64_t)gbuf[3] << 16) |
+                   ((uint64_t)gbuf[4] << 8)  |  (uint64_t)gbuf[5];
+
+    uint32_t lat_u = (uint32_t)((geo >> 28) & 0xFFFFF);
+    int32_t  lat_s = (lat_u & 0x80000) ? (int32_t)(lat_u | 0xFFF00000) : (int32_t)lat_u;
+
+    uint32_t lon_u = (uint32_t)((geo >> 8) & 0xFFFFF);
+    int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
+
+    uint8_t param_byte = (uint8_t)(geo & 0xFF);
+
+    double lat = lat_s * (90.0 / 524288.0);
+    double lon = lon_s * (180.0 / 524288.0);
+
+    if (bit_len <= 6) {
+        fprintf(to, "  Center Coordinates: %.5f, %.5f (Radius/Param: %u)\n", lat, lon, param_byte);
+        free(gbuf);
+        return;
+    }
+
+    size_t extra_bytes = bit_len - 6;
+    size_t count = extra_bytes / 3;
+    fprintf(to, "  Polygon Geometry (param=%u, vertices=%zu):\n", param_byte, count + 1);
+    fprintf(to, "   Vertex 1 (Anchor): %.5f, %.5f\n", lat, lon);
+
+    double *lats = malloc((count + 1) * sizeof(double));
+    double *lons = malloc((count + 1) * sizeof(double));
+    if (lats && lons) {
+        lats[0] = lat;
+        lons[0] = lon;
+    }
+
+    /* 24-bit (3-byte) signed delta vertices: 12-bit dLat (upper), 12-bit dLon (lower) */
+    double cur_lat = lat;
+    double cur_lon = lon;
+    for (size_t i = 0; i < count; i++) {
+        const uint8_t *vp = gbuf + 6 + (i * 3);
+        uint32_t d24 = ((uint32_t)vp[0] << 16) | ((uint32_t)vp[1] << 8) | (uint32_t)vp[2];
+
+        uint32_t dlat_u = (d24 >> 12) & 0xFFF;
+        int32_t  dlat_s = (dlat_u & 0x800) ? (int32_t)(dlat_u | 0xFFFFF000) : (int32_t)dlat_u;
+
+        uint32_t dlon_u = d24 & 0xFFF;
+        int32_t  dlon_s = (dlon_u & 0x800) ? (int32_t)(dlon_u | 0xFFFFF000) : (int32_t)dlon_u;
+
+        cur_lat += dlat_s * (90.0 / 524288.0);
+        cur_lon += dlon_s * (180.0 / 524288.0);
+
+  if (lats && lons) {
+            lats[i + 1] = cur_lat;
+            lons[i + 1] = cur_lon;
+        }
+        fprintf(to, "   Vertex %zu (Delta):  %.5f, %.5f\n", i + 2, cur_lat, cur_lon);
+ 
+
+  }
+ if (lats && lons) {
+        export_polygon_geojson("notam_polygons.geojson", file_id, sub_type, alt_qual,
+                               lats, lons, count + 1);
+        fprintf(to, "  [Exported %zu vertices to notam_polygons.geojson]\n", count + 1);
+    }
+    free(lats);
+    free(lons);
+    free(gbuf);
+}
+
+#define SEG_SLOTS     8
+#define SEG_MAX_PARTS 16
+#define SEG_MAX_BYTES 4096
+
+typedef struct {
+    int      in_use;
+    uint8_t  product_id;
+    uint16_t file_id;
+    uint8_t  total_seg;
+    uint16_t received_mask;
+    uint8_t  part_data[SEG_MAX_PARTS][512];
+    size_t   part_len[SEG_MAX_PARTS];
+} seg_reassembly_slot_t;
+
+static seg_reassembly_slot_t seg_slots[SEG_SLOTS];
+static size_t seg_next_slot = 0;
+
+/* Store a segment and assemble full payload into out_buf once all parts arrive.
+ * Returns total assembled byte length when complete, or 0 if still waiting for parts. */
+static size_t __attribute__((unused)) reassemble_fisb_segment(uint8_t product_id, uint8_t file_id,
+        uint8_t seg_num, uint8_t total_seg, const uint8_t *data, size_t len, uint8_t *out_buf, size_t out_cap) 
+{
+          
+    if (seg_num == 0 || seg_num > SEG_MAX_PARTS || total_seg == 0 || total_seg > SEG_MAX_PARTS || len > 512) {
+        return 0;
+    }
+
+    seg_reassembly_slot_t *slot = NULL;
+    for (size_t i = 0; i < SEG_SLOTS; i++) {
+        if (seg_slots[i].in_use &&
+            seg_slots[i].product_id == product_id &&
+            seg_slots[i].file_id == file_id) {
+            slot = &seg_slots[i];
+            if (total_seg > slot->total_seg) {
+                slot->total_seg = total_seg;
+            }
+            break;
+        }
+    }
+    if (!slot) {
+        slot = &seg_slots[seg_next_slot];
+        seg_next_slot = (seg_next_slot + 1) % SEG_SLOTS;
+        memset(slot, 0, sizeof(*slot));
+        slot->in_use     = 1;
+        slot->product_id = product_id;
+        slot->file_id    = file_id;
+        slot->total_seg  = total_seg;
+    }
+
+    uint8_t idx = seg_num - 1;
+    memcpy(slot->part_data[idx], data, len);
+    slot->part_len[idx] = len;
+    slot->received_mask |= (uint16_t)(1U << idx);
+
+    uint16_t full_mask = (uint16_t)((1U << slot->total_seg) - 1U);
+    if (slot->total_seg < 2 || (slot->received_mask & full_mask) != full_mask) {
+        return 0; /* Still waiting for remaining parts */
+    }
+
+    /* All parts received: stitch in order 1..total_seg */
+    size_t total_len = 0;
+    for (uint8_t i = 0; i < total_seg; i++) {
+        if (total_len + slot->part_len[i] > out_cap) {
+            slot->in_use = 0;
+            return 0;
+        }
+        memcpy(out_buf + total_len, slot->part_data[i], slot->part_len[i]);
+        total_len += slot->part_len[i];
+    }
+
+    slot->in_use = 0; /* Free slot once assembled */
+    return total_len;
+}
+
 static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
 {
 //      fprintf(to, 
@@ -3558,6 +3844,10 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
     if (apdu->seconds_valid)
         fprintf(to, ":%02u", apdu->seconds);
     fprintf(to, "\n");
+
+#define SEG_SLOTS     8
+#define SEG_MAX_PARTS 16
+#define SEG_MAX_BYTES 4096
 
     switch (apdu->product_id) {
 
@@ -3702,11 +3992,8 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
         fprintf(to, " Lightning (%s): %d bytes\n",
                 (apdu->product_id == 103) ? "Regional" : "CONUS",
                 apdu->length);
-        decode_fisb_lightning(apdu->product_id,
-                              (const uint8_t *)apdu->data,
-                              apdu->length,
-                              "lightning.geojson",
-                              time(NULL));
+        decode_fisb_lightning(apdu->product_id, (const uint8_t *)apdu->data, apdu->length,
+                              "lightning.geojson", time(NULL));
     }
     break;
 
@@ -3714,45 +4001,64 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
     case 15:
     case 13: /* Product ID 13: Special Use Airspace (SUA) Status */
    {
-        uint8_t *p = (uint8_t *)apdu->data;
+uint8_t *p = (uint8_t *)apdu->data;
         size_t rem = apdu->length;
         const char *label = (apdu->product_id == 13) ? "SUA" : "NOTAM";
 
+        uint8_t assembled[SEG_MAX_BYTES];
+        uint16_t file_id = 0;
+
         if (apdu->s_flag) {
-            if (rem < 2) break;
-            uint8_t seg_num   = (p[1] >> 4) & 0x0F;
-            uint8_t total_seg = p[1] & 0x0F;
-            fprintf(to, " [Segmented %s: %u/%u]\n", label, seg_num, total_seg);
-            p += 2;
-            rem -= 2;
+            if (rem < 4) break;
+
+            file_id            = ((uint16_t)p[0] << 2) | ((p[1] >> 6) & 0x03);
+            uint8_t  total_seg = p[1] & 0x3F;
+            uint8_t  seg_num   = ((p[2] & 0x1F) << 1) | ((p[3] >> 7) & 0x01);
+
+            p += 3;
+            rem -= 3;
+
+            size_t full_len = reassemble_fisb_segment(apdu->product_id, file_id,
+                                                      seg_num, total_seg,
+                                                      p, rem,
+                                                      assembled, sizeof(assembled));
+            if (full_len == 0) {
+                fprintf(to, " [Segmented %s (File ID: %u): Buffered part %u/%u (%zu bytes)]\n",
+                        label, file_id, seg_num, total_seg, rem);
+                break;
+            }
+
+            fprintf(to, " [Segmented %s (File ID: %u): Reassembled %u/%u parts (%zu bytes)]\n",
+                    label, file_id, total_seg, total_seg, full_len);
+            p = assembled;
+            rem = full_len;
         }
 
-        if (rem < 11) {
-            display_generic_data(apdu->data, apdu->length, to);
-            break;
-        }
-
+        if (rem < 10) break;
         /* Byte 0: Record Format (upper 4 bits) & Version (lower 4 bits) */
         uint8_t rec_format   = (p[0] >> 4) & 0x0F;
         uint8_t prod_version = p[0] & 0x0F;
 
-        /* Bytes 2..4: 4-character 6-bit DLAC Facility / Location ID (e.g., KZBW) */
-        const char *loc_raw = decode_dlac(p + 2, 3);
-        char facility[8] = {0};
-        if (loc_raw) {
-            snprintf(facility, sizeof(facility), "%.4s", loc_raw);
+        if (rec_format == 2) {
+            /* Bytes 2..4: 4-character 6-bit DLAC Facility / Location ID (e.g., KZBW) */
+            const char *loc_raw = decode_dlac(p + 2, 3);
+            char facility[8] = {0};
+            if (loc_raw) {
+                snprintf(facility, sizeof(facility), "%.4s", loc_raw);
+            }
+            /* Bits 64..75 (Byte 8 + upper nibble of Byte 9): 12-bit Report ID */
+            uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
+
+            lookup_station(to, facility);
+            fprintf(to, " %s Record (Facility: %s, Report ID: %u, Ver: %u, Format: %u):\n",
+                    label, facility, report_num, prod_version, rec_format);
+        } else {
+            fprintf(to, " %s Record (Ver: %u, Format: %u):\n",
+                    label, prod_version, rec_format);
         }
 
-        /* Bits 64..75 (Byte 8 + upper nibble of Byte 9): 12-bit Report ID */
-        uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
-       
-
-        lookup_station(to, facility);
-        fprintf(to, " %s Record (Facility: %s, Report ID: %u, Ver: %u, Format: %u):\n",
-                label, facility, report_num, prod_version, rec_format);
-
         /* DLAC text starts at bit 76 (Byte 9, bit 4 -> start_byte = 9, bit_shift = 4) */
-        uint8_t shifted[512];
+        uint8_t shifted[SEG_MAX_BYTES];
         size_t start_byte = 9;
         int bit_shift = 4;
 
@@ -3783,11 +4089,16 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                     free(copy);
                 }
             }
+        } else if (rec_format == 8) {
+            uint16_t poly_id = file_id ? file_id : (((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F));
+            decode_format_8_graphical(to, p, rem, poly_id);
         } else {
             fprintf(to, "  [%s format %u payload, %zu bytes]\n", label, rec_format, rem);
         }
     }
+
     break;
+  
 
     case 412: /* Product ID 412: Generic Symbolic Product APDU Format Type 1 */
     {
