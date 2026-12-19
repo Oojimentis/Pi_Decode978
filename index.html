@@ -469,60 +469,73 @@ L.circleMarker([s.lat, s.lon], {
      }).bindPopup('Strikes: ' + count).addTo(lightningLayer);
 }
 // Render Product 8/13 Graphical NOTAM / TFR Polygons
+
 notamLayer.clearLayers();
-let notamCount = 0;
+      const features = (buckets.notam && Array.isArray(buckets.notam.features))
+        ? buckets.notam.features
+        : [];
+      const notamCount = features.length;
       const prevSelected = notamSelectEl.value;
 
-if (buckets.notam && Array.isArray(buckets.notam.features)) {
-        const features = buckets.notam.features;
-        notamCount = features.length;
+      notamSelectEl.innerHTML = '<option value="all">All Polygons (' + notamCount + ')</option>';
+      for (const f of features) {
+        const p = f.properties || {};
+        const fid = String(p.report_id ?? p.file_id ?? '');
+        if (!fid) continue;
+        const pts = p.vertices ?? (f.geometry?.coordinates?.[0]?.length || '?');
+        const fac = (p.facility && p.facility !== 'UNKNOWN') ? p.facility + ' ' : '';
+        const opt = document.createElement('option');
+        opt.value = fid;
+        opt.textContent = fac + 'NOTAM ' + fid + ' (' + pts + ' pts)';
+        notamSelectEl.appendChild(opt);
+      }
+      if ([...notamSelectEl.options].some(o => o.value === prevSelected)) {
+        notamSelectEl.value = prevSelected;
+      } else {
+        notamSelectEl.value = 'all';
+      }
 
-        notamSelectEl.innerHTML = '<option value="all">All Polygons (' + notamCount + ')</option>';
-        for (const f of features) {
-          const p = f.properties || {};
-          const fid = String(p.file_id ?? '');
-          if (!fid) continue;
-          const opt = document.createElement('option');
-          opt.value = fid;
-          opt.textContent = 'File ' + fid + ' (' + (p.vertices ?? '?') + ' pts)';
-          notamSelectEl.appendChild(opt);
-        }
-        if ([...notamSelectEl.options].some(o => o.value === prevSelected)) {
-          notamSelectEl.value = prevSelected;
-        } else {
-          notamSelectEl.value = 'all';
-        }
-if (toggleNotamEl.checked && notamCount > 0) {
-          const selectedId = notamSelectEl.value;
-          const filtered = (selectedId === 'all')
-            ? features
-            : features.filter(f => String((f.properties || {}).file_id ?? '') === selectedId);
+      if (toggleNotamEl.checked && notamCount > 0) {
+        const selectedId = notamSelectEl.value;
+        const filtered = (selectedId === 'all')
+          ? features
+          : features.filter(f => {
+              const p = f.properties || {};
+              return String(p.report_id ?? p.file_id ?? '') === selectedId;
+            });
 
-          const geoLayer = L.geoJSON({ type: 'FeatureCollection', features: filtered }, {
-            style: {
-              color: '#ff3355',
-              weight: 2,
-              fillColor: '#ff3355',
-              fillOpacity: 0.25
-            },
-            onEachFeature: function(feature, layer) {
-              const p = feature.properties || {};
-              layer.bindPopup(
-                '<b>NOTAM / TFR Polygon</b><br>' +
-                'File ID: ' + (p.file_id ?? 'N/A') + '<br>' +
-                'Sub-type: ' + (p.sub_type ?? 'N/A') + '<br>' +
-                'Alt/Qual: ' + (p.alt_qual ?? 'N/A') + '<br>' +
-                'Vertices: ' + (p.vertices ?? 'N/A')
-              );
-            }
-          }).addTo(notamLayer);
-   if (selectedId !== 'all' && geoLayer.getBounds().isValid() && window._zoomToNotam) {
-            map.fitBounds(geoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
-            window._zoomToNotam = false;
+        const geoLayer = L.geoJSON({ type: 'FeatureCollection', features: filtered }, {
+          style: {
+            color: '#ff3355',
+            weight: 2,
+            fillColor: '#ff3355',
+            fillOpacity: 0.25
+          },
+          onEachFeature: function(feature, layer) {
+            const p = feature.properties || {};
+            const id = p.report_id ?? p.file_id ?? 'N/A';
+            const fac = (p.facility && p.facility !== 'UNKNOWN') ? ' (' + p.facility + ')' : '';
+            const pts = p.vertices ?? (feature.geometry?.coordinates?.[0]?.length || 'N/A');
+            const textHtml = p.notam_text
+              ? '<pre style="white-space:pre-wrap;max-width:300px;max-height:180px;overflow-y:auto;margin:6px 0 0;color:#0ff;background:#111;padding:6px;border:1px solid #333;">' + p.notam_text + '</pre>'
+              : '<br><em>Awaiting Format 2 text...</em>';
+
+            layer.bindPopup(
+              '<b>NOTAM / TFR ' + id + fac + '</b><br>' +
+              'Sub-type: ' + (p.sub_type ?? 'N/A') + ' | Alt/Qual: ' + (p.alt_qual ?? 'N/A') + '<br>' +
+              'Vertices: ' + pts +
+              textHtml
+            );
           }
+        }).addTo(notamLayer);
+
+        if (selectedId !== 'all' && geoLayer.getBounds().isValid() && window._zoomToNotam) {
+          map.fitBounds(geoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
+          window._zoomToNotam = false;
         }
       }
-      
+
+
 
       // Sync legend visibility to active product IDs
       productCounts.p63_64   = buckets[63].length + buckets[64].length;
