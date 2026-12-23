@@ -44,7 +44,6 @@ static void uat_display_hdr(const struct uat_adsb_mdb *mdb, FILE *to)
             mdb->mdb_type, 
             mdb->address,
             address_qualifier_names[mdb->address_qualifier]);
-
 }
 
 static double dimensions_widths[16] = {
@@ -171,15 +170,13 @@ static void uat_display_sv(const struct uat_adsb_mdb *mdb, FILE *to)
     if (!mdb->has_sv)
         return;
 
-    fprintf(to,
+   fprintf(to,
             "SV:\n"
             " NIC:               %u\n",
             mdb->nic);
 
     if (mdb->position_valid)
-        fprintf(to,
-                " Latitude:          %+.4f"
-                "    Longitude: %+.4f\n",
+        fprintf(to,                " Latitude:          %+.4f"                "    Longitude: %+.4f\n",
                 mdb->lat,
                 mdb->lon);
 
@@ -677,8 +674,7 @@ static const char *match_keyword(const char *txt, const char *const *keywords, c
     return fallback;
 }
 
-static void extract_first_sigmet_clause(const char *txt, const char *const *prefixes, size_t count,
-                                        char *dst, size_t dst_sz)
+static void extract_first_sigmet_clause(const char *txt, const char *const *prefixes, size_t count, char *dst, size_t dst_sz)
 {
     for (size_t i = 0; i < count; i++) {
         extract_sigmet_clause(txt, prefixes[i], dst, dst_sz);
@@ -777,10 +773,10 @@ static void parse_sigmet_text_fields(struct fisb_sigmet *sig)
 // The odd two-string-literals here is to avoid \0x3ABCDEF being interpreted as a single (very large valued) character
 static const char *dlac_alphabet = "\x03" "ABCDEFGHIJKLMNOPQRSTUVWXYZ\x1A\t\x1E\n| !\"#$%&'()*+,-./0123456789:;<=>?";
 
-static const char *decode_dlac(uint8_t *data, unsigned bytelen)
+static const char *decode_dlac(const uint8_t *data, unsigned bytelen)
 {
     static char buf[1024];
-    uint8_t *end = data + bytelen;
+   const uint8_t *end = data + bytelen;
     char *p = buf;
     int step = 0;
     int tab = 0;
@@ -845,6 +841,7 @@ static const char *get_fisb_product_name(uint16_t product_id)
 	    case 16:    	    return	"Temporary Restricted Area (TRA)";
 	    case 17:	        return	"Temporary Military Operating Area (TMOA)";
         case 18:            return  "Graphical Weather Advisory";
+        case 19:            return  "G-Airmet";
         case 51:            return  "National NEXRAD, Type 0 - 4 level";
     	case 52:            return  "National NEXRAD, Type 1 - 8 level (quasi 6-level VIP)";
     	case 53:            return  "National NEXRAD, Type 2 - 8 level";
@@ -899,7 +896,8 @@ static const char *get_fisb_product_format(uint16_t product_id)
 
  	    case 8:     case 9:     case 10:    case 11: 
 	    case 12:    case 13:    case 14:    case 15: 
-        case 16:	case 17:
+        case 16:	case 17:    case 19:
+    
 	return "Text/Graphic";
 
     	case 20:    case 21:    case 22:    case 23: 
@@ -1136,7 +1134,42 @@ if (!raw_taf) {
         else if (tlen >= 7 && strncmp(tok, "QNH", 3) == 0 && is_digits(tok + 3, 4)) {
             fprintf(to, "    Altimeter: %c%c.%c%c inHg\n", tok[3], tok[4], tok[5], tok[6]);
         }
-        // 9. Weather phenomena (fallback for tokens like -SHRA, +TSRA, BR, FG, NSW)
+        // 9. Forecast Max/Min Temperature (e.g., TX15/2117Z, TN06/2112Z, TNM04/2209Z)
+        else if ((strncmp(tok, "TX", 2) == 0 || strncmp(tok, "TN", 2) == 0) && strchr(tok, '/') != NULL) {
+            int is_max = (tok[1] == 'X');
+            const char *p = tok + 2;
+            int temp_c = (*p == 'M' || *p == '-') ? -atoi(p + 1) : atoi(p);
+            int temp_f = ((temp_c * 9) + (temp_c >= 0 ? 2 : -2)) / 5 + 32;
+
+            const char *slash = strchr(tok, '/');
+            if (slash && strlen(slash + 1) >= 4 && is_digits(slash + 1, 4)) {
+                fprintf(to, "    %s Temp: %d C (%d F) on day %c%c at %c%c:00Z\n",
+                        is_max ? "Max" : "Min", temp_c, temp_f,
+                        slash[1], slash[2], slash[3], slash[4]);
+            } else {
+                fprintf(to, "    %s Temp: %d C (%d F) (%s)\n",
+                        is_max ? "Max" : "Min", temp_c, temp_f, tok);
+            }
+        }
+  
+        // 10. Trailing TAF Remarks (e.g., "AMD LTD TO CLD VIS AND WIND", "AMD NOT SKED")
+        else if (strcmp(tok, "AMD") == 0) {
+            char rem[256] = "AMD";
+            char *next_tok;
+            while ((next_tok = strtok_r(NULL, " \t\r\n", &saveptr)) != NULL) {
+                strncat(rem, " ", sizeof(rem) - strlen(rem) - 1);
+                strncat(rem, next_tok, sizeof(rem) - strlen(rem) - 1);
+            }
+            if (strstr(rem, "LTD TO CLD VIS AND WIND") != NULL) {
+                fprintf(to, "    Remarks: Amendments limited to cloud, visibility, and wind (%s)\n", rem);
+            } else if (strstr(rem, "NOT SKED") != NULL) {
+                fprintf(to, "    Remarks: Amendments not scheduled (%s)\n", rem);
+            } else {
+                fprintf(to, "    Remarks: %s\n", rem);
+            }
+            break;
+        }
+        // 11. Weather phenomena (fallback for tokens like -SHRA, +TSRA, BR, FG, NSW)
         else if (strcmp(tok, "NSW") == 0) {
             fprintf(to, "    Weather: No significant weather\n");
         } else {
@@ -1145,7 +1178,6 @@ if (!raw_taf) {
             fprintf(to, "    Token/Wx: %s     %s\n", tok, expanded_wx);
         }
     }
-
     free(buf);
 }
 
@@ -1394,7 +1426,7 @@ typedef struct {
 
 static nexrad_cached_block_t nexrad_cache[MAX_NEXRAD_BLOCKS];
 
-static void nexrad_block_location(uint32_t block_id, int scale_factor, int south_hemi,                                double *latN, double *lonW,
+static void nexrad_block_location(uint32_t block_id, int scale_factor, int south_hemi, double *latN, double *lonW,
                                   double *latSize, double *lonSize) {
 
     double scale = 1.0;
@@ -1416,8 +1448,8 @@ static void nexrad_block_location(uint32_t block_id, int scale_factor, int south
     *latN = south_hemi ? -raw_lat : (raw_lat + BLOCK_HEIGHT);
 }
 
-static inline uint32_t nexrad_hash_slot(uint16_t product_id, uint32_t block_id,
-                                        int scale_factor, int south_hemi) {
+static inline uint32_t nexrad_hash_slot(uint16_t product_id, uint32_t block_id, int scale_factor, int south_hemi) 
+{
     uint32_t h = block_id ^ ((uint32_t)product_id << 20) ^
                  ((uint32_t)scale_factor << 18) ^ ((uint32_t)south_hemi << 17);
     h *= 2654435761U;
@@ -1425,10 +1457,9 @@ static inline uint32_t nexrad_hash_slot(uint16_t product_id, uint32_t block_id,
 }
 
 // Insert or update a decoded RLE block in the cache
-static void cache_upsert_nexrad_block(uint16_t product_id, uint32_t block_id,
-                                      int scale_factor, int south_hemi,
-                                      const uint8_t *bins, time_t now) {
-uint32_t start = nexrad_hash_slot(product_id, block_id, scale_factor, south_hemi);
+static void cache_upsert_nexrad_block(uint16_t product_id, uint32_t block_id, int scale_factor, int south_hemi, const uint8_t *bins, time_t now) 
+{
+    uint32_t start = nexrad_hash_slot(product_id, block_id, scale_factor, south_hemi);
     int first_free = -1;
     int oldest_idx = (int)start;
     time_t oldest_time = now + 1;
@@ -1533,15 +1564,15 @@ static void flush_icing_cache_geojson(const char *geojson_path, time_t now) {
                 first_feat = 0;
 
                 fprintf(gj,
-                        "{\"type\":\"Feature\",\"properties\":{"
-                        "\"altitude\":%d,\"severity\":%u,\"probability\":%u,\"sld\":%u},"
-                        "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]]}}",
-                        icing_cache[i].altitude_ft, sev, prob, sld,
-                        b_lonW, b_latN,
-                        b_lonE, b_latN,
-                        b_lonE, b_latS,
-                        b_lonW, b_latS,
-                        b_lonW, b_latN);
+                    "{\"type\":\"Feature\",\"properties\":{"
+                    "\"altitude\":%d,\"severity\":%u,\"probability\":%u,\"sld\":%u},"
+                    "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]]}}",
+                    icing_cache[i].altitude_ft, sev, prob, sld,
+                    b_lonW, b_latN,
+                    b_lonE, b_latN,
+                    b_lonE, b_latS,
+                    b_lonW, b_latS,
+                    b_lonW, b_latN);
             }
         }
     }
@@ -1552,7 +1583,8 @@ static void flush_icing_cache_geojson(const char *geojson_path, time_t now) {
 }
 
 // Purge expired blocks and write the full active mosaic atomically to GeoJSON
-static void flush_nexrad_cache_geojson(const char *geojson_path, uint16_t target_product_id, time_t now) {
+static void flush_nexrad_cache_geojson(const char *geojson_path, uint16_t target_product_id, time_t now) 
+{
 if (!geojson_path || geojson_path[0] == '\0') return;
 
     char tmp_path[512];
@@ -1564,7 +1596,7 @@ if (!geojson_path || geojson_path[0] == '\0') return;
 
     fprintf(gj, "{\"type\":\"FeatureCollection\",\"features\":[\n");
     int first_feat = 1;
-static const uint8_t zero_bins[128] = {0};
+    static const uint8_t zero_bins[128] = {0};
     for (int i = 0; i < MAX_NEXRAD_BLOCKS; i++) {
         if (!nexrad_cache[i].active) continue;
         if (nexrad_cache[i].product_id != target_product_id) continue;
@@ -1724,8 +1756,8 @@ static void cache_upsert_icing_block(uint32_t block_id, int altitude_ft,
 }
 
 // Purge expired icing blocks and write active altitude layers atomically to GeoJSON
-static void decode_fisb_icing(uint16_t product_id, const uint8_t *data, size_t len,
-                              const char *icing_geojson_path, time_t now) {
+static void decode_fisb_icing(uint16_t product_id, const uint8_t *data, size_t len, const char *icing_geojson_path, time_t now) 
+{
     size_t offset = 0;
 
     while (offset + 3 <= len) {
@@ -1811,8 +1843,8 @@ typedef struct {
 
 static turb_block_t turb_cache[MAX_TURB_BLOCKS];
 
-static void cache_upsert_turb_block(uint32_t block_id, int altitude_ft,
-                                    const uint8_t *intensity, time_t now) {
+static void cache_upsert_turb_block(uint32_t block_id, int altitude_ft, const uint8_t *intensity, time_t now) 
+{
     int free_idx = -1;
     int oldest_idx = 0;
     time_t oldest_time = turb_cache[0].updated;
@@ -1902,8 +1934,8 @@ static void flush_turb_cache_geojson(const char *geojson_path, time_t now) {
     rename(tmp_path, geojson_path);
 }
 
-static void decode_fisb_turbulence(uint16_t product_id, const uint8_t *data, size_t len,
-                                   const char *turb_geojson_path, time_t now) {
+static void decode_fisb_turbulence(uint16_t product_id, const uint8_t *data, size_t len,const char *turb_geojson_path, time_t now) 
+{
     size_t offset = 0;
 
     while (offset + 3 <= len) {
@@ -1959,11 +1991,13 @@ static void decode_fisb_turbulence(uint16_t product_id, const uint8_t *data, siz
             }
         }
     }
+
     if (turb_geojson_path != NULL) {
         flush_turb_cache_geojson(turb_geojson_path, now);
     }
 
 }
+
 #define MAX_CLOUDTOP_BLOCKS 1024
 #define CLOUDTOP_TTL_SECONDS 1800 // 30 minutes (broadcast every 15 minutes)
 
@@ -1977,8 +2011,8 @@ typedef struct {
 
 static cloudtop_block_t cloudtop_cache[MAX_CLOUDTOP_BLOCKS];
 
-static void cache_upsert_cloudtop_block(uint32_t block_id, int scale_factor,
-                                        const uint8_t *tops, time_t now) {
+static void cache_upsert_cloudtop_block(uint32_t block_id, int scale_factor, const uint8_t *tops, time_t now) 
+{
     int free_idx = -1;
     int oldest_idx = 0;
     time_t oldest_time = cloudtop_cache[0].updated;
@@ -2050,7 +2084,7 @@ static void flush_cloudtop_cache_geojson(const char *geojson_path, time_t now) {
 
                 if (!first_feat) fprintf(gj, ",\n");
                 first_feat = 0;
-fprintf(gj,
+                fprintf(gj,
                         "{\"type\":\"Feature\",\"properties\":{\"top_level\":%u},"
                         "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]]}}",
                         val,
@@ -2068,8 +2102,8 @@ fprintf(gj,
     rename(tmp_path, geojson_path);
 }
 
-static void decode_fisb_cloudtops(const uint8_t *data, size_t len,
-                                  const char *cloudtop_geojson_path, time_t now) {
+static void decode_fisb_cloudtops(const uint8_t *data, size_t len,const char *cloudtop_geojson_path, time_t now) 
+{
     size_t offset = 0;
 
     while (offset + 3 <= len) {
@@ -2138,9 +2172,8 @@ typedef struct {
 
 static lightning_block_t lightning_cache[MAX_LIGHTNING_BLOCKS];
 
-static void cache_upsert_lightning_block(uint16_t product_id, uint32_t block_id,
-                                         int scale_factor, const uint8_t *bins,
-                                         time_t now) {
+static void cache_upsert_lightning_block(uint16_t product_id, uint32_t block_id,int scale_factor, const uint8_t *bins,time_t now)
+ {
     int free_idx = -1;
     int oldest_idx = 0;
     time_t oldest_time = lightning_cache[0].updated;
@@ -2234,8 +2267,8 @@ static void flush_lightning_cache_geojson(const char *geojson_path, time_t now) 
     rename(tmp_path, geojson_path);
 }
 
-static void decode_fisb_lightning(uint16_t product_id, const uint8_t *data, size_t len,
-                                  const char *lightning_geojson_path, time_t now) {
+static void decode_fisb_lightning(uint16_t product_id, const uint8_t *data, size_t len,const char *lightning_geojson_path, time_t now)
+{
     size_t offset = 0;
 
     while (offset + 3 <= len) {
@@ -2290,7 +2323,115 @@ static void decode_fisb_lightning(uint16_t product_id, const uint8_t *data, size
     }
 }
 
+typedef struct {
+    const char *code;
+    const char *desc;
+} pirep_contraction_t;
+
+static const pirep_contraction_t PIREP_REMARK_DICT[] = {
+    
+    // Flight Phase
+    {"DURC",  "During climb"},
+    {"DURD",  "During descent"},
+    {"CRZ",   "In cruise"},
+    {"APP",   "On approach"},
+    {"DEP",   "On departure"},
+    {"LDG",   "Landing"},
+    {"TKOF",  "Takeoff"},
+
+    // Intensity
+    {"NEG",   "Negative"},
+    {"SMTH",  "Smooth"},
+    {"TRC",   "Trace"},
+    {"LGT",   "Light"},
+    {"MOD",   "Moderate"},
+    {"SEV",   "Severe"},
+    {"EXTRM", "Extreme"},
+    {"OCNL",  "Occasional"},
+    {"INTMT", "Intermittent"},
+    {"CONT",  "Continuous"},
+
+    // Turbulence & Wind Shear
+    {"CHOP",  "Chop"},
+    {"TURB",  "Turbulence"},
+    {"CAT",   "Clear Air Turbulence"},
+    {"LLWS",  "Low-Level Wind Shear"},
+    {"LLWAS", "Low-Level Wind Shear Alert System"},
+    {"MW",    "Mountain Wave"},
+
+    // Runway & Braking Action
+    {"RWY",   "Runway"},
+    {"BRAG",  "Braking Action Good"},
+    {"BRAM",  "Braking Action Medium"},
+    {"BRAP",  "Braking Action Poor"},
+    {"BRAN",  "Braking Action Nil"},
+    {"BA",    "Braking Action"},
+    {"FICON", "Field Condition"},  
+ 
+    // Weather & Sky
+    {"TS",    "Thunderstorm"},
+    {"TSRA",  "Thunderstorm with Rain"},
+    {"CB",    "Cumulonimbus"},
+    {"TCU",   "Towering Cumulus"},
+    {"FZRA",  "Freezing Rain"},
+    {"FZDZ",  "Freezing Drizzle"},
+    {"SN",    "Snow"},
+    {"RA",    "Rain"},
+    {"FG",    "Fog"},
+    {"BR",    "Mist"},
+    {"HZ",    "Haze"},
+    {"VMC",   "Visual Meteorological Conditions"},
+    {"IMC",   "Instrument Meteorological Conditions"},
+    {"OVC",   "Overcast"},
+    {"BKN",   "Broken"},
+    {"SCT",   "Scattered"},
+    {"FEW",   "Few"},
+    {"CLR",   "Clear"},
+
+     // ARTCC Centers
+    {"ZAB",   "Albuquerque ARTCC"},
+    {"ZAU",   "Chicago ARTCC"},
+    {"ZBW",   "Boston ARTCC"},
+    {"ZDC",   "Washington ARTCC"},
+    {"ZDV",   "Denver ARTCC"},
+    {"ZFW",   "Fort Worth ARTCC"},
+    {"ZHU",   "Houston ARTCC"},
+    {"ZID",   "Indianapolis ARTCC"},
+    {"ZJX",   "Jacksonville ARTCC"},
+    {"ZKC",   "Kansas City ARTCC"},
+    {"ZLA",   "Los Angeles ARTCC"},
+    {"ZLC",   "Salt Lake City ARTCC"},
+    {"ZMA",   "Miami ARTCC"},
+    {"ZME",   "Memphis ARTCC"},
+    {"ZMP",   "Minneapolis ARTCC"},
+    {"ZNY",   "New York ARTCC"},
+    {"ZOA",   "Oakland ARTCC"},
+    {"ZOB",   "Cleveland ARTCC"},
+    {"ZSE",   "Seattle ARTCC"},
+    {"ZTL",   "Atlanta ARTCC"},
+
+    // Location & Navigation
+    {"INT",   "Intersection"},
+    {"OVR",   "Over"},
+    {"VCNTY", "Vicinity"},
+    {"BLO",   "Below"},
+    {"ABV",   "Above"},
+    {"BTN",   "Between"},
+    {"FL",    "Flight Level"},
+    {NULL,    NULL}
+};
+
+static const char *lookup_remark_token(const char *tok) {
+    for (size_t i = 0; PIREP_REMARK_DICT[i].code != NULL; i++) {
+        if (strcmp(tok, PIREP_REMARK_DICT[i].code) == 0) {
+            return PIREP_REMARK_DICT[i].desc;
+        }
+    }
+    return NULL;
+}
+
 static void print_pirep_icing(const char *ic, FILE *to) {
+    
     char sev[128];
     const char *rem = NULL;
     expand_intensity_prefix(ic, sev, sizeof(sev), &rem);
@@ -2301,17 +2442,44 @@ static void print_pirep_icing(const char *ic, FILE *to) {
     }
 
     if (rem && *rem != '\0') {
+        // Split icing type from trailing altitude/layer (e.g., "RIME 070" -> type="RIME", alt="070")
+        char type[64] = {0};
+        const char *alt = rem;
+        size_t i = 0;
+        while (*alt && *alt != ' ' && i < sizeof(type) - 1) {
+            type[i++] = *alt++;
+        }
+        type[i] = '\0';
+        while (*alt == ' ') alt++;
+
         if (out[0] != '\0') strncat(out, " ", sizeof(out) - strlen(out) - 1);
-        if (strcmp(rem, "RIME") == 0) {
+
+        if (strcmp(type, "RIME") == 0) {
             strncat(out, "Rime Ice", sizeof(out) - strlen(out) - 1);
-        } else if (strcmp(rem, "CLR") == 0) {
+        } else if (strcmp(type, "CLR") == 0) {
             strncat(out, "Clear Ice", sizeof(out) - strlen(out) - 1);
-        } else if (strcmp(rem, "MXD") == 0 || strcmp(rem, "MIX") == 0) {
+        } else if (strcmp(type, "MXD") == 0 || strcmp(type, "MIX") == 0) {
             strncat(out, "Mixed Ice", sizeof(out) - strlen(out) - 1);
-        } else if (strcmp(rem, "TRACE") == 0 || strcmp(rem, "TRC") == 0) {
+        } else if (strcmp(type, "TRACE") == 0 || strcmp(type, "TRC") == 0) {
             strncat(out, "Trace Ice", sizeof(out) - strlen(out) - 1);
+        } else if (strcmp(type, "NEG") == 0) {
+            strncat(out, "Negative Icing", sizeof(out) - strlen(out) - 1);
         } else {
-            strncat(out, rem, sizeof(out) - strlen(out) - 1);
+            strncat(out, type, sizeof(out) - strlen(out) - 1);
+        }
+
+        // Format trailing altitude (e.g., "070" or "050-080")
+        if (*alt != '\0') {
+            char alt_buf[64] = {0};
+            int low = 0, high = 0;
+            if (sscanf(alt, "%d-%d", &low, &high) == 2) {
+                snprintf(alt_buf, sizeof(alt_buf), " at %d-%d ft", low * 100, high * 100);
+            } else if (isdigit((unsigned char)alt[0])) {
+                snprintf(alt_buf, sizeof(alt_buf), " at %d ft", atoi(alt) * 100);
+            } else {
+                snprintf(alt_buf, sizeof(alt_buf), " (%s)", alt);
+            }
+            strncat(out, alt_buf, sizeof(out) - strlen(out) - 1);
         }
     }
 
@@ -2321,18 +2489,249 @@ static void print_pirep_icing(const char *ic, FILE *to) {
         fprintf(to, "    Icing: %s\n", ic);
     }
 }
+ 
+static void print_pirep_sky(const char *sk, FILE *to) 
+{
+   if (strncmp(sk, "BASE ", 5) == 0 && isdigit((unsigned char)sk[5])) {
+        fprintf(to, "    Sky Cover: Bases at %d ft (%s)\n", atoi(sk + 5) * 100, sk);
+        return;
+    }
+    if (strncmp(sk, "TOP ", 4) == 0 && isdigit((unsigned char)sk[4])) {
+        fprintf(to, "    Sky Cover: Tops at %d ft (%s)\n", atoi(sk + 4) * 100, sk);
+        return;
+    }
 
-static void print_pirep_field(const char *field, FILE *to) {
-    // Skip leading spaces
-    while (*field == ' ') field++;
+    char *copy = strdup(sk);
+    if (!copy) {
+        fprintf(to, "    Sky Cover: %s\n", sk);
+        return;
+    }
+
+    char out[512] = {0};
+    char *saveptr = NULL;
+    char *tok = strtok_r(copy, " ", &saveptr);
+    int decoded_any = 0;
+
+    while (tok != NULL) {
+
+        if (out[0] != '\0') strncat(out, ", ", sizeof(out) - strlen(out) - 1);
+
+        const char *cov = NULL;
+        const char *alt_str = NULL;
+
+        if (strncmp(tok, "FEW", 3) == 0) {
+            cov = "Few";
+            alt_str = tok + 3;
+        } else if (strncmp(tok, "SCT", 3) == 0) {
+            cov = "Scattered";
+            alt_str = tok + 3;
+        } else if (strncmp(tok, "BKN", 3) == 0) {
+            cov = "Broken";
+            alt_str = tok + 3;
+        } else if (strncmp(tok, "OVC", 3) == 0) {
+            cov = "Overcast";
+            alt_str = tok + 3;
+        } else if (strncmp(tok, "VV", 2) == 0 && isdigit((unsigned char)tok[2])) {
+            char layer[128];
+            snprintf(layer, sizeof(layer), "Vertical Visibility %d ft", atoi(tok + 2) * 100);
+            strncat(out, layer, sizeof(out) - strlen(out) - 1);
+            decoded_any = 1;
+            tok = strtok_r(NULL, " ", &saveptr);
+            continue;
+        } else if (strcmp(tok, "SKC") == 0 || strcmp(tok, "CLR") == 0) {
+            strncat(out, "Clear", sizeof(out) - strlen(out) - 1);
+            decoded_any = 1;
+            tok = strtok_r(NULL, " ", &saveptr);
+            continue;
+        }
+
+        if (cov && alt_str && isdigit((unsigned char)alt_str[0])) {
+            char layer[128];
+            int base_ft = atoi(alt_str) * 100;
+            const char *top = strstr(alt_str, "-TOP");
+            if (top && isdigit((unsigned char)top[4])) {
+                snprintf(layer, sizeof(layer), "%s %d-%d ft", cov, base_ft, atoi(top + 4) * 100);
+            } else {
+                snprintf(layer, sizeof(layer), "%s at %d ft", cov, base_ft);
+            }
+            strncat(out, layer, sizeof(out) - strlen(out) - 1);
+            decoded_any = 1;
+        } else {
+            strncat(out, tok, sizeof(out) - strlen(out) - 1);
+        }
+
+        tok = strtok_r(NULL, " ", &saveptr);
+    }
+
+    if (decoded_any) {
+        fprintf(to, "    Sky Cover: %s (%s)\n", out, sk);
+    } else {
+        fprintf(to, "    Sky Cover: %s\n", sk);
+    }
+
+    free(copy);
+}
+
+static void print_pirep_wx(const char *wx, FILE *to) {
+    char *copy = strdup(wx);
+    if (!copy) {
+        fprintf(to, "    Flight Weather: %s\n", wx);
+        return;
+    }
+
+    char out[512] = {0};
+    char *saveptr = NULL;
+    char *tok = strtok_r(copy, " ", &saveptr);
+    int decoded_any = 0;
+
+    while (tok != NULL) {
+        if (out[0] != '\0') strncat(out, ", ", sizeof(out) - strlen(out) - 1);
+
+        size_t len = strlen(tok);
+        if (len > 2 && strcmp(tok + len - 2, "SM") == 0) {
+            char vis[64];
+            snprintf(vis, sizeof(vis), "Visibility %.*s statute miles", (int)(len - 2), tok);
+            strncat(out, vis, sizeof(out) - strlen(out) - 1);
+            decoded_any = 1;
+        } else {
+            const char *expanded = lookup_remark_token(tok);
+            if (expanded) {
+                strncat(out, expanded, sizeof(out) - strlen(out) - 1);
+                decoded_any = 1;
+            } else {
+                strncat(out, tok, sizeof(out) - strlen(out) - 1);
+            }
+        }
+        tok = strtok_r(NULL, " ", &saveptr);
+    }
+
+    if (decoded_any) {
+        fprintf(to, "    Flight Weather: %s (%s)\n", out, wx);
+    } else {
+        fprintf(to, "    Flight Weather: %s\n", wx);
+    }
+
+    free(copy);
+}
+
+static void print_pirep_location(const char *ov, FILE *to) 
+{
+    while (*ov == ' ') ov++;
+
+    // Pattern: 3 uppercase letters + 6 digits (e.g., GEE100035 -> 35 NM on 100� radial from GEE)
+    if (strlen(ov) == 9 &&
+        isalpha((unsigned char)ov[0]) && isalpha((unsigned char)ov[1]) && isalpha((unsigned char)ov[2]) &&
+        isdigit((unsigned char)ov[3]) && isdigit((unsigned char)ov[4]) && isdigit((unsigned char)ov[5]) &&
+        isdigit((unsigned char)ov[6]) && isdigit((unsigned char)ov[7]) && isdigit((unsigned char)ov[8])) {
+        char fix[4] = { ov[0], ov[1], ov[2], '\0' };
+        char rad_str[4] = { ov[3], ov[4], ov[5], '\0' };
+        char dist_str[4] = { ov[6], ov[7], ov[8], '\0' };
+
+        int radial = atoi(rad_str);
+        int dist_nm = atoi(dist_str);
+
+        fprintf(to, "    Location: %d NM on %03d� radial from %s (%s)\n", dist_nm, radial, fix, ov);
+    } else {
+        fprintf(to, "    Location: %s\n", ov);
+    }
+}
+
+static void print_pirep_wind(const char *wv, FILE *to) 
+{
+    while (*wv == ' ') wv++;
+
+    int dir = 0, spd = 0, gust = 0;
+    // Standard 5- or 6-digit wind: DDDSS or DDDSSS, with optional Ggg / Gggg and KT
+    if (strlen(wv) >= 5 && isdigit((unsigned char)wv[0]) &&
+        isdigit((unsigned char)wv[1]) && isdigit((unsigned char)wv[2])) {
+        char dir_str[4] = { wv[0], wv[1], wv[2], '\0' };
+        dir = atoi(dir_str);
+
+        const char *p = wv + 3;
+        spd = atoi(p);
+        while (isdigit((unsigned char)*p)) p++;
+
+        if (*p == 'G' || *p == 'g') {
+            gust = atoi(p + 1);
+            fprintf(to, "    Wind: %03d� at %d kt, gusting %d kt (%s)\n", dir, spd, gust, wv);
+        } else {
+            fprintf(to, "    Wind: %03d� at %d kt (%s)\n", dir, spd, wv);
+        }
+
+    } else if (strncmp(wv, "VRB", 3) == 0) {
+        spd = atoi(wv + 3);
+        const char *g = strchr(wv + 3, 'G');
+        if (g) {
+            fprintf(to, "    Wind: Variable at %d kt, gusting %d kt (%s)\n", spd, atoi(g + 1), wv);
+        } else {
+            fprintf(to, "    Wind: Variable at %d kt (%s)\n", spd, wv);
+        }
+    } else {
+        fprintf(to, "    Wind: %s\n", wv);
+    }
+}
+
+static void print_pirep_remarks(const char *rm, FILE *to) 
+{
+    char *copy = strdup(rm);
+    if (!copy) {
+        fprintf(to, "    Remarks: %s\n", rm);
+        return;
+    }
+
+    char out[1024] = {0};
+    char *saveptr = NULL;
+    char *tok = strtok_r(copy, " ", &saveptr);
+
+    while (tok != NULL) {
+        if (out[0] != '\0') {
+            strncat(out, " ", sizeof(out) - strlen(out) - 1);
+        }
+
+        // Strip trailing punctuation (e.g., commas or periods) before lookup
+        char clean[64] = {0};
+        char punct = '\0';
+        size_t len = strlen(tok);
+        if (len > 1 && len < sizeof(clean) && (tok[len - 1] == '.' || tok[len - 1] == ',')) {
+            memcpy(clean, tok, len - 1);
+            punct = tok[len - 1];
+        } else {
+            snprintf(clean, sizeof(clean), "%s", tok);
+        }
+
+        const char *expanded = lookup_remark_token(clean);
+        if (expanded) {
+            strncat(out, expanded, sizeof(out) - strlen(out) - 1);
+            if (punct != '\0') {
+                char pstr[2] = {punct, '\0'};
+                strncat(out, pstr, sizeof(out) - strlen(out) - 1);
+            }
+        } else {
+            strncat(out, tok, sizeof(out) - strlen(out) - 1);
+        }
+
+        tok = strtok_r(NULL, " ", &saveptr);
+    }
+
+    if (strcmp(out, rm) != 0) {
+        fprintf(to, "    Remarks: %s (%s)\n", out, rm);
+    } else {
+        fprintf(to, "    Remarks: %s\n", rm);
+    }
+
+    free(copy);
+}
+
+static void print_pirep_field(const char *field, FILE *to) 
+{
+ while (*field == ' ') field++;
     if (*field == '\0') return;
 
     if (strncmp(field, "OV ", 3) == 0) {
-        fprintf(to, "    Location: %s\n", field + 3);
+        print_pirep_location(field + 3, to);
     } else if (strncmp(field, "TM ", 3) == 0) {
         const char *tm = field + 3;
         if (strlen(tm) >= 4) {
-
             fprintf(to, "    Time: %c%c:%c%cZ\n", tm[0], tm[1], tm[2], tm[3]);
         } else {
             fprintf(to, "    Time: %s\n", tm);
@@ -2346,7 +2745,6 @@ static void print_pirep_field(const char *field, FILE *to) {
             fprintf(to, "    Altitude: During climb\n");
         } else if (strncmp(fl, "DURD", 4) == 0) {
             fprintf(to, "    Altitude: During descent\n");
-
         } else if (isdigit((unsigned char)fl[0])) {
             int alt_ft = atoi(fl) * 100;
             fprintf(to, "    Altitude: %d ft (FL%s)\n", alt_ft, fl);
@@ -2356,60 +2754,91 @@ static void print_pirep_field(const char *field, FILE *to) {
     } else if (strncmp(field, "TP ", 3) == 0) {
         fprintf(to, "    Aircraft Type: %s\n", field + 3);
     } else if (strncmp(field, "SK ", 3) == 0) {
-        fprintf(to, "    Sky Cover: %s\n", field + 3);
-    } else if (strncmp(field, "WX ", 3) == 0) {
-        fprintf(to, "    Flight Weather: %s\n", field + 3);
-    }else if (strncmp(field, "TA ", 3) == 0) {
+        print_pirep_sky(field + 3, to);
+     } else if (strncmp(field, "WX ", 3) == 0) {
+        print_pirep_wx(field + 3, to);
+    } else if (strncmp(field, "TA ", 3) == 0) {
         const char *ta = field + 3;
+        while (*ta == ' ') ta++;
+
+        int temp_c = 0;
         if (*ta == 'M' || *ta == '-') {
-            fprintf(to, "    Temperature: -%s C\n", ta + 1);
+            temp_c = -atoi(ta + 1);
         } else {
-            fprintf(to, "    Temperature: %s C\n", ta);
+            temp_c = atoi(ta);
         }
 
+        int temp_f = (int)round((temp_c * 9.0 / 5.0) + 32.0);
+        fprintf(to, "    Temperature: %d C (%d F)\n", temp_c, temp_f);
     } else if (strncmp(field, "WV ", 3) == 0) {
-        fprintf(to, "    Wind: %s\n", field + 3);
+        print_pirep_wind(field + 3, to);
     } else if (strncmp(field, "TB ", 3) == 0) {
         print_pirep_turbulence(field + 3, to);
     } else if (strncmp(field, "IC ", 3) == 0) {
         print_pirep_icing(field + 3, to);
     } else if (strncmp(field, "RM ", 3) == 0) {
-        fprintf(to, "    Remarks: %s\n", field + 3);
+        print_pirep_remarks(field + 3, to);
     } else {
         fprintf(to, "    Field: /%s\n", field);
     }
 }
 
-static void decode_pirep_text(const char *raw_pirep, int is_urgent, FILE *to) {
-   
-    char *buf = strdup(raw_pirep);
+static void decode_pirep_text(const char *raw_pirep, int is_urgent, FILE *to) 
+{
+   char *buf = strdup(raw_pirep);
     if (!buf) return;
 
-    // Strip trailing '=' if present
- size_t len = strlen(buf);
+    size_t len = strlen(buf);
     while (len > 0 && (buf[len - 1] == '=' || buf[len - 1] == ' ' ||
                        buf[len - 1] == '\r' || buf[len - 1] == '\n')) {
         buf[--len] = '\0';
     }
 
-//    fprintf(to, "  Raw %sPIREP: %s\n", is_urgent ? "Urgent " : "", buf);
     fprintf(to, "  Decoded %sPIREP:\n", is_urgent ? "Urgent " : "");
+
+    // /RM is always the final field and may contain '/' (e.g., "+/- 10KT" or "1/2SM").
+    // Detach it before splitting the rest of the PIREP on '/'.
+    char *rm_field = NULL;
+    char *rm_pos = strstr(buf, "/RM ");
+    if (!rm_pos) rm_pos = strstr(buf, "/RM");
+    if (rm_pos) {
+        *rm_pos = '\0';
+        rm_field = rm_pos + 3; // skip "/RM"
+        while (*rm_field == ' ') rm_field++;
+    }
 
     char *saveptr = NULL;
     char *tok = strtok_r(buf, "/", &saveptr);
+    int first_token = 1;
+
     while (tok != NULL) {
         while (*tok == ' ') tok++;
         if (*tok != '\0') {
+            if (first_token) {
+                first_token = 0;
+                char stn[16] = {0}, rtype[16] = {0};
+                if (sscanf(tok, "%15s %15s", stn, rtype) == 2 &&
+                    (strcmp(rtype, "UA") == 0 || strcmp(rtype, "UUA") == 0)) {
+                    fprintf(to, "    Station: %s (%s)\n", stn,
+                            strcmp(rtype, "UUA") == 0 ? "Urgent" : "Routine");
+                    tok = strtok_r(NULL, "/", &saveptr);
+                    continue;
+                }
+            }
             print_pirep_field(tok, to);
         }
         tok = strtok_r(NULL, "/", &saveptr);
     }
 
+    if (rm_field && *rm_field != '\0') {
+        print_pirep_remarks(rm_field, to);
+    }
 
     free(buf);
 }
 
-static void decode_fd_group(int alt_ft, const char *tok, FILE *to) {
+static void decode_fd_group(int alt_ft, const char *tok, FILE *to) 
+{
     size_t len = strlen(tok);
     if (len != 4 && len != 6) {
         fprintf(to, "      %5d ft: %s\n", alt_ft, tok);
@@ -2421,7 +2850,7 @@ static void decode_fd_group(int alt_ft, const char *tok, FILE *to) {
     int dd = atoi(dd_str);
     int ff = atoi(ff_str);
 
-  // Optional temperature (present on 6-character groups; negative above 24,000 ft by convention)
+    // Optional temperature (present on 6-character groups; negative above 24,000 ft by convention)
     int has_temp = (len == 6);
     int temp = 0;
     if (has_temp) {
@@ -2434,7 +2863,7 @@ static void decode_fd_group(int alt_ft, const char *tok, FILE *to) {
         }
     }
 
- // Light and variable: 9900 or 9900+tt / 9900-tt
+    // Light and variable: 9900 or 9900+tt / 9900-tt
     if (dd == 99 && ff == 0) {
         if (has_temp) {
             fprintf(to, "      %5d ft: Light & variable (< 5 kt), Temp %+d C\n", alt_ft, temp);
@@ -2458,7 +2887,8 @@ static void decode_fd_group(int alt_ft, const char *tok, FILE *to) {
     }
 }
 
-static void decode_winds_aloft_text(const char *raw_fd, FILE *to) {
+static void decode_winds_aloft_text(const char *raw_fd, FILE *to) 
+{
     char *buf = strdup(raw_fd);
 
     if (!buf) return;
@@ -2483,7 +2913,7 @@ static void decode_winds_aloft_text(const char *raw_fd, FILE *to) {
             line = strtok_r(NULL, "\r\n", &line_save);
             continue;
         }
-// Detect altitude header line (starts with "FT")
+        // Detect altitude header line (starts with "FT")
         if (strncmp(line, "FT", 2) == 0) {
             alt_count = 0;
             char *tok = strtok_r(line + 2, " \t", &tok_save);
@@ -2497,7 +2927,7 @@ static void decode_winds_aloft_text(const char *raw_fd, FILE *to) {
             continue;
         }
 
- // Station data line (e.g., "JFK   2718 2824-02 2931-08 ...")
+         // Station data line (e.g., "JFK   2718 2824-02 2931-08 ...")
 
         char *station = strtok_r(line, " \t", &tok_save);
         if (station && strlen(station) >= 3 && strlen(station) <= 4 && isalpha((unsigned char)*station)) {
@@ -2537,7 +2967,8 @@ static void decode_winds_aloft_text(const char *raw_fd, FILE *to) {
 static sua_entry_t sua_table[MAX_SUA_RECORDS];
 static int sua_count = 0;
 
-static void trim_crlf(char *s) {
+static void trim_crlf(char *s) 
+{
     size_t len = strlen(s);
     while (len > 0 && (s[len - 1] == '\n' || s[len - 1] == '\r')) {
         s[--len] = '\0';
@@ -2545,7 +2976,8 @@ static void trim_crlf(char *s) {
 }
 
 /* Header-aware CSV loader for FAA Special_Use_Airspace.csv */
-int load_sua_csv(const char *filepath) {
+int load_sua_csv(const char *filepath) 
+{
     FILE *fp = fopen(filepath, "r");
     if (!fp) {
         fprintf(stderr, "Warning: could not open SUA lookup file '%s'\n", filepath);
@@ -2609,7 +3041,8 @@ int load_sua_csv(const char *filepath) {
 }
 
 /* Match exact name, or strip " HIGH"/" LOW" and try R-/W-/P-/A- prefixes */
-const sua_entry_t *lookup_sua(const char *query) {
+const sua_entry_t *lookup_sua(const char *query) 
+{
     static int sua_loaded = 0;
     if (!sua_loaded) {
         sua_loaded = 1;
@@ -2642,7 +3075,16 @@ const sua_entry_t *lookup_sua(const char *query) {
             }
         }
     }
-
+    /* 3. Insert hyphen after leading type letter ("P67" -> "P-67", "R2501" -> "R-2501") */
+    if (isalpha((unsigned char)base[0]) && isdigit((unsigned char)base[1])) {
+        char hyphenated[66];
+        snprintf(hyphenated, sizeof(hyphenated), "%c-%s", base[0], base + 1);
+        for (int i = 0; i < sua_count; i++) {
+            if (strcasecmp(sua_table[i].name, hyphenated) == 0) {
+                return &sua_table[i];
+            }
+        }
+    }
     return NULL;
 }
 
@@ -2657,12 +3099,21 @@ static void shift_bits_left(const uint8_t *src, size_t len, uint8_t *dst, int bi
 
 static void decode_sua_text(FILE *to, const char *text) {
 
-char buf[512];
-    snprintf(buf, sizeof(buf), "%s", text);
+ if (!to || !text) return;
+
+    const char *start = strstr(text, "SUA ");
+    if (start && start >= text + 2) {
+        start -= 2; /* Include 2-char prefix ("3T" or "ST") */
+    } else {
+        start = text;
+    }
+
+    char buf[512];
+    snprintf(buf, sizeof(buf), "%s", start);
 
     /* Split pipe-delimited fields:
-       [0]=Header+SchedID | [1]=CatalogID | [2]=Type | [3]=Sub | [4]=Designator |
-       [5]=Start(YYMMDDHHMM) | [6]=End(YYMMDDHHMM) | [7]=LowAlt | [8]=HighAlt | [9]=Status */
+       [0]=Header+SchedID | [1]=CatalogID | [2]=SchedType | [3]=AirspaceType | [4]=Designator |
+       [5]=Start(YYMMDDHHMM) | [6]=End(YYMMDDHHMM) | [7]=LowAlt | [8]=HighAlt | [9]=AltRef | [10]=NOTAM */
     char *fields[16] = {0};
     int count = 0;
     char *p = buf;
@@ -2670,29 +3121,88 @@ char buf[512];
         count++;
     }
 
-    if (count < 10) return;
+    if (count < 9) return;
 
     const char *catalog_id = fields[1];
-    const char *sua_type   = fields[2];
+    const char *sched_type = fields[2];
+    const char *aspc_type  = fields[3];
     const char *designator = fields[4];
     const char *start_time = fields[5];
     const char *end_time   = fields[6];
     const char *low_alt    = fields[7];
     const char *high_alt   = fields[8];
-    const char *status     = fields[9];
+    const char *alt_ref    = (count > 9)  ? fields[9]  : "";
+    const char *notam_flag = (count > 10) ? fields[10] : "";
 
-    const char *status_str = (status[0] == 'A') ? "ACTIVE" :
-                             (status[0] == 'P') ? "PENDING" :
-                             (status[0] == 'C') ? "CANCELLED" : status;
+    const char *sched_str = (sched_type[0] == 'H') ? "Continuous / Hot (H)" :
+                            (sched_type[0] == 'P') ? "Planned / Scheduled (P)" :
+                            (sched_type[0] == 'A') ? "Activated (A)" :
+                            (sched_type[0] == 'C') ? "Cancelled (C)" :
+                            (sched_type[0] == 'M') ? "Modified (M)" :
+                            (sched_type[0] == 'W') ? "Withdrawn (W)" :
+                            (sched_type[0] == 'U') ? "Unscheduled / Cold (U)" : sched_type;
+
+    const char *type_str  = (aspc_type[0] == 'P') ? "Prohibited Area (P)" :
+                            (aspc_type[0] == 'R') ? "Restricted Area (R)" :
+                            (aspc_type[0] == 'W') ? "Warning Area (W)" :
+                            (aspc_type[0] == 'M') ? "MOA (M)" :
+                            (aspc_type[0] == 'A') ? "Alert Area (A)" :
+                            (aspc_type[0] == 'C') ? "Controlled Firing Area (C)" :
+                            (aspc_type[0] == 'N') ? "National Security Area (N)" :
+                            (aspc_type[0] == 'T') ? "ATC Assigned Airspace / ATCAA (T)" :
+                            (aspc_type[0] == 'D') ? "Danger Area (D)" :
+                            (aspc_type[0] == 'B') ? "Aerial Refueling / AR (B)" :
+                            (aspc_type[0] == 'S') ? "Military Training Route / MTR (S)" :
+                            (aspc_type[0] == 'O') ? "Other Special Use Airspace (O)" : aspc_type;
+
+    char start_fmt[32], end_fmt[32];
+    if (strlen(start_time) >= 10) {
+        snprintf(start_fmt, sizeof(start_fmt), "20%.2s-%.2s-%.2s %.2s:%.2sZ",
+                 start_time, start_time + 2, start_time + 4, start_time + 6, start_time + 8);
+    } else {
+        snprintf(start_fmt, sizeof(start_fmt), "%s", start_time);
+    }
+    if (strlen(end_time) >= 10) {
+        snprintf(end_fmt, sizeof(end_fmt), "20%.2s-%.2s-%.2s %.2s:%.2sZ",
+                 end_time, end_time + 2, end_time + 4, end_time + 6, end_time + 8);
+    } else {
+        snprintf(end_fmt, sizeof(end_fmt), "%s", end_time);
+    }
+    char low_fmt[32], high_fmt[32];
+    const char *datum = (alt_ref[0] == 'G') ? "AGL" : "MSL";
+    int low_val = atoi(low_alt);
+    if (low_val == 0 || strcasecmp(low_alt, "SFC") == 0) {
+        snprintf(low_fmt, sizeof(low_fmt), "Surface");
+    } else if (low_val >= 180 && alt_ref[0] != 'G') {
+        snprintf(low_fmt, sizeof(low_fmt), "FL%d (%d ft)", low_val, low_val * 100);
+    } else {
+        snprintf(low_fmt, sizeof(low_fmt), "%d ft %s", low_val * 100, datum);
+    }
+
+    int high_val = atoi(high_alt);
+    if (strcasecmp(high_alt, "UNL") == 0) {
+        snprintf(high_fmt, sizeof(high_fmt), "Unlimited");
+    } else if (high_val >= 180 && alt_ref[0] != 'G') {
+        snprintf(high_fmt, sizeof(high_fmt), "FL%d (%d ft)", high_val, high_val * 100);
+    } else {
+        snprintf(high_fmt, sizeof(high_fmt), "%d ft %s", high_val * 100, datum);
+    }
 
     fprintf(to, "  Decoded SUA:\n");
-    fprintf(to, "    Designator: %s (Catalog ID: %s, Type: %s)\n",
-            designator, catalog_id, sua_type);
-    fprintf(to, "    Status:     %s\n", status_str);
-    fprintf(to, "    Altitude:   FL%s to FL%s\n", low_alt, high_alt);
-    fprintf(to, "    Effective:  %sZ to %sZ\n", start_time, end_time);
+    if (strlen(start) >= 6 && strncmp(start + 2, "SUA ", 4) == 0 &&
+        isalpha((unsigned char)start[0]) && isalpha((unsigned char)start[1])) {
+        fprintf(to, "    Issuing Facility: Z%c%c\n", start[0], start[1]);
+    }
 
-    /* Cross-reference designator or catalog ID in sua_lookup.csv */
+    fprintf(to, "    Designator: %s (Catalog ID: %s)\n", designator, catalog_id);
+    fprintf(to, "    Category:   %s\n", type_str);
+    fprintf(to, "    Status:     %s\n", sched_str);
+    fprintf(to, "    Altitude:   %s to %s\n", low_fmt, high_fmt);
+    fprintf(to, "    Effective:  %s to %s\n", start_fmt, end_fmt);
+    if (notam_flag[0] != '\0') {
+        fprintf(to, "    NOTAM:      %s\n", (notam_flag[0] == 'Y') ? "Active" : "None");
+    }
+
     const sua_entry_t *info = lookup_sua(designator);
     if (!info) {
         info = lookup_sua(catalog_id);
@@ -2747,22 +3257,69 @@ static int get_csv_field(const char *line, int target_col, char *out, size_t out
 
 static void lookup_station(FILE *to, const char *icao)
 {
-    if (!to || !icao || icao[0] == '\0')
+ if (!to || !icao)
         return;
 
-    FILE *fp = fopen(AIRPORTS_CSV_PATH, "r");
-    if (!fp)
+    /* Copy and trim whitespace */
+    char clean[32];
+    size_t j = 0;
+    for (size_t i = 0; icao[i] != '\0' && j < sizeof(clean) - 1; i++) {
+        if (icao[i] != ' ' && icao[i] != '\t' && icao[i] != '\r' && icao[i] != '\n') {
+            clean[j++] = icao[i];
+        }
+    }
+    clean[j] = '\0';
+
+    if (clean[0] == '\0' || !isalnum((unsigned char)clean[0]))
         return;
+
+    /* Map renamed/legacy FAA & ICAO codes to OurAirports identifiers */
+    static const struct {
+        const char *alias;
+        const char *target;
+    } airport_aliases[] = {
+        { "KJPX", "KHTO" }, /* East Hampton Town Airport, NY */
+        { "JPX",  "KHTO" },
+        { "KNYC", "KNYC" }, /* Central Park ASOS, NY */
+        { NULL,   NULL   }
+    };
+
+    for (size_t a = 0; airport_aliases[a].alias != NULL; a++) {
+        if (strcasecmp(clean, airport_aliases[a].alias) == 0) {
+            snprintf(clean, sizeof(clean), "%s", airport_aliases[a].target);
+            break;
+        }
+    }
+
+    FILE *fp = fopen(AIRPORTS_CSV_PATH, "r");
+    if (!fp) {
+        fprintf(to, "  Station Info: Station not found (%s)\n", clean);
+        return;
+    }
 
     char line[2048];
     char ident[32];
     char name[256];
     char tname[64];
     char muni[128];
+    int found = 0;
+    size_t qlen = strlen(clean); 
 
     /* OurAirports columns: 1=ident, 3=name, 9=iso_region, 10=municipality */
     while (fgets(line, sizeof(line), fp) != NULL) {
-        if (get_csv_field(line, 1, ident, sizeof(ident)) && strcmp(ident, icao) == 0) {
+        if (!get_csv_field(line, 1, ident, sizeof(ident)))
+            continue;
+
+        int match = (strcmp(ident, clean) == 0);
+
+        /* Fallback: match 3-char FAA LID (e.g. "JFK") against 4-char US ICAO ("KJFK", "PHNL", "TJSJ") */
+        if (!match && qlen == 3 && strlen(ident) == 4 &&
+            (ident[0] == 'K' || ident[0] == 'P' || ident[0] == 'T') &&
+            strcmp(ident + 1, clean) == 0) {
+            match = 1;
+        }
+
+        if (match) {
             get_csv_field(line, 6, tname, sizeof(tname));
             get_csv_field(line, 3, name, sizeof(name));
             get_csv_field(line, 7, muni, sizeof(muni));
@@ -2777,8 +3334,13 @@ static void lookup_station(FILE *to, const char *icao)
             } else if (name[0] != '\0') {
                 fprintf(to, "  Station Info: %s\n", name);
             }
+            found = 1;
             break;
         }
+    }
+   
+ if (!found) {
+        fprintf(to, "  Station Info: Station not found (%s)\n", clean);
     }
 
     fclose(fp);
@@ -2877,10 +3439,13 @@ static const char *compute_flight_category(const char *raw_text)
     return "VFR: Ceiling > 3,000 ft AGL (or clear/scattered only) and visibility > 5 SM";
 }
 
-static void parse_metar_remarks(char **saveptr, const char **station_type,
-                                double *temp_c, double *dewp_c, int *has_temp, int *has_dewp)
+static void parse_metar_remarks(char **saveptr, const char **station_type, double *temp_c, double *dewp_c,
+                               int *has_temp, int *has_dewp, char *extra_rmk, size_t extra_sz)
 {
     char *rmk_tok;
+    size_t pos = 0;
+    if (extra_rmk && extra_sz > 0) extra_rmk[0] = '\0';
+
     while ((rmk_tok = strtok_r(NULL, " \t\r\n=", saveptr)) != NULL) {
         if (strcmp(rmk_tok, "AO1") == 0) {
             *station_type = "AO1 (No precip discriminator)";
@@ -2897,11 +3462,64 @@ static void parse_metar_remarks(char **saveptr, const char **station_type,
             *has_temp = 1;
             *has_dewp = 1;
         }
+        /* Sea-Level Pressure: SLPNO or SLPxxx (e.g., SLP254 -> 1025.4 hPa) */
+        else if (strcmp(rmk_tok, "SLPNO") == 0 && extra_rmk && pos < extra_sz) {
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    Sea-Level Pressure: Not available (SLPNO)\n");
+        } else if (strncmp(rmk_tok, "SLP", 3) == 0 && strlen(rmk_tok) == 6 &&
+                   is_digits(rmk_tok + 3, 3) && extra_rmk && pos < extra_sz) {
+            int slp_raw = atoi(rmk_tok + 3);
+            double slp_hpa = (slp_raw >= 500 ? 900.0 : 1000.0) + (slp_raw / 10.0);
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    Sea-Level Pressure: %.1f hPa\n", slp_hpa);
+        }
+        /* 3-Hour Barometric Pressure Tendency (5appp) */
+        else if (rmk_tok[0] == '5' && strlen(rmk_tok) == 5 &&
+                 is_digits(rmk_tok + 1, 4) && extra_rmk && pos < extra_sz) {
+            int code = rmk_tok[1] - '0';
+            int tenths_hpa = atoi(rmk_tok + 2);
+            const char *tendency = "Unknown";
+            switch (code) {
+                case 0: tendency = "Increasing, then decreasing (higher than 3 hrs ago)"; break;
+                case 1: tendency = "Increasing, then steady"; break;
+                case 2: tendency = "Increasing steadily"; break;
+                case 3: tendency = "Decreasing or steady, then increasing"; break;
+                case 4: tendency = "Steady"; break;
+                case 5: tendency = "Decreasing, then increasing (lower than 3 hrs ago)"; break;
+                case 6: tendency = "Decreasing, then steady"; break;
+                case 7: tendency = "Decreasing steadily"; break;
+                case 8: tendency = "Steady or increasing, then decreasing"; break;
+            }
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    3-Hr Pressure Tendency: %s (%.1f hPa)\n",
+                            tendency, tenths_hpa / 10.0);
+        }
+
+        /* Sensor Outage Flags */
+        else if (strcmp(rmk_tok, "PWINO") == 0 && extra_rmk && pos < extra_sz) {
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    Sensor Outage: Present weather sensor offline (PWINO)\n");
+        } else if (strcmp(rmk_tok, "FZRANO") == 0 && extra_rmk && pos < extra_sz) {
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    Sensor Outage: Freezing rain sensor offline (FZRANO)\n");
+        } else if (strcmp(rmk_tok, "TSNO") == 0 && extra_rmk && pos < extra_sz) {
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    Sensor Outage: Thunderstorm sensor offline (TSNO)\n");
+        } else if (strcmp(rmk_tok, "RVRNO") == 0 && extra_rmk && pos < extra_sz) {
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    Sensor Outage: Runway visual range unavailable (RVRNO)\n");
+        }
+        /* Maintenance Indicator ('$') - note '=' is already stripped by strtok_r delimiters */
+        else if (strcmp(rmk_tok, "$") == 0 && extra_rmk && pos < extra_sz) {
+            pos += snprintf(extra_rmk + pos, extra_sz - pos,
+                            "    Maintenance: Station requires maintenance ($)\n");
+        }
     }
 }
 
 static void decode_metar_text(FILE *to, const char *raw_text, int field_elev_ft)
 {
+
 if (!to || !raw_text || *raw_text == '\0') {
         return;
     }
@@ -2916,14 +3534,15 @@ if (!to || !raw_text || *raw_text == '\0') {
     while (len > 0 && (buf[len - 1] == '=' || isspace((unsigned char)buf[len - 1]))) {
         buf[--len] = '\0';
     }
-int has_temp = 0;
+    int has_temp = 0;
     int has_dewp = 0;
     int has_alt  = 0;
     double temp_c   = 0.0;
     double dewp_c   = 0.0;
     double alt_inhg = 29.92;
     const char *station_type = NULL;
-
+    char extra_rmk[512] = {0};
+    
     fprintf(to, "  Decoded METAR:\n");
     fprintf(to, "    Flight Category: %s\n", compute_flight_category(buf));
 
@@ -2935,8 +3554,8 @@ int has_temp = 0;
         size_t tlen = strlen(token);
 
         if (strcmp(token, "RMK") == 0) {
-            parse_metar_remarks(&saveptr, &station_type, &temp_c, &dewp_c, &has_temp, &has_dewp);
-            break;
+            parse_metar_remarks(&saveptr, &station_type, &temp_c, &dewp_c,
+                    &has_temp, &has_dewp, extra_rmk, sizeof(extra_rmk));            break;
         }
 
         /* 1. Station modifier */
@@ -3017,32 +3636,37 @@ int has_temp = 0;
             fprintf(to, "    Weather: %s\n", token);
         }
     }
- if (has_temp && has_dewp) {
-        double temp_f = (temp_c * 9.0 / 5.0) + 32.0;
-        double dewp_f = (dewp_c * 9.0 / 5.0) + 32.0;
-        fprintf(to, "    Temp / Dewpoint: %.1f C (%.1f F) / %.1f C (%.1f F)\n",
+        if (has_temp && has_dewp) {
+            double temp_f = (temp_c * 9.0 / 5.0) + 32.0;
+            double dewp_f = (dewp_c * 9.0 / 5.0) + 32.0;
+            fprintf(to, "    Temp / Dewpoint: %.1f C (%.1f F) / %.1f C (%.1f F)\n",
                 temp_c, temp_f, dewp_c, dewp_f);
 
-        /* Magnus-Tetens Relative Humidity (%) */
-        double es = 6.112 * exp((17.67 * temp_c) / (temp_c + 243.5));
-        double e  = 6.112 * exp((17.67 * dewp_c) / (dewp_c + 243.5));
-        double rh = (e / es) * 100.0;
-        if (rh > 100.0) rh = 100.0;
-        if (rh < 0.0)   rh = 0.0;
-        fprintf(to, "    Relative Humidity: %.0f%%\n", rh);
-    }
+            /* Magnus-Tetens Relative Humidity (%) */
+            double es = 6.112 * exp((17.67 * temp_c) / (temp_c + 243.5));
+            double e  = 6.112 * exp((17.67 * dewp_c) / (dewp_c + 243.5));
+            double rh = (e / es) * 100.0;
+            if (rh > 100.0) rh = 100.0;
+            if (rh < 0.0)   rh = 0.0;
+            fprintf(to, "    Relative Humidity: %.0f%%\n", rh);
+        }
 
-    if (has_temp && has_alt) {
-        double pa_ft      = field_elev_ft + (29.92 - alt_inhg) * 1000.0;
-        double isa_temp_c = 15.0 - (0.0019812 * pa_ft);
-        double da_ft      = pa_ft + (120.0 * (temp_c - isa_temp_c));
-        fprintf(to, "    Pressure Altitude: %.0f ft | Density Altitude: %.0f ft (at %d ft field elev)\n",
+        if (has_temp && has_alt) {
+            double pa_ft      = field_elev_ft + (29.92 - alt_inhg) * 1000.0;
+            double isa_temp_c = 15.0 - (0.0019812 * pa_ft);
+            double da_ft      = pa_ft + (120.0 * (temp_c - isa_temp_c));
+            fprintf(to, "    Pressure Altitude: %.0f ft | Density Altitude: %.0f ft (at %d ft field elev)\n",
                 pa_ft, da_ft, field_elev_ft);
-    }
+        }
 
-    if (station_type != NULL) {
-        fprintf(to, "    Station Type: %s\n", station_type);
-    }
+        if (station_type != NULL) {
+            fprintf(to, "    Station Type: %s\n", station_type);
+        }
+
+        if (extra_rmk[0] != '\0') {
+                fprintf(to, "%s", extra_rmk);
+
+            }
 
     free(buf);
 }
@@ -3280,7 +3904,7 @@ static void decode_airmet_text(FILE *to, const char *text) {
         { "TANGO",  "Turbulence / Strong Surface Winds / LLWS", { "TANGO", "TURB", "LLWS", "SFC WND" } },
         { "ZULU",   "Icing / Freezing Level",                  { "ZULU", "ICE", "FZLVL", NULL } }
     };
-   const char *series = "UNKNOWN";
+    const char *series = "UNKNOWN";
     const char *desc   = "General Weather Advisory";
 
     for (size_t i = 0; i < sizeof(airmet_types) / sizeof(airmet_types[0]); i++) {
@@ -3292,7 +3916,8 @@ static void decode_airmet_text(FILE *to, const char *text) {
             }
         }
     }
-found_series:
+
+    found_series:
     fprintf(to, "  AIRMET Series:      %s (%s)\n", series, desc);
 
     /* 2. Extract Valid Time Window */
@@ -3302,7 +3927,8 @@ found_series:
     static const char *const alt_prefixes[] = { "BTN ", "BLW ", "ABV ", "FZLVL" };
     print_bounded_field(to, "Altitude / Levels:",
                         find_first_prefix(text, alt_prefixes, 4), ".\r\n");  
- /* 4. Extract Affected States Line (line immediately following header) */
+    
+    /* 4. Extract Affected States Line (line immediately following header) */
     static const char *const hdr_prefixes[] = { "UPDT ", "AIRMET " };
     const char *hdr_ptr = find_first_prefix(text, hdr_prefixes, 2);
     if (hdr_ptr) {
@@ -3336,103 +3962,55 @@ static double decode_wgs84_24bit(const uint8_t *b)
     return raw * (180.0 / 8388608.0);
 }
 
-static void decode_fisb_gairmet_geojson(const uint8_t *data, size_t len, FILE *to)
+static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin, size_t bin_len, FILE *to);
+
+static double decode_twgo_lat_24bit(const uint8_t *b)
 {
-   
-/* Minimum header (25 bytes) + at least 3 vertices (18 bytes) */
-    if (len < 43) {
-        return;
-    }
-
-    size_t offset = ((data[0] & 0x80) && len > 6) ? 6 : 0;
-    if (offset + 19 >= len) {
-        return;
-    }
-
-    uint32_t rec_id = ((uint32_t)data[offset + 4] << 24) |
-                      ((uint32_t)data[offset + 5] << 16) |
-                      ((uint32_t)data[offset + 6] << 8)  |
-                       (uint32_t)data[offset + 7];
-
-    uint8_t geom_type = data[offset + 8];
-    uint8_t s_mon = data[offset + 11], s_day = data[offset + 12];
-    uint8_t s_hr  = data[offset + 13], s_min = data[offset + 14];
-    uint8_t e_mon = data[offset + 15], e_day = data[offset + 16];
-    uint8_t e_hr  = data[offset + 17], e_min = data[offset + 18];
-
-    size_t v_start = offset + 19;
-    size_t avail_bytes = len - v_start;
-    size_t num_pts = avail_bytes / 6;
-
-    if (num_pts < 3) {
-        return;
-    }
-/* Altitude byte from first vertex (6th byte, e.g. 0x78 -> 12,000 ft) */
-    uint32_t alt_ft = (uint32_t)data[v_start + 5] * 100;
-
-    fprintf(to, "   GeoJSON:\n");
-    fprintf(to,
-            "   {\"type\":\"FeatureCollection\",\"features\":[{"
-            "\"type\":\"Feature\","
-            "\"properties\":{"
-            "\"product_id\":14,"
-            "\"product_name\":\"G-AIRMET\","
-            "\"record_id\":\"0x%08X\","
-            "\"geom_type\":\"0x%02X\","
-            "\"valid_start\":\"%02u-%02uT%02u:%02uZ\","
-            "\"valid_end\":\"%02u-%02uT%02u:%02uZ\","
-            "\"altitude_ft\":%u"
-            "},"
-            "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[",
-            rec_id, geom_type,
-            s_mon, s_day, s_hr, s_min,
-            e_mon, e_day, e_hr, e_min,
-            alt_ft);
-
-    double first_lat = 0.0, first_lon = 0.0;
-    size_t valid_pts = 0;
-
-    for (size_t i = 0; i < num_pts; i++) {
-        size_t p = v_start + (i * 6);
-        uint64_t val = ((uint64_t)data[p]     << 32) |
-                       ((uint64_t)data[p + 1] << 24) |
-                       ((uint64_t)data[p + 2] << 16) |
-                       ((uint64_t)data[p + 3] << 8)  |
-                        (uint64_t)data[p + 4];
-
-        /* Stop if trailing zero padding is reached */
-        if (val == 0 && data[p + 5] == 0) {
-            break;
-        }
-
-        /* Top 21 bits = signed Longitude (360 / 2^21 deg) */
-        int32_t lon21 = (int32_t)((val >> 19) & 0x1FFFFF);
-        if (lon21 & 0x100000) lon21 -= 0x200000;
-        double lon = lon21 * (360.0 / 2097152.0);
-
-        /* Bottom 19 bits = signed Latitude (180 / 2^20 deg) */
-        int32_t lat19 = (int32_t)(val & 0x7FFFF);
-        if (lat19 & 0x40000) lat19 -= 0x80000;
-        double lat = lat19 * (180.0 / 1048576.0);
-
-        if (valid_pts == 0) {
-            first_lat = lat;
-            first_lon = lon;
-        }
-
-        fprintf(to, "[%.5f,%.5f],", lon, lat);
-        valid_pts++;
-    }
-
-    /* Close GeoJSON Polygon linear ring */
-    fprintf(to, "[%.5f,%.5f]]]}}]}\n", first_lon, first_lat);
+    uint32_t raw = ((uint32_t)b[0] << 16) | ((uint32_t)b[1] << 8) | (uint32_t)b[2];
+    return raw * (48.0 / 16777216.0);
 }
+
+static double decode_twgo_lon_24bit(const uint8_t *b)
+{
+    int32_t raw = (int32_t)b[0] | ((int32_t)b[1] << 8) | ((int32_t)b[2] << 16);
+    if (raw & 0x800000) {
+        raw |= 0xFF000000;
+    }
+    return raw * (180.0 / 8388608.0);
+}
+
+static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin, size_t bin_len, FILE *to);
 
 static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data, size_t len, FILE *to)
 {
-    size_t offset = 0;
+    if (product_id == 11 || product_id == 12) {
+        if (len < 7) {
+            return;
+        }
+        
+        const uint8_t *bin = data;
+        size_t bin_len = len;
 
-    /* Advance to first graphical record marker (0x08) */
+        const char *dlac = decode_dlac(data, len);
+        if (dlac && is_valid_weather_text(dlac)) {
+            const char *etx = strchr(dlac, '\x03');
+            if (!etx) {
+                return;
+            }
+            size_t dlac_chars = (size_t)(etx - dlac) + 1;
+            size_t bin_offset = (dlac_chars * 6 + 7) / 8;
+            if (bin_offset >= len) {
+                return;
+            }
+            bin = data + bin_offset;
+            bin_len = len - bin_offset;
+        }
+
+        decode_twgo_overlay_geojson(product_id, bin, bin_len, to);
+        return;
+    }
+
+    size_t offset = 0;
     while (offset < len && data[offset] != 0x08) {
         offset++;
     }
@@ -3440,10 +4018,7 @@ static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data
     if (offset >= len) {
         return;
     }
-
-    fprintf(to, "   GeoJSON:\n");
-    fprintf(to, "   {\"type\":\"FeatureCollection\",\"features\":[");
-
+    
     int feature_count = 0;
     while (offset + 31 <= len) {
         if (data[offset] != 0x08) {
@@ -3455,13 +4030,11 @@ static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data
         uint16_t rec_id  = (data[offset + 3] << 8) | data[offset + 4];
         uint8_t  subtype = data[offset + 9];
 
-        /* Valid Start / Stop timestamps (MM/DD HH:MMZ) */
         uint8_t s_mon = data[offset + 11], s_day = data[offset + 12];
         uint8_t s_hr  = data[offset + 13], s_min = data[offset + 14];
         uint8_t e_mon = data[offset + 15], e_day = data[offset + 16];
         uint8_t e_hr  = data[offset + 17], e_min = data[offset + 18];
 
-        /* Primary anchor coordinate */
         double lat = decode_wgs84_24bit(&data[offset + 19]);
         double lon = decode_wgs84_24bit(&data[offset + 22]);
 
@@ -3471,15 +4044,17 @@ static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data
         uint32_t alt_ft   = (alt_raw & 0x0FFF) * 100;
         double radius_nm  = (dim_raw & 0x0FFF) * 0.1;
 
-        /* Determine record stride (minimum 32 bytes, or explicit length if multi-vertex) */
         size_t stride = (rec_len >= 32 && offset + rec_len <= len) ? rec_len : 32;
         size_t extra_bytes = (stride > 32) ? (stride - 32) : 0;
         size_t num_extra_pts = extra_bytes / 6;
 
-        if (feature_count > 0) {
+        if (feature_count == 0) {
+            fprintf(to, "   GeoJSON:\n");
+            fprintf(to, "   {\"type\":\"FeatureCollection\",\"features\":[");
+        } else {
             fprintf(to, ",");
         }
-
+        
         fprintf(to,
                 "{\"type\":\"Feature\","
                 "\"properties\":{"
@@ -3499,7 +4074,6 @@ static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data
                 e_mon, e_day, e_hr, e_min,
                 alt_ft, radius_nm, flags);
 
-        /* Case A: Multi-vertex Polygon (3+ total points) */
         if (num_extra_pts >= 2) {
             fprintf(to, "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.6f,%.6f]", lon, lat);
             for (size_t p = 0; p < num_extra_pts; p++) {
@@ -3508,21 +4082,14 @@ static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data
                 double p_lon = decode_wgs84_24bit(&data[p_off + 3]);
                 fprintf(to, ",[%.6f,%.6f]", p_lon, p_lat);
             }
-            /* Close GeoJSON linear ring */
             fprintf(to, ",[%.6f,%.6f]]]}}", lon, lat);
-
-        /* Case B: Two-point Corridor / LineString */
         } else if (num_extra_pts == 1) {
             double p_lat = decode_wgs84_24bit(&data[offset + 32]);
             double p_lon = decode_wgs84_24bit(&data[offset + 35]);
             fprintf(to, "\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[%.6f,%.6f],[%.6f,%.6f]]}}",
                     lon, lat, p_lon, p_lat);
-
-        /* Case C: Circular TFR / Advisory Polygon */
         } else if (radius_nm > 0.0 && radius_nm < 500.0) {
             emit_circle_polygon(to, lat, lon, radius_nm);
-
-        /* Case D: Single Point */
         } else {
             fprintf(to, "\"geometry\":{\"type\":\"Point\",\"coordinates\":[%.6f,%.6f]}}", lon, lat);
         }
@@ -3531,7 +4098,9 @@ static void decode_fisb_overlay_geojson(uint16_t product_id, const uint8_t *data
         offset += stride;
     }
 
-    fprintf(to, "]}\n");
+    if (feature_count > 0) {
+        fprintf(to, "]}\n");
+    }
 }
 
 #define MAX_ACTIVE_NOTAMS 64
@@ -3647,13 +4216,13 @@ static void __attribute__((unused)) export_polygon_geojson(const char *filename,
     rename(tmp_name, filename);
 }
 
-#define NOTAM_CACHE_SIZE 64
+#define NOTAM_CACHE_SIZE 256
 #define NOTAM_MAX_TEXT   2048
 #define NOTAM_MAX_VERTS  1024
 
 typedef struct {
     bool     in_use;
-    uint8_t  prod_group; /* 8 = NOTAM, 13 = SUA, 15 = CWAG, 18 = TFR (18/19) */
+    uint8_t  prod_group; /* 8 = NOTAM, 13 = SUA, 14 = GAIRMET, 15 = CWAG, 18 = TFR */
     uint8_t  raw_pid;
     uint16_t report_num;
     char     facility[8];
@@ -3662,6 +4231,8 @@ typedef struct {
 
     uint8_t  sub_type;
     uint16_t alt_qual;
+    uint32_t alt_base_ft; /* Floor altitude in feet (0 = SFC) */
+    uint32_t alt_ft;      /* Top / ceiling altitude in feet */
     double   lats[NOTAM_MAX_VERTS];
     double   lons[NOTAM_MAX_VERTS];
     size_t   vert_count;
@@ -3671,25 +4242,92 @@ typedef struct {
 static notam_entry_t notam_cache[NOTAM_CACHE_SIZE];
 static size_t notam_cache_next = 0;
 
-static bool notam_cache_loaded = false;
+#define NOTAM_CACHE_MAGIC 0x4E544D33u /* "NTM3" */
 
-static void notam_cache_load(void) {
-   
-    if (notam_cache_loaded) return;
-    notam_cache_loaded = true;
-    FILE *fp = fopen("notam_cache.bin", "rb");
+static void notam_cache_save(void) 
+{
+    FILE *fp = fopen("notam_cache.bin", "wb");
     if (!fp) return;
-    if (fread(notam_cache, sizeof(notam_cache), 1, fp) == 1) {
-        (void)fread(&notam_cache_next, sizeof(notam_cache_next), 1, fp);
+
+    uint32_t magic = NOTAM_CACHE_MAGIC;
+    uint32_t count = 0;
+    for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
+        if (notam_cache[i].in_use) count++;
+    }
+
+    fwrite(&magic, sizeof(magic), 1, fp);
+    fwrite(&count, sizeof(count), 1, fp);
+
+    for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
+        const notam_entry_t *e = &notam_cache[i];
+        if (!e->in_use) continue;
+        fwrite(&e->prod_group, sizeof(e->prod_group), 1, fp);
+        fwrite(&e->raw_pid,    sizeof(e->raw_pid),    1, fp);
+        fwrite(&e->report_num, sizeof(e->report_num), 1, fp);
+        fwrite(e->facility,    sizeof(e->facility),   1, fp);
+        fwrite(e->text,        sizeof(e->text),       1, fp);
+        fwrite(&e->has_text,   sizeof(e->has_text),   1, fp);
+        fwrite(&e->sub_type,   sizeof(e->sub_type),   1, fp);
+        fwrite(&e->alt_qual,    sizeof(e->alt_qual),    1, fp);
+        fwrite(&e->alt_base_ft, sizeof(e->alt_base_ft), 1, fp);
+        fwrite(&e->alt_ft,      sizeof(e->alt_ft),      1, fp);
+        fwrite(&e->has_poly,   sizeof(e->has_poly),   1, fp);
+        uint32_t vc = (uint32_t)e->vert_count;
+        fwrite(&vc, sizeof(vc), 1, fp);
+        if (vc > 0) {
+            fwrite(e->lats, sizeof(double), vc, fp);
+            fwrite(e->lons, sizeof(double), vc, fp);
+        }
     }
     fclose(fp);
 }
 
-static void notam_cache_save(void) {
-    FILE *fp = fopen("notam_cache.bin", "wb");
+static void notam_cache_load(void) 
+{
+    FILE *fp = fopen("notam_cache.bin", "rb");
     if (!fp) return;
-    fwrite(notam_cache, sizeof(notam_cache), 1, fp);
-    fwrite(&notam_cache_next, sizeof(notam_cache_next), 1, fp);
+
+    uint32_t magic = 0, count = 0;
+    if (fread(&magic, sizeof(magic), 1, fp) != 1 ||
+        fread(&count, sizeof(count), 1, fp) != 1 ||
+        magic != NOTAM_CACHE_MAGIC) {
+        fclose(fp);
+        return;
+    }
+
+    memset(notam_cache, 0, sizeof(notam_cache));
+    notam_cache_next = 0;
+
+    for (uint32_t i = 0; i < count && i < NOTAM_CACHE_SIZE; i++) {
+        notam_entry_t *e = &notam_cache[i];
+        uint32_t vc = 0;
+        if (fread(&e->prod_group, sizeof(e->prod_group), 1, fp) != 1 ||
+            fread(&e->raw_pid,    sizeof(e->raw_pid),    1, fp) != 1 ||
+            fread(&e->report_num, sizeof(e->report_num), 1, fp) != 1 ||
+            fread(e->facility,    sizeof(e->facility),   1, fp) != 1 ||
+            fread(e->text,        sizeof(e->text),       1, fp) != 1 ||
+            fread(&e->has_text,   sizeof(e->has_text),   1, fp) != 1 ||
+            fread(&e->sub_type,   sizeof(e->sub_type),   1, fp) != 1 ||
+            fread(&e->alt_qual,    sizeof(e->alt_qual),    1, fp) != 1 ||
+            fread(&e->alt_base_ft, sizeof(e->alt_base_ft), 1, fp) != 1 ||
+            fread(&e->alt_ft,      sizeof(e->alt_ft),      1, fp) != 1 ||    
+
+
+            fread(&e->has_poly,   sizeof(e->has_poly),   1, fp) != 1 ||
+            fread(&vc,            sizeof(vc),            1, fp) != 1) {
+            break;
+        }
+        if (vc > NOTAM_MAX_VERTS) vc = NOTAM_MAX_VERTS;
+        e->vert_count = vc;
+        if (vc > 0) {
+            if (fread(e->lats, sizeof(double), vc, fp) != vc ||
+                fread(e->lons, sizeof(double), vc, fp) != vc) {
+                break;
+            }
+        }
+        e->in_use = true;
+        notam_cache_next = (i + 1) % NOTAM_CACHE_SIZE;
+    }
     fclose(fp);
 }
 
@@ -3699,9 +4337,16 @@ static uint8_t normalize_prod_group(uint8_t product_id) {
 }
 
 static notam_entry_t *notam_cache_get_or_create(uint8_t product_id, uint16_t report_num) {
-    notam_cache_load(); /* <-- ADD THIS LINE AT THE TOP OF THE FUNCTION */
 
-    uint8_t group = normalize_prod_group(product_id);
+  static bool loaded = false;
+    if (!loaded) {
+        notam_cache_load();
+        loaded = true;
+    }
+
+  uint8_t group = normalize_prod_group(product_id);
+
+    /* 1. Return existing matching entry if already in cache */
     for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
         if (notam_cache[i].in_use &&
             notam_cache[i].prod_group == group &&
@@ -3709,15 +4354,54 @@ static notam_entry_t *notam_cache_get_or_create(uint8_t product_id, uint16_t rep
             return &notam_cache[i];
         }
     }
-    notam_entry_t *e = &notam_cache[notam_cache_next];
+
+   /* 2. Prefer an unused slot first */
+    size_t target = NOTAM_CACHE_SIZE;
+    for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
+        size_t idx = (notam_cache_next + i) % NOTAM_CACHE_SIZE;
+        if (!notam_cache[idx].in_use) {
+            target = idx;
+            break;
+        }
+    }
+
+    /* 3. Next, evict a text-only slot (!has_poly) */
+    if (target == NOTAM_CACHE_SIZE) {
+        for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
+            size_t idx = (notam_cache_next + i) % NOTAM_CACHE_SIZE;
+            if (!notam_cache[idx].has_poly) {
+                target = idx;
+                break;
+            }
+        }
+    }
+
+
+  /* 4. Next, evict a 1-vertex aerodrome point (vert_count <= 1) so multi-vertex polygons survive */
+    if (target == NOTAM_CACHE_SIZE) {
+        for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
+            size_t idx = (notam_cache_next + i) % NOTAM_CACHE_SIZE;
+            if (notam_cache[idx].vert_count <= 1) {
+                target = idx;
+                break;
+            }
+        }
+    }
+
+    /* 5. Fallback: all slots have multi-vertex polygons, evict oldest round-robin */
+    if (target == NOTAM_CACHE_SIZE) {
+        target = notam_cache_next;
+    }
+    notam_entry_t *e = &notam_cache[target];
     memset(e, 0, sizeof(*e));
     e->in_use     = true;
     e->prod_group = group;
     e->raw_pid    = product_id;
     e->report_num = report_num;
-    notam_cache_next = (notam_cache_next + 1) % NOTAM_CACHE_SIZE;
+    notam_cache_next = (target + 1) % NOTAM_CACHE_SIZE;
     return e;
 }
+
 /* JSON-safe string escaping for GeoJSON properties */
 static void fprint_json_escaped(FILE *fp, const char *s) {
    
@@ -3735,8 +4419,8 @@ static void fprint_json_escaped(FILE *fp, const char *s) {
     fputc('"', fp);
 }
 
-static void flush_notam_geojson(const char *filename) {
-   
+static void flush_notam_geojson(const char *filename) 
+{
     FILE *fp = fopen(filename, "w");
     if (!fp) return;
 
@@ -3751,9 +4435,10 @@ static void flush_notam_geojson(const char *filename) {
         first = false;
 
         const char *cat = (e->prod_group == 13) ? "SUA" :
+                          (e->prod_group == 14) ? "GAIRMET" :
                           (e->prod_group == 15) ? "CWAG" :
                           (e->prod_group == 18) ? "TFR" : "NOTAM";
-        
+
         fprintf(fp, "    {\n      \"type\": \"Feature\",\n      \"properties\": {\n");
         fprintf(fp, "        \"product_id\": %u,\n", e->raw_pid);
         fprintf(fp, "        \"category\": \"%s\",\n", cat);
@@ -3764,32 +4449,360 @@ static void flush_notam_geojson(const char *filename) {
         fprint_json_escaped(fp, e->facility[0] ? e->facility : "UNKNOWN");
         fprintf(fp, ",\n        \"sub_type\": %u,\n", e->sub_type);
         fprintf(fp, "        \"alt_qual\": \"0x%04X\",\n", e->alt_qual);
+        fprintf(fp, "        \"alt_base_ft\": %u,\n", e->alt_base_ft);
+        fprintf(fp, "        \"altitude_ft\": %u,\n", e->alt_ft);
         fprintf(fp, "        \"notam_text\": ");
         fprint_json_escaped(fp, e->has_text ? e->text : "");
-        fprintf(fp, "\n      },\n      \"geometry\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [[\n");
+        fprintf(fp, "\n      },\n      \"geometry\": ");
 
-        for (size_t v = 0; v < e->vert_count; v++) {
-            fprintf(fp, "          [%.6f, %.6f]%s\n",
-                    e->lons[v], e->lats[v],
-                    (v + 1 < e->vert_count) ? "," : "");
+        if (e->vert_count == 1) {
+            fprintf(fp, "{\n        \"type\": \"Point\",\n"
+                        "        \"coordinates\": [%.6f, %.6f]\n"
+                        "      }\n    }",
+                    e->lons[0], e->lats[0]);
+        } else if (e->vert_count == 2) {
+            fprintf(fp, "{\n        \"type\": \"LineString\",\n"
+                        "        \"coordinates\": [[%.6f, %.6f], [%.6f, %.6f]]\n"
+                        "      }\n    }",
+                    e->lons[0], e->lats[0],
+                    e->lons[1], e->lats[1]);
+        } else {
+            fprintf(fp, "{\n        \"type\": \"Polygon\",\n"
+                        "        \"coordinates\": [[\n");
+            for (size_t v = 0; v < e->vert_count; v++) {
+                fprintf(fp, "          [%.6f, %.6f]%s\n",
+                        e->lons[v], e->lats[v],
+                        (v + 1 < e->vert_count) ? "," : "");
+            }
+            if (e->lats[0] != e->lats[e->vert_count - 1] ||
+                e->lons[0] != e->lons[e->vert_count - 1]) {
+                fprintf(fp, "          ,[%.6f, %.6f]\n", e->lons[0], e->lats[0]);
+            }
+            fprintf(fp, "        ]]\n      }\n    }");
         }
-        if (e->lats[0] != e->lats[e->vert_count - 1] ||
-            e->lons[0] != e->lons[e->vert_count - 1]) {
-            fprintf(fp, "          ,[%.6f, %.6f]\n", e->lons[0], e->lats[0]);
-        }
-
-        fprintf(fp, "        ]]\n      }\n    }");
     }
 
     fprintf(fp, "\n  ]\n}\n");
     fclose(fp);
-    notam_cache_save(); /* <-- ADD THIS LINE RIGHT AFTER fclose(fp); */
+    notam_cache_save();
+}
+  
+static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin, size_t bin_len, FILE *to)
+{
+    /* Minimum 25-byte TWGO graphic header + at least 1 vertex (6 bytes) */
+    if (bin_len < 31) {
+        return;
+    }
+
+    size_t offset = 0;
+    int feature_count = 0;
+
+    while (offset + 31 <= bin_len) {
+        /* Verify TWGO graphical envelope (0x82) and polygon/polyline record marker (0x10) */
+        if (bin[offset] != 0x82 || bin[offset + 6] != 0x10) {
+            offset++;
+            continue;
+        }
+
+        uint16_t rec_id  = ((uint16_t)bin[offset + 8] << 8) | bin[offset + 9];
+        uint8_t  subtype = bin[offset + 14];
+        uint8_t  num_pts = bin[offset + 16];
+
+        uint8_t s_mon = bin[offset + 17], s_day = bin[offset + 18];
+        uint8_t s_hr  = bin[offset + 19], s_min = bin[offset + 20];
+        uint8_t e_mon = bin[offset + 21], e_day = bin[offset + 22];
+        uint8_t e_hr  = bin[offset + 23], e_min = bin[offset + 24];
+
+        size_t avail_pts = (bin_len - (offset + 25)) / 6;
+        size_t pt_count  = ((size_t)num_pts + 1 <= avail_pts) ? ((size_t)num_pts + 1) : avail_pts;
+        size_t rec_bytes = 25 + (pt_count * 6);
+        if (pt_count == 0 || offset + rec_bytes > bin_len) {
+            break;
+        }
+
+        const uint8_t *pts = &bin[offset + 25];
+        double lat0 = decode_twgo_lat_24bit(&pts[0]);
+        double lon0 = decode_twgo_lon_24bit(&pts[3]);
+
+        if (lat0 >= -90.0 && lat0 <= 90.0 && lon0 >= -180.0 && lon0 <= 180.0) {
+            if (feature_count == 0) {
+                fprintf(to, "   GeoJSON:\n");
+                fprintf(to, "   {\"type\":\"FeatureCollection\",\"features\":[");
+            } else {
+                fprintf(to, ",");
+        }
+
+        fprintf(to,
+                "{\"type\":\"Feature\","
+                "\"properties\":{"
+                "\"product_id\":%u,"
+                "\"product_name\":\"%s\","
+                "\"record_id\":\"0x%04X\","
+                "\"subtype\":\"0x%02X\","
+                "\"valid_start\":\"%02u-%02uT%02u:%02uZ\","
+                "\"valid_end\":\"%02u-%02uT%02u:%02uZ\""
+                "},",
+                product_id, get_fisb_product_name(product_id),
+                rec_id, subtype,
+                s_mon, s_day, s_hr, s_min,
+                e_mon, e_day, e_hr, e_min);
+
+        if (pt_count >= 3) {
+            double g_lats[128];
+            double g_lons[128];
+            size_t valid_pts = 0;
+
+            fprintf(to, "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.6f,%.6f]", lon0, lat0);
+            g_lats[0] = lat0;
+            g_lons[0] = lon0;
+            valid_pts = 1;
+
+            for (size_t i = 1; i < pt_count && valid_pts < 128; i++) {
+                    double plat = decode_twgo_lat_24bit(&pts[i * 6]);
+                    double plon = decode_twgo_lon_24bit(&pts[i * 6 + 3]);
+                    fprintf(to, ",[%.6f,%.6f]", plon, plat);
+                    g_lats[valid_pts] = plat;
+                    g_lons[valid_pts] = plon;
+                    valid_pts++;
+            }
+
+            double last_lat = g_lats[valid_pts - 1];
+            double last_lon = g_lons[valid_pts - 1];
+            if (last_lat != lat0 || last_lon != lon0) {
+                    fprintf(to, ",[%.6f,%.6f]", lon0, lat0);
+            }
+            fprintf(to, "]]}}");
+
+            /* Strip duplicate closing vertex before storing in notam_cache */
+            size_t cache_pts = valid_pts;
+            if (cache_pts > 3 && last_lat == lat0 && last_lon == lon0) {
+                    cache_pts--;
+            }
+
+            notam_entry_t *entry = notam_cache_get_or_create((uint8_t)product_id, rec_id);
+            if (entry) {
+                    size_t max_cap = sizeof(entry->lats) / sizeof(entry->lats[0]);
+                    if (cache_pts > max_cap) {
+                        cache_pts = max_cap;
+                    }
+                    entry->raw_pid     = (uint8_t)product_id;
+                    entry->sub_type    = subtype;
+                    entry->alt_qual    = 0;
+                    entry->alt_base_ft = 0;
+                    entry->alt_ft      = 0;
+                    entry->vert_count  = cache_pts;
+                    memcpy(entry->lats, g_lats, cache_pts * sizeof(double));
+                    memcpy(entry->lons, g_lons, cache_pts * sizeof(double));
+                    entry->has_poly    = true;
+                    snprintf(entry->facility, sizeof(entry->facility), "%s",
+                             (product_id == 11) ? "AIRMET" : "SIGMET");
+                    snprintf(entry->text, sizeof(entry->text),
+                             "%s 0x%04X | Valid: %02u-%02uT%02u:%02uZ to %02u-%02uT%02u:%02uZ",
+                             (product_id == 11) ? "AIRMET" : "SIGMET",
+                             rec_id, s_mon, s_day, s_hr, s_min, e_mon, e_day, e_hr, e_min);
+                    entry->has_text    = true;
+
+                    flush_notam_geojson("notam_polygons.geojson");
+                    fprintf(to, "\n   [Exported %s (Record: 0x%04X, %zu vertices) to notam_polygons.geojson]",
+                            (product_id == 11) ? "AIRMET" : "SIGMET", rec_id, cache_pts);
+                }
+            } else if (pt_count == 2) {
+                double plat = decode_twgo_lat_24bit(&pts[6]);
+                double plon = decode_twgo_lon_24bit(&pts[9]);
+                fprintf(to, "\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[%.6f,%.6f],[%.6f,%.6f]]}}",
+                        lon0, lat0, plon, plat);
+            } else {
+                fprintf(to, "\"geometry\":{\"type\":\"Point\",\"coordinates\":[%.6f,%.6f]}}", lon0, lat0);
+            }
+
+            feature_count++;
+        }
+
+        offset += rec_bytes;
+    }
+
+    if (feature_count > 0) {
+        fprintf(to, "]}\n");
+    }
+}
+
+static void decode_fisb_gairmet_geojson(const uint8_t *data, size_t len, FILE *to)
+{
+    /* Minimum header (25 bytes) + at least 3 vertices (18 bytes) */
+    if (len < 43) {
+        return;
+    }
+
+    uint32_t rec_id = 0;
+    uint8_t  geom_type = 0;
+    uint8_t  s_mon = 0, s_day = 0, s_hr = 0, s_min = 0;
+    uint8_t  e_mon = 0, e_day = 0, e_hr = 0, e_min = 0;
+    uint32_t alt_base_ft = 0;
+    size_t   v_start = 0;
+
+    if (len >= 46 && data[0] == 0x82 && data[1] == 0x10 &&
+        data[20] >= 1 && data[20] <= 12 && data[21] >= 1 && data[21] <= 31) {
+        /* Extended 28-byte header layout (e.g., 82 10 00 00 00 FF ...) */
+        rec_id      = ((uint32_t)data[10] << 24) | ((uint32_t)data[11] << 16) |
+                      ((uint32_t)data[12] << 8)  |  (uint32_t)data[13];
+        geom_type   = data[14];
+        alt_base_ft = (uint32_t)data[19] * 100;
+        s_mon = data[20]; s_day = data[21]; s_hr = data[22]; s_min = data[23];
+        e_mon = data[24]; e_day = data[25]; e_hr = data[26]; e_min = data[27];
+        v_start = 28;
+    } else {
+        /* Standard 19-byte header layout (with optional 6-byte segmentation prefix) */
+        size_t offset = ((data[0] & 0x80) && len > 6) ? 6 : 0;
+        if (offset + 19 >= len) {
+            return;
+        }
+        rec_id      = ((uint32_t)data[offset + 4] << 24) | ((uint32_t)data[offset + 5] << 16) |
+                      ((uint32_t)data[offset + 6] << 8)  |  (uint32_t)data[offset + 7];
+        geom_type   = data[offset + 8];
+        alt_base_ft = (uint32_t)data[offset + 10] * 100;
+        s_mon = data[offset + 11]; s_day = data[offset + 12];
+        s_hr  = data[offset + 13]; s_min = data[offset + 14];
+        e_mon = data[offset + 15]; e_day = data[offset + 16];
+        e_hr  = data[offset + 17]; e_min = data[offset + 18];
+        v_start = offset + 19;
+    }
+  /* 1. Validate timestamps (reject shifted/non-standard G-AIRMET sub-records) */
+    if (s_mon < 1 || s_mon > 12 || s_day < 1 || s_day > 31 || s_hr > 23 || s_min > 59 ||
+        e_mon < 1 || e_mon > 12 || e_day < 1 || e_day > 31 || e_hr > 23 || e_min > 59) {
+        fprintf(to, "   [DEBUG G-AIRMET unhandled layout (%zu bytes): ", len);
+        for (size_t i = 0; i < len && i < 48; i++) fprintf(to, "%02X ", data[i]);
+        fprintf(to, "]\n");
+        return;
+    }
+
+    size_t avail_bytes = len - v_start;
+    size_t num_pts = avail_bytes / 6;
+    if (num_pts < 3) {
+        return;
+    }
+
+    /* Vertex byte 6 (data[v_start + 5]) holds top altitude (100s of ft, e.g. 0xF0 = 24,000 ft) */
+    uint32_t alt_top_ft = (uint32_t)data[v_start + 5] * 100;
+
+    /* Scan vertices for max ceiling in case vertex altitudes vary around the boundary */
+    for (size_t i = 0; i < num_pts; i++) {
+        size_t p = v_start + (i * 6);
+        if (data[p] == 0 && data[p + 1] == 0 && data[p + 2] == 0 &&
+            data[p + 3] == 0 && data[p + 4] == 0 && data[p + 5] == 0) {
+            break;
+        }
+        uint32_t v_alt = (uint32_t)data[p + 5] * 100;
+        if (v_alt > alt_top_ft && v_alt <= 60000) {
+            alt_top_ft = v_alt;
+        }
+    }
+
+    if (alt_base_ft > alt_top_ft) {
+        alt_base_ft = 0; /* Default to SFC if base byte is a qualifier flag */
+    }
+
+    double g_lats[NOTAM_MAX_VERTS];
+    double g_lons[NOTAM_MAX_VERTS];
+    double first_lat = 0.0, first_lon = 0.0;
+    size_t valid_pts = 0;
+
+    fprintf(to, "   GeoJSON:\n");
+    fprintf(to,
+            "   {\"type\":\"FeatureCollection\",\"features\":[{"
+            "\"type\":\"Feature\","
+            "\"properties\":{"
+            "\"product_id\":14,"
+            "\"product_name\":\"G-AIRMET\","
+            "\"record_id\":\"0x%08X\","
+            "\"geom_type\":\"0x%02X\","
+            "\"valid_start\":\"%02u-%02uT%02u:%02uZ\","
+            "\"valid_end\":\"%02u-%02uT%02u:%02uZ\","
+            "\"alt_base_ft\":%u,"
+            "\"altitude_ft\":%u"
+            "},"
+            "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[",
+            rec_id, geom_type,
+            s_mon, s_day, s_hr, s_min,
+            e_mon, e_day, e_hr, e_min,
+            alt_base_ft, alt_top_ft);
+
+    for (size_t i = 0; i < num_pts && valid_pts < NOTAM_MAX_VERTS; i++) {
+        size_t p = v_start + (i * 6);
+        uint64_t val = ((uint64_t)data[p]     << 32) |
+                       ((uint64_t)data[p + 1] << 24) |
+                       ((uint64_t)data[p + 2] << 16) |
+                       ((uint64_t)data[p + 3] << 8)  |
+                        (uint64_t)data[p + 4];
+
+        /* Stop if trailing zero padding is reached */
+        if (val == 0 && data[p + 5] == 0) {
+            break;
+        }
+
+        /* Top 21 bits = signed Longitude (360 / 2^21 deg) */
+        int32_t lon21 = (int32_t)((val >> 19) & 0x1FFFFF);
+        if (lon21 & 0x100000) lon21 -= 0x200000;
+        double lon = lon21 * (360.0 / 2097152.0);
+
+        /* Bottom 19 bits = Latitude (0 to 90 deg N: lat19 * 180 / 1048576) */
+        int32_t lat19 = (int32_t)(val & 0x7FFFF);
+        double lat = lat19 * (180.0 / 1048576.0);
+
+        /* 2. Reject out-of-bounds coordinates (North America FIS-B coverage) */
+        if (lat < 15.0 || lat > 75.0 || lon < -175.0 || lon > -50.0) {
+            fprintf(to, "]\n   [DEBUG G-AIRMET out-of-bounds vertex (%.5f, %.5f) - skipping]\n", lat, lon);
+            return;
+        }
+       if (valid_pts == 0) {
+            first_lat = lat;
+            first_lon = lon;
+        } else if (valid_pts >= 3 &&
+                   fabs(lat - first_lat) < 1e-5 &&
+                   fabs(lon - first_lon) < 1e-5) {
+            /* Stop once the polygon ring closes so repeated rings aren't duplicated */
+            break;
+        }
+
+        g_lats[valid_pts] = lat;
+        g_lons[valid_pts] = lon;
+        fprintf(to, "[%.5f,%.5f],", lon, lat);
+        valid_pts++;
+    }
+
+    /* Close GeoJSON Polygon linear ring */
+    fprintf(to, "[%.5f,%.5f]]]}}]}\n", first_lon, first_lat);
+
+    /* Save G-AIRMET (Product 14) into notam_cache so it renders on the map */
+    if (valid_pts >= 3) {
+        uint16_t rep_id = (uint16_t)(rec_id & 0xFFFF);
+        notam_entry_t *entry = notam_cache_get_or_create(14, rep_id);
+        entry->raw_pid     = 14;
+        entry->sub_type    = geom_type;
+        entry->alt_qual    = (uint16_t)(alt_top_ft / 100);
+        entry->alt_base_ft = alt_base_ft;
+        entry->alt_ft      = alt_top_ft;
+        entry->vert_count  = valid_pts;
+        memcpy(entry->lats, g_lats, valid_pts * sizeof(double));
+        memcpy(entry->lons, g_lons, valid_pts * sizeof(double));
+        entry->has_poly    = true;
+
+        snprintf(entry->facility, sizeof(entry->facility), "AIRMET");
+        snprintf(entry->text, sizeof(entry->text),
+                 "G-AIRMET 0x%08X | Valid: %02u-%02uT%02u:%02uZ to %02u-%02uT%02u:%02uZ | Alt: %s to %u ft",
+                 rec_id, s_mon, s_day, s_hr, s_min, e_mon, e_day, e_hr, e_min,
+                 (alt_base_ft == 0) ? "SFC" : "Base", alt_top_ft);
+        entry->has_text    = true;
+
+        flush_notam_geojson("notam_polygons.geojson");
+        fprintf(to, "   [Exported G-AIRMET (Record: 0x%08X, %zu vertices, %u-%u ft) to notam_polygons.geojson]\n",
+                rec_id, valid_pts, alt_base_ft, alt_top_ft);
+    }
 }
 
 /* Decode FIS-B Format 8 (Graphical Overlay) starting at bit 76 */
-static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
-                                      uint8_t product_id, uint16_t report_num, uint16_t file_id) {
-   (void)file_id;
+static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, uint8_t product_id, uint16_t report_num, uint16_t file_id) 
+{
+    (void)file_id;
 
     if (rem < 31) {
         fprintf(to, "  [Format 8: %zu bytes (short record)]\n", rem);
@@ -3805,6 +4818,7 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
     uint8_t  alt_hi_6 = (alt_qual >> 6)  & 0x3F;
     uint8_t  alt_lo_6 =  alt_qual        & 0x3F;
 
+
     fprintf(to, "  Graphical NOTAM (Ver: %u, Sub-type %u):\n", rec_ver, sub_type);
 
     if (alt_qual == 0x0FD9) {
@@ -3818,19 +4832,60 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
     double *lats = NULL;
     double *lons = NULL;
     size_t total_verts = 0;
+    char facility[8] = {0};
 
-    if (rec_ver == 2 && rem >= 31 && ((rem - 25) % 6 == 0)) {
-        /* Ver 2 (e.g., CWAG Product 15): 6-byte absolute vertices starting at byte 25 */
-        size_t geo_start = 25;
+    if (rec_ver == 2) {
+        /* =====================================================================
+         * VER 2: 6-byte 48-bit Absolute Coordinates + DLAC Facility IDs
+         * ===================================================================== */
+        const char *loc1_raw = decode_dlac(p + 2, 3);
+        const char *loc2_raw = decode_dlac(p + 11, 3);
+        char loc2[8] = {0};
+
+        if (loc1_raw) snprintf(facility, sizeof(facility), "%.4s", loc1_raw);
+        if (loc2_raw) snprintf(loc2, sizeof(loc2), "%.4s", loc2_raw);
+
+        if (facility[0]) {
+            lookup_station(to, facility);
+            fprintf(to, "  Location IDs:  %s / %s\n", facility, loc2[0] ? loc2 : "N/A");
+        }
+
+        /* Detect Start/Stop timestamps at bytes 24..31 (MM DD HH MM x 2) */
+        bool has_timestamps = (rem >= 38 &&
+                               p[24] >= 1 && p[24] <= 12 &&
+                               p[25] >= 1 && p[25] <= 31 &&
+                               p[26] <= 23 && p[27] <= 59);
+
+        if (has_timestamps) {
+            fprintf(to, "  Effective:     %02u/%02u %02u:%02uZ to %02u/%02u %02u:%02uZ\n",
+                    p[24], p[25], p[26], p[27], p[28], p[29], p[30], p[31]);
+        }
+
+        size_t geo_start = 0;
+        if (has_timestamps && ((rem - 32) % 6 == 0)) {
+            geo_start = 32; /* Standard Ver 2 with 8-byte Start/Stop timestamps */
+        } else if (!has_timestamps && ((rem - 25) % 6 == 0)) {
+            geo_start = 25; /* Ver 2 without timestamps (e.g., CWAG Product 15) */
+        } else if (sub_type == 4 && rem >= 38) {
+            geo_start = rem - 6; /* Sub-type 4 single-point graphic at end of variable header */
+        }
+
+        if (geo_start == 0 || geo_start + 6 > rem) {
+            fprintf(to, "  [DEBUG Ver 2 (%zu bytes): ", rem);
+            for (size_t i = 0; i < rem && i < 64; i++) fprintf(to, "%02X ", p[i]);
+            fprintf(to, "]\n");
+            return;
+        }
+
         total_verts = (rem - geo_start) / 6;
-
         lats = malloc(total_verts * sizeof(double));
         lons = malloc(total_verts * sizeof(double));
         if (!lats || !lons) { free(lats); free(lons); return; }
 
-        fprintf(to, "  Polygon Geometry (Ver 2 Absolute, vertices=%zu):\n", total_verts);
-
-        for (size_t i = 0; i < total_verts; i++) {
+        fprintf(to, "  Polygon Geometry (Ver 2 Absolute, offset=%zu, vertices=%zu):\n",
+                geo_start, total_verts);
+   
+     for (size_t i = 0; i < total_verts; i++) {
             const uint8_t *vp = p + geo_start + (i * 6);
             uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
                            ((uint64_t)vp[2] << 24) | ((uint64_t)vp[3] << 16) |
@@ -3849,15 +4904,19 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
             fprintf(to, "   Vertex %zu (Abs):    %.5f, %.5f (flag=0x%02X)\n",
                     i + 1, lats[i], lons[i], vp[5]);
         }
-    } else if (rem >= 31) {
-        /* Ver 0: Check standard offset 36 first, then 27, then scan remaining offsets */
+    } else {
+   /* =====================================================================
+         * VER 0: 6-byte Anchor + 3-byte Relative Deltas
+         * ===================================================================== */
+  
         size_t geo_start = 0;
-        size_t candidates[48];
+        size_t candidates[64];
         size_t n_cand = 0;
         candidates[n_cand++] = 36;
+        candidates[n_cand++] = 28;
         candidates[n_cand++] = 27;
-        for (size_t off = 15; off + 12 <= rem && n_cand < 48; off++) {
-            if (off != 36 && off != 27) candidates[n_cand++] = off;
+        for (size_t off = 15; off + 12 <= rem && n_cand < 64; off++) {
+            if (off != 36 && off != 28 && off != 27) candidates[n_cand++] = off;
         }
 
         for (size_t c = 0; c < n_cand; c++) {
@@ -3877,7 +4936,7 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
             double test_lon = ns * (180.0 / 1048576.0);
             if (test_lon > 0.0) test_lon -= 180.0;
 
-            if (test_lat >= 18.0 && test_lat <= 72.0 && test_lon >= -170.0 && test_lon <= -60.0) {
+           if (test_lat >= 18.0 && test_lat <= 72.0 && test_lon >= -170.0 && test_lon <= -60.0) {
                 size_t cnt = (rem - off - 6) / 3;
                 double clat = test_lat, clon = test_lon;
                 bool step_ok = true;
@@ -3894,13 +4953,13 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
                     clat += dlat;
                     clon += dlon;
                 }
-                if (step_ok && (off == 36 || off == 27 || (fabs(clat - test_lat) < 0.5 && fabs(clon - test_lon) < 0.5))) {
+               if (step_ok && (off == 36 || off == 28 || off == 27 ||
+                    (fabs(clat - test_lat) < 1.5 && fabs(clon - test_lon) < 1.5))) {
                     geo_start = off;
                     break;
                 }
             }
         }
-
         if (geo_start == 0) {
             fprintf(to, "  [DEBUG Ver 0 (%zu bytes): ", rem);
             for (size_t i = 0; i < rem && i < 64; i++) fprintf(to, "%02X ", p[i]);
@@ -3939,7 +4998,6 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
         fprintf(to, "  Polygon Geometry (offset=%zu, param=%u, vertices=%zu):\n",
                 geo_start, param_val, total_verts);
         fprintf(to, "   Vertex 1 (Anchor): %.5f, %.5f\n", lat, lon);
-
         double cur_lat = lat;
         double cur_lon = lon;
         for (size_t i = 0; i < count; i++) {
@@ -3960,7 +5018,7 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
             fprintf(to, "   Vertex %zu (Delta):  %.5f, %.5f\n", i + 2, cur_lat, cur_lon);
         }
     }
-   if (lats && lons && total_verts > 0) {
+    if (lats && lons && total_verts > 0) {
         notam_entry_t *entry = notam_cache_get_or_create(product_id, report_num);
         entry->raw_pid    = product_id;
         entry->sub_type   = sub_type;
@@ -3970,14 +5028,23 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem,
         memcpy(entry->lons, lons, entry->vert_count * sizeof(double));
         entry->has_poly   = true;
 
+        /* Pre-populate facility ID from Ver 2 DLAC header if Format 2 text hasn't arrived yet */
+         if (facility[0] && (entry->facility[0] == '\0' || entry->facility[0] == ' ')) {
+            snprintf(entry->facility, sizeof(entry->facility), "%.4s", facility);
+        }
+
+ if (isalnum((unsigned char)facility[0])) {
+            snprintf(entry->facility, sizeof(entry->facility), "%.4s", facility);
+        }
+
         flush_notam_geojson("notam_polygons.geojson");
 
         if (entry->has_text) {
             fprintf(to, "  [Exported %zu vertices (Report ID: %u, Facility: %s) WITH linked text to notam_polygons.geojson]\n",
                     entry->vert_count, report_num, entry->facility[0] ? entry->facility : "N/A");
         } else {
-            fprintf(to, "  [Exported %zu vertices (Report ID: %u) to notam_polygons.geojson (awaiting Format 2 text)]\n",
-                    entry->vert_count, report_num);
+            fprintf(to, "  [Exported %zu vertices (Report ID: %u, Facility: %s) to notam_polygons.geojson (awaiting Format 2 text)]\n",
+                    entry->vert_count, report_num, entry->facility[0] ? entry->facility : "N/A");
         }
     }
 
@@ -4007,7 +5074,6 @@ typedef struct {
 
 static seg_reassembly_slot_t seg_slots[SEG_SLOTS];
 static size_t seg_next_slot = 0;
-
 
 /* Store a segment and assemble full payload into out_buf once all parts arrive.
  * Returns total assembled byte length when complete, or 0 if still waiting for parts. */
@@ -4080,6 +5146,7 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
 //      get_fisb_product_name(apdu->product_id),
 //      get_fisb_product_format(apdu->product_id));
 
+    
     fprintf(to,  "FIS-B:\n");
     if (apdu->a_flag || apdu->g_flag || apdu->p_flag || apdu->s_flag) {
         fprintf(to, " Flags:             %s%s%s%s\n",
@@ -4102,80 +5169,57 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
         fprintf(to, ":%02u", apdu->seconds);
     fprintf(to, "\n");
 
-#define SEG_SLOTS     8
-#define SEG_MAX_PARTS 16
-#define SEG_MAX_BYTES 4096
+
+    #define SEG_SLOTS     8
+    #define SEG_MAX_PARTS 16
+    #define SEG_MAX_BYTES 4096
 
     switch (apdu->product_id) {
 
-    case 11: /* Product ID 11: AIRMET (Text with Graphical Overlay - TWGO) */
-    case 12: /* Product ID 12: SIGMET / Convective SIGMET (TWGO) */
-    {
-        decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
-
-        uint8_t *p = (uint8_t *)apdu->data;
-        size_t rem = apdu->length;
-
-        if (rem < 8) {
-            display_generic_data(apdu->data, apdu->length, to);
-            break;
-        }
-
-        /* Byte 0: Record count (lower 4 bits) */
-        uint8_t num_records = (*(p + 0)) & 0x0F;
-        if (num_records == 0) {
-            num_records = 1;
-    }
-        p += 2;
-        rem -= 2;
-
-        for (uint8_t idx = 0; idx < num_records && rem >= 6; idx++) {
-            uint16_t rec_len = ((uint16_t)(*(p + 0)) << 8) | (*(p + 1));
-            if (rec_len < 6 || rec_len > rem) {
-                rec_len = (uint16_t)rem;
+        case 11: /* Product ID 11: AIRMET (Text with Graphical Overlay - TWGO) */
+        case 12: /* Product ID 12: SIGMET / Convective SIGMET (TWGO) */
+        {
+            uint8_t *p = (uint8_t *)apdu->data;
+            size_t rem = apdu->length;
+    
+            if (rem < 4) {
+                display_generic_data(apdu->data, apdu->length, to);
+                break;
             }
-
-            uint32_t report_num = ((uint32_t)(*(p + 2)) << 16) |
-                                  ((uint32_t)(*(p + 3)) << 8)  |
-                                  (uint32_t)(*(p + 4));
-
-            uint8_t overlay_flag = *(p + 5);
-            size_t hdr_size = 6;
-
-            if ((overlay_flag & 0x80) && rec_len > 7) {
-                uint8_t overlay_len = *(p + 6);
-                hdr_size = 7 + overlay_len;
-            }
-            fprintf(to, " %s Record %u (Report ID: %u, Overlay: 0x%02X):\n",
-                    (apdu->product_id == 11) ? "AIRMET" : "SIGMET",
-                    idx + 1, report_num, overlay_flag);
-
-            if (hdr_size < rec_len) {
-                const char *wx_dlac = decode_dlac(p + hdr_size, rec_len - hdr_size);
-                int printed_text = 0;
-
-                if (wx_dlac && *wx_dlac) {
-                    size_t dlen = strlen(wx_dlac);
-                    char *copy = malloc(dlen + 1);
-                    if (copy) {
-                        memcpy(copy, wx_dlac, dlen + 1);
-                        char *seg = strtok(copy, "\x1e\x03");
-                        while (seg != NULL) {
-                            while (*seg == ' ' || *seg == '\r' || *seg == '\n')
-                                seg++;
-
-                            if (*seg != '\0' && is_valid_weather_text(seg)) {
-                                printed_text = 1;
-                                if (apdu->product_id == 413 && strstr(seg, "SIGMET") != NULL) {
-                                    struct fisb_sigmet sig;
-                                    memset(&sig, 0, sizeof(sig));
-                                    sig.has_text = 1;
-                                    snprintf(sig.raw_text, sizeof(sig.raw_text), "%s", seg);
-                                    parse_sigmet_text_fields(&sig);
-
-                                    fprintf(to, "  Product:       %s %s\n",
-                                            sig.bulletin_type[0] ? sig.bulletin_type : "SIGMET",
-                                            sig.series_id);
+    
+            /* Decode DLAC stream from byte 0; stop at ETX (0x03) before binary overlay */
+            const char *wx_dlac = decode_dlac(p, rem);
+            int printed_text = 0;
+    
+            if (wx_dlac && *wx_dlac) {
+                size_t dlen = strlen(wx_dlac);
+                char *copy = malloc(dlen + 1);
+    
+                if (copy) {
+                    memcpy(copy, wx_dlac, dlen + 1);
+    
+                    /* Truncate at ETX (0x03) so trailing binary overlay bytes aren't parsed as text */
+                    char *etx = strchr(copy, '\x03');
+                    if (etx) {
+                        *etx = '\0';
+                    }
+    
+                    char *seg = strtok(copy, "\x1e");
+                    while (seg != NULL) {
+                        while (*seg == ' ' || *seg == '\r' || *seg == '\n')
+                        seg++;
+    
+                        if (*seg != '\0' && is_valid_weather_text(seg)) {
+                            printed_text = 1;
+                            if (apdu->product_id == 12 || strstr(seg, "SIGMET") != NULL) {
+                                struct fisb_sigmet sig;
+                                memset(&sig, 0, sizeof(sig));
+                                sig.has_text = 1;
+                                snprintf(sig.raw_text, sizeof(sig.raw_text), "%s", seg);
+                                parse_sigmet_text_fields(&sig);
+    
+                                fprintf(to, "  Product:       %s %s\n",
+                                    sig.bulletin_type[0] ? sig.bulletin_type : "SIGMET", sig.series_id);
                                     if (sig.hazard[0])        fprintf(to, "  Hazard:        %s\n", sig.hazard);
                                     if (sig.valid_until[0])   fprintf(to, "  Validity:      %s\n", sig.valid_until);
                                     if (sig.flight_levels[0]) fprintf(to, "  Altitude:      %s\n", sig.flight_levels);
@@ -4187,345 +5231,393 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                                     decode_airmet_text(to, seg);
                                 }
                             }
-                            seg = strtok(NULL, "\x1e\x03");
+                            seg = strtok(NULL, "\x1e");
                         }
                         free(copy);
                     }
                 }
+    
+                /* Pass only the post-ETX binary offset (or graphic-only payload) to GeoJSON decoder */
+                decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
+    
                 if (!printed_text) {
-                    fprintf(to, "  [Graphical Overlay Record - Binary Polygon Data (%zu bytes)]\n",
-                            rec_len - hdr_size);
+                    fprintf(to, "  [Graphical-only SIGMET/AIRMET Overlay (%zu bytes)]\n", rem);
                 }
-            } else {
-                fprintf(to, "  [Graphical-only overlay record, %u bytes]\n", rec_len);
             }
+        break;
 
-            p += rec_len;
-            rem -= rec_len;
-        }
-    }
-    break;
+        case 18:
+            decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
+        break;
 
-    case 18:
-        decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
-    break;
-
-    case 14:  /* Product ID 8: Graphical / Textual NOTAMs & TFRs */
-        decode_fisb_gairmet_geojson(apdu->data, apdu->length, to);
-    break;
+        case 14:  /* Product ID 8: Graphical / Textual NOTAMs & TFRs */
+            decode_fisb_gairmet_geojson(apdu->data, apdu->length, to);
+        break;
  
-    case 63: // Regional NEXRAD
-    case 64: // CONUS NEXRAD
-        decode_fisb_nexrad_apdu(apdu->product_id,
-            (const uint8_t *)apdu->data,apdu->length,"nexrad.geojson",time(NULL));
-    break;
+        case 63: // Regional NEXRAD
+        case 64: // CONUS NEXRAD
+            decode_fisb_nexrad_apdu(apdu->product_id,(const uint8_t *)apdu->data,apdu->length,"nexrad.geojson",time(NULL));
+        break;
 
-    case 70: // Icing Forecast - Low (2,000 - 16,000 ft MSL)
-    case 71: // Icing Forecast - High (18,000 - 24,000 ft MSL)
-        decode_fisb_icing(apdu->product_id,(const uint8_t *)apdu->data,apdu->length,
-                          "icing.geojson", time(NULL));
-    break;
+        case 70: // Icing Forecast - Low (2,000 - 16,000 ft MSL)
+        case 71: // Icing Forecast - High (18,000 - 24,000 ft MSL)
+            decode_fisb_icing(apdu->product_id,(const uint8_t *)apdu->data,apdu->length, "icing.geojson", time(NULL));
+        break;
 
-    case 90: /* Product ID 90: Turbulence Forecast - Low (2,000 - 16,000 ft MSL) */
-    case 91: /* Product ID 91: Turbulence Forecast - High (18,000 - 24,000 ft MSL) */
-    {
-        fprintf(to, " Turbulence Forecast (%s): %d bytes\n",
+        case 90: /* Product ID 90: Turbulence Forecast - Low (2,000 - 16,000 ft MSL) */
+        case 91: /* Product ID 91: Turbulence Forecast - High (18,000 - 24,000 ft MSL) */
+        {
+            fprintf(to, " Turbulence Forecast (%s): %d bytes\n",
                 (apdu->product_id == 90) ? "Low 2k-16k ft" : "High 18k-24k ft",
                 apdu->length);
-        decode_fisb_turbulence(apdu->product_id,(const uint8_t *)apdu->data,apdu->length,
+        
+                decode_fisb_turbulence(apdu->product_id,(const uint8_t *)apdu->data,apdu->length,
                                "turbulence.geojson", time(NULL));
-    }
-    break;
+        }
+        break;
 
-    case 84: /* Product ID 84: Cloud Tops */
-    {
-        fprintf(to, " Cloud Tops: %d bytes\n", apdu->length);
-        decode_fisb_cloudtops((const uint8_t *)apdu->data, apdu->length, "cloudtops.geojson", time(NULL));
-    }
-    break;
+        case 84: /* Product ID 84: Cloud Tops */
+        {
+            fprintf(to, " Cloud Tops: %d bytes\n", apdu->length);
+            decode_fisb_cloudtops((const uint8_t *)apdu->data, apdu->length, "cloudtops.geojson", time(NULL));
+        }
+        break;
 
-    case 103: /* Product ID 103: Lightning - CONUS */
-    {
-        fprintf(to, " Lightning (%s): %d bytes\n",
+        case 103: /* Product ID 103: Lightning - CONUS */
+        {
+            fprintf(to, " Lightning (%s): %d bytes\n",
                 (apdu->product_id == 103) ? "Regional" : "CONUS",
                 apdu->length);
-        decode_fisb_lightning(apdu->product_id, (const uint8_t *)apdu->data, apdu->length,
-                              "lightning.geojson", time(NULL));
-    }
-    break;
+        
+                decode_fisb_lightning(apdu->product_id, (const uint8_t *)apdu->data, apdu->length, "lightning.geojson", time(NULL));
+            }
+        break;
 
-    case 8:  /* Product ID 8: Graphical / Textual NOTAMs & TFRs */
-    case 15:
-    case 13: /* Product ID 13: Special Use Airspace (SUA) Status */
-   {
-        uint8_t *p = (uint8_t *)apdu->data;
-        size_t rem = apdu->length;
-        const char *label = (apdu->product_id == 13) ? "SUA" : "NOTAM";
+        case 8:  /* Product ID 8: Graphical / Textual NOTAMs & TFRs */
+        case 15:
+        case 13: /* Product ID 13: Special Use Airspace (SUA) Status */
+        case 19:
+        {
+            uint8_t *p = (uint8_t *)apdu->data;
+            size_t rem = apdu->length;
+            const char *label = (apdu->product_id == 13) ? "SUA" : "NOTAM";
 
-        uint8_t assembled[SEG_MAX_BYTES];
-        uint16_t file_id = 0;
+            uint8_t assembled[SEG_MAX_BYTES];
+            uint16_t file_id = 0;
 
-        if (apdu->s_flag) {
-            if (rem < 4) break;
-
-            file_id            = ((uint16_t)p[0] << 2) | ((p[1] >> 6) & 0x03);
-            uint8_t  total_seg = p[1] & 0x3F;
-            uint8_t  seg_num   = ((p[2] & 0x1F) << 1) | ((p[3] >> 7) & 0x01);
-
-            p += 3;
-            rem -= 3;
-
-            size_t full_len = reassemble_fisb_segment(apdu->product_id, file_id,
-                                                      seg_num, total_seg,
-                                                      p, rem,
-                                                      assembled, sizeof(assembled));
-            if (full_len == 0) {
-                fprintf(to, " [Segmented %s (File ID: %u): Buffered part %u/%u (%zu bytes)]\n",
+            if (apdu->s_flag) {
+                if (rem < 4) break;
+            
+                file_id            = ((uint16_t)p[0] << 2) | ((p[1] >> 6) & 0x03);
+                uint8_t  total_seg = p[1] & 0x3F;
+                uint8_t  seg_num   = ((p[2] & 0x1F) << 1) | ((p[3] >> 7) & 0x01);
+            
+                p += 3;
+                rem -= 3;
+            
+                size_t full_len = reassemble_fisb_segment(apdu->product_id, file_id, seg_num, total_seg, p, rem,assembled, sizeof(assembled));
+            
+                if (full_len == 0) {
+                    fprintf(to, " [Segmented %s (File ID: %u): Buffered part %u/%u (%zu bytes)]\n",
                         label, file_id, seg_num, total_seg, rem);
                 break;
             }
-
+            
             fprintf(to, " [Segmented %s (File ID: %u): Reassembled %u/%u parts (%zu bytes)]\n",
                     label, file_id, total_seg, total_seg, full_len);
+            
             p = assembled;
             rem = full_len;
         }
 
- 
+            
         if (rem < 10) break;
+        
         /* Byte 0: Record Format (upper 4 bits) & Version (lower 4 bits) */
         uint8_t rec_format   = (p[0] >> 4) & 0x0F;
         uint8_t prod_version = p[0] & 0x0F;
-
+        
         if (rec_format == 2) {
-            /* Bytes 2..4: 4-character 6-bit DLAC Facility / Location ID (e.g., KZBW) */
-            const char *loc_raw = decode_dlac(p + 2, 3);
             char facility[8] = {0};
-            if (loc_raw) {
-                snprintf(facility, sizeof(facility), "%.4s", loc_raw);
-            }
-            /* Bits 64..75 (Byte 8 + upper nibble of Byte 9): 12-bit Report ID */
-            uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
-
-            lookup_station(to, facility);
-            fprintf(to, " %s Record (Facility: %s, Report ID: %u, Ver: %u, Format: %u):\n",
-                    label, facility, report_num, prod_version, rec_format);
-        } else if (rec_format == 8) {
-            uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
-            fprintf(to, " %s Record (Report ID: %u, Ver: %u, Format: %u):\n",
-                    label, report_num, prod_version, rec_format);
-        } else {
-            fprintf(to, " %s Record (Ver: %u, Format: %u):\n",
-                    label, prod_version, rec_format);
-        }
-
-        /* DLAC text starts at bit 76 (Byte 9, bit 4 -> start_byte = 9, bit_shift = 4) */
-        uint8_t shifted[SEG_MAX_BYTES];
-        size_t start_byte = 9;
-        int bit_shift = 4;
-        if (rec_format == 2 && rem > start_byte && (rem - start_byte) < sizeof(shifted)) {
-            uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
-            const char *loc_raw = decode_dlac(p + 2, 3);
-            char facility[8] = {0};
-            if (loc_raw) snprintf(facility, sizeof(facility), "%.4s", loc_raw);
-
-            notam_entry_t *entry = NULL;
-            if (apdu->product_id == 8) {
-               entry = notam_cache_get_or_create(apdu->product_id, report_num);
-                if (facility[0]) snprintf(entry->facility, sizeof(entry->facility), "%s", facility);
-                entry->text[0] = '\0';
-            }
-
-            size_t slen = rem - start_byte;
-            shift_bits_left(p + start_byte, slen, shifted, bit_shift);
-
-            const char *dlac_str = decode_dlac(shifted, slen);
-            if (dlac_str && *dlac_str) {
-                size_t dlen = strlen(dlac_str);
-                char *copy = malloc(dlen + 1);
-                if (copy) {
-                    memcpy(copy, dlac_str, dlen + 1);
-                    char *seg = strtok(copy, "\x1e\x03");
-                    while (seg != NULL) {
-                        while (*seg == ' ' || *seg == '\r' || *seg == '\n')
-                            seg++;
-                        if (*seg != '\0') {
-                            fprintf(to, "  Text: %s\n", seg);
-                            if (apdu->product_id == 8) {
-                                decode_notam_text(to, seg);
-                                if (entry) {
-                                    size_t cur = strlen(entry->text);
-                                    snprintf(entry->text + cur, sizeof(entry->text) - cur,
-                                             "%s%s", cur ? " | " : "", seg);
-                                    entry->has_text = true;
-                                }
-                            } else if (apdu->product_id == 13) {
-                                decode_sua_text(to, seg);
-                            }
+        
+            /* Product 13 (SUA Status) does not use bytes 2..4 for a 4-char DLAC facility ID */
+            if (apdu->product_id != 13) {
+                /* Bytes 2..4: 4-character 6-bit DLAC Facility / Location ID (e.g., KZBW) */
+        
+                const char *loc_raw = decode_dlac(p + 2, 3);
+        
+                if (loc_raw) {
+                    size_t j = 0;
+                    for (size_t i = 0; i < 4 && loc_raw[i] != '\0'; i++) {
+                        unsigned char ch = (unsigned char)loc_raw[i];
+        
+                        if (isprint(ch) && ch != ' ') {
+                            facility[j++] = (char)ch;
                         }
-                        seg = strtok(NULL, "\x1e\x03");
                     }
-                 free(copy);
+        
+                    facility[j] = '\0';
                 }
             }
-        if (entry && entry->has_text && entry->has_poly) {
-                flush_notam_geojson("notam_polygons.geojson");
-                fprintf(to, "  [Linked Format 2 text to polygon Report ID: %u in notam_polygons.geojson]\n",
-                        report_num);
+        
+            /* Bits 64..75 (Byte 8 + upper nibble of Byte 9): 12-bit Report ID */
+            uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
+        
+            if (facility[0] != '\0') {
+                lookup_station(to, facility);
             }
         
+            fprintf(to, " %s Record (Facility: %s, Report ID: %u, Ver: %u, Format: %u):\n",
+                label, facility[0] ? facility : "N/A",
+                report_num, prod_version, rec_format);
+            } else if (rec_format == 8) {
+                uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
+                fprintf(to, " %s Record (Report ID: %u, Ver: %u, Format: %u):\n",
+                    label, report_num, prod_version, rec_format);
+            } else {
+                fprintf(to, " %s Record (Ver: %u, Format: %u):\n",
+                    label, prod_version, rec_format);
+            }
 
-        } else if (rec_format == 8) {
-            uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
-            decode_format_8_graphical(to, p, rem, apdu->product_id, report_num, file_id);
+            /* DLAC text starts at bit 76 (Byte 9, bit 4 -> start_byte = 9, bit_shift = 4) */
+            
+            uint8_t shifted[SEG_MAX_BYTES];
+            size_t start_byte = 9;
+            int bit_shift = 4;
+
+            if (rec_format == 2 && rem > start_byte && (rem - start_byte) < sizeof(shifted)) {
+                
+                uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
+                const char *loc_raw = decode_dlac(p + 2, 3);
+                char clean_fac[8] = {0};
+                
+                if (loc_raw) {
+                    size_t j = 0;
+                    for (size_t i = 0; i < 4 && loc_raw[i] != '\0'; i++) {
+                        unsigned char ch = (unsigned char)loc_raw[i];
+                        if (isalnum(ch)) {
+                            clean_fac[j++] = (char)ch;
+                        }
+                    }
+                    clean_fac[j] = '\0';
+                }
+            
+                notam_entry_t *entry = NULL;
+                if (apdu->product_id == 8) {
+                    entry = notam_cache_get_or_create(apdu->product_id, report_num);
+                    /* Only overwrite entry->facility if Format 2 decoded a valid alphanumeric ID */
+            
+                    if (clean_fac[0] != '\0') {
+                        snprintf(entry->facility, sizeof(entry->facility), "%s", clean_fac);
+                    }
+            
+                    entry->text[0] = '\0';
+                }
+            
+                size_t slen = rem - start_byte;
+                shift_bits_left(p + start_byte, slen, shifted, bit_shift);
+            
+                const char *dlac_str = decode_dlac(shifted, slen);
+            
+                if (dlac_str && *dlac_str) {
+                    size_t dlen = strlen(dlac_str);
+                    char *copy = malloc(dlen + 1);
+                    if (copy) {
+                        memcpy(copy, dlac_str, dlen + 1);
+                        char *seg = strtok(copy, "\x1e\x03");
+                        while (seg != NULL) {
+                            while (*seg == ' ' || *seg == '\r' || *seg == '\n')
+                            seg++;
+            
+                            if (*seg != '\0') {
+                                fprintf(to, "  Text: %s\n", seg);
+                                if (apdu->product_id == 8) {
+                                    decode_notam_text(to, seg);
+                                    if (entry) {
+                                        size_t cur = strlen(entry->text);
+                                        snprintf(entry->text + cur, sizeof(entry->text) - cur,
+                                        "%s%s", cur ? " | " : "", seg);
+                                        entry->has_text = true;
+                                    }
+            
+                                } else if (apdu->product_id == 13) {
+                                    decode_sua_text(to, seg);
+                                }
+                            }
+                            seg = strtok(NULL, "\x1e\x03");
+                        }
+            
+                        free(copy);
+                    }
+                }
+        
+                if (entry && entry->has_text && entry->has_poly) {
+                    flush_notam_geojson("notam_polygons.geojson");
+                    fprintf(to, "  [Linked Format 2 text to polygon Report ID: %u in notam_polygons.geojson]\n",
+                        report_num);
+                    }
+                } else if (rec_format == 8) {
+                    uint16_t report_num = ((uint16_t)p[8] << 4) | ((p[9] >> 4) & 0x0F);
+                    decode_format_8_graphical(to, p, rem, apdu->product_id, report_num, file_id);
                 } else {
-            fprintf(to, "  [%s format %u payload, %zu bytes]\n", label, rec_format, rem);
-        }
-    }
+                    fprintf(to, "  [%s format %u payload, %zu bytes]\n", label, rec_format, rem);
+                }
+            }
 
-    break;
+        break;
   
-    case 412: /* Product ID 412: Generic Symbolic Product APDU Format Type 1 */
-    {
-        const uint8_t *p = (const uint8_t *)apdu->data;
-        size_t rem = apdu->length;
+        case 412: /* Product ID 412: Generic Symbolic Product APDU Format Type 1 */
+        {
+            const uint8_t *p = (const uint8_t *)apdu->data;
+            size_t rem = apdu->length;
 
-        if (rem < 4) {
-            display_generic_data(apdu->data, apdu->length, to);
-            break;
-        }
+            if (rem < 4) {
+                display_generic_data(apdu->data, apdu->length, to);
+                break;
+            }
 
-        uint8_t version     = (p[0] >> 4) & 0x0F;
-        uint8_t num_records = p[0] & 0x0F;
-        uint16_t sub_prod   = ((uint16_t)p[1] << 8) | p[2];
+            uint8_t version     = (p[0] >> 4) & 0x0F;
+            uint8_t num_records = p[0] & 0x0F;
+            uint16_t sub_prod   = ((uint16_t)p[1] << 8) | p[2];
 
-        fprintf(to, " Generic Symbolic Product (Format Type 1):\n");
-        fprintf(to, "  Version: %u | Records: %u | Sub-Product Code: 0x%04X (%u) | Payload: %d bytes\n",
+            fprintf(to, " Generic Symbolic Product (Format Type 1):\n");
+            fprintf(to, "  Version: %u | Records: %u | Sub-Product Code: 0x%04X (%u) | Payload: %d bytes\n",
                 version, num_records, sub_prod, p[1], apdu->length);
 
-        // Print raw hex in clean 16-byte rows for reverse-engineering sub-record offsets
-        display_generic_data(apdu->data, apdu->length, to);
-    }
-    break;  
+            // Print raw hex in clean 16-byte rows for reverse-engineering sub-record offsets
+            display_generic_data(apdu->data, apdu->length, to);
+        }
+        break;  
+        
+        case 413:
+        {
+            char mtype[9];
 
-    case 413:
-    {
-        char mtype[9];
-
-        // Generic text, DLAC
-        const char *text = decode_dlac(apdu->data, apdu->length);
-        const char *report = text;
+            // Generic text, DLAC
+            const char *text = decode_dlac(apdu->data, apdu->length);
+            const char *report = text;
             
-        while (report) {
-            char report_buf[1024];
-            const char *next_report;
-            char *p, *r;
-                
-            next_report = strchr(report, '\x1e'); // RS
-            if (!next_report)
+            while (report) {
+                char report_buf[1024];
+                const char *next_report;
+                char *p, *r;
+            
+                next_report = strchr(report, '\x1e'); // RS
+            
+                if (!next_report)
                 next_report = strchr(report, '\x03'); // ETX
-            if (next_report) {
-                memcpy(report_buf, report, next_report - report);
-                report_buf[next_report - report] = 0;
-                report = next_report + 1;
-            } else {
-                strcpy(report_buf, report);
-                report = NULL;
-            }
-                
-            if (!report_buf[0])
+            
+                if (next_report) {
+                    memcpy(report_buf, report, next_report - report);
+                    report_buf[next_report - report] = 0;
+                    report = next_report + 1;
+                } else {
+                    strcpy(report_buf, report);
+                    report = NULL;
+                }
+            
+                if (!report_buf[0])
                 continue;
 
-            char full_report[1024];
-            snprintf(full_report, sizeof(full_report), "%s", report_buf);                    
-                
-            r = report_buf;
+                char full_report[1024];
+                snprintf(full_report, sizeof(full_report), "%s", report_buf);                    
+            
+                r = report_buf;
                 p = strchr(r, ' ');
-            if (p) {
-                *p = 0;
-                    
-                strncpy(mtype, r, sizeof(mtype) -1);
-                mtype[sizeof(mtype) -1] = '\0';
-                fprintf(to, " RType: %s ", mtype);
-
-                r = p+1;
-            }
-                
-            p = strchr(r, ' ');
-            if (p) {
-                *p = 0;
-                fprintf(to, " Report location:   %s\n", r);
-                lookup_station(to, r);
-                r = p+1;
-            }
-            p = strchr(r, ' ');
-            if (p) {
-                   *p = 0;
-                fprintf(to, " Report time:       %s\n",
+            
+                if (p) {
+                    *p = 0;
+                    strncpy(mtype, r, sizeof(mtype) -1);
+                    mtype[sizeof(mtype) -1] = '\0';
+                    fprintf(to, " RType: %s ", mtype);
+                    r = p+1;
+                }
+            
+                p = strchr(r, ' ');
+            
+                if (p) {
+                    *p = 0;
+                    fprintf(to, " Report location:   %s\n", r);
+                    lookup_station(to, r);
+                    r = p+1;
+                }
+            
+                p = strchr(r, ' ');
+            
+                if (p) {
+                    *p = 0;
+                    fprintf(to, " Report time:       %s\n",
                         r);
-                r = p+1;
-            }
-	        fprintf(to,                	" Text:\n%s\n", r);
-              
-             /* Strip leading "METAR " or "SPECI " from full_report if present */
-            const char *metar_body = full_report;
-            if (strncmp(metar_body, "METAR ", 6) == 0) metar_body += 6;
+                        r = p+1;
+                }
+                fprintf(to,                	" Text:\n%s\n", r);
+               
+                /* Strip leading "METAR " or "SPECI " from full_report if present */
+                const char *metar_body = full_report;
+            
+                if (strncmp(metar_body, "METAR ", 6) == 0) metar_body += 6;
                 else if (strncmp(metar_body, "SPECI ", 6) == 0) metar_body += 6;
-            if (strcmp(mtype, "TAF") == 0 || strcmp(mtype, "TAF.COR") == 0 || strcmp(mtype, "TAF.AMD") == 0) {
-                decode_taf_text(r, to);
-            } else if (strcmp(mtype, "UA") == 0 || strcmp(mtype, "UUA") == 0 || strcmp(mtype, "PIREP") == 0) {
-                int pirep_type = (strcmp(mtype, "UUA") == 0 || strstr(full_report, " UUA ") != NULL) ? 1 : 0;
-                fprintf(to, "  PIREP Type:   %s (%d)\n",
+                if (strcmp(mtype, "TAF") == 0 || strcmp(mtype, "TAF.COR") == 0 || strcmp(mtype, "TAF.AMD") == 0) {
+                    decode_taf_text(r, to);
+            
+                } else if (strcmp(mtype, "UA") == 0 || strcmp(mtype, "UUA") == 0 || strcmp(mtype, "PIREP") == 0) {
+                    int pirep_type = (strcmp(mtype, "UUA") == 0 || strstr(full_report, " UUA ") != NULL) ? 1 : 0;
+                    fprintf(to, "  PIREP Type:   %s (%d)\n",
                     pirep_type ? "Urgent (UUA)" : "Routine (UA)", pirep_type);
-                decode_pirep_text(r, pirep_type, to);
-            } else if (strcmp(mtype, "FD") == 0 ||
-                    strcmp(mtype, "WINDS") == 0 ||
-                    strncmp(mtype, "FD", 2) == 0 ||
-                    strncmp(mtype, "FBUS", 4) == 0 ||
-                    strstr(r, "DATA BASED ON") != NULL ||
-                    (strstr(r, "FT ") != NULL && strstr(r, "3000") != NULL)) {
-                        decode_winds_aloft_text(r, to);
-            } else if (strcmp(mtype, "METAR") == 0 || strcmp(mtype, "SPECI") == 0) {
-                decode_metar_text(to, metar_body, 0);
-            } else if (strncmp(mtype, "NOTAM", 5) == 0) {
-                decode_notam_text(to, r);
-            } else if (strcmp(mtype, "AIRMET") == 0 ||
-                       strncmp(mtype, "WAUS", 4) == 0 ||
-                       strstr(r, "AIRMET") != NULL) {
-                decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
-                decode_airmet_text(to, r);
+                    decode_pirep_text(r, pirep_type, to);
+                } else if (strcmp(mtype, "FD") == 0 ||
+                        strcmp(mtype, "WINDS") == 0 ||
+                        strncmp(mtype, "FD", 2) == 0 ||
+                        strncmp(mtype, "FBUS", 4) == 0 ||
+                        strstr(r, "DATA BASED ON") != NULL ||
+                        (strstr(r, "FT ") != NULL && strstr(r, "3000") != NULL)) {
+                    
+                            decode_winds_aloft_text(r, to);
+                } else if (strcmp(mtype, "METAR") == 0 || strcmp(mtype, "SPECI") == 0) {
+                    decode_metar_text(to, metar_body, 0);
+                } else if (strncmp(mtype, "NOTAM", 5) == 0) {
+                    decode_notam_text(to, r);
+                } else if (strcmp(mtype, "AIRMET") == 0 ||
+            
+                strncmp(mtype, "WAUS", 4) == 0 ||
+            
+                strstr(r, "AIRMET") != NULL) {
+                    decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
+                    decode_airmet_text(to, r);
+                }else if (strcmp(mtype, "SIGMET") == 0) {
+                    struct fisb_sigmet sig;
+                    memset(&sig, 0, sizeof(sig));
+                    sig.has_text = 1;
+                    snprintf(sig.raw_text, sizeof(sig.raw_text), "%s", r);
 
-            }else if (strcmp(mtype, "SIGMET") == 0) {
-                struct fisb_sigmet sig;
-                memset(&sig, 0, sizeof(sig));
-                sig.has_text = 1;
-                snprintf(sig.raw_text, sizeof(sig.raw_text), "%s", r);
+                    parse_sigmet_text_fields(&sig);
 
-                parse_sigmet_text_fields(&sig);
-
-                fprintf(to, "    Product: %s %s\n",
+                    fprintf(to, "    Product: %s %s\n",
                         sig.bulletin_type[0] ? sig.bulletin_type : "SIGMET",
                         sig.series_id);
+            
+                    if (sig.hazard[0])        fprintf(to, "    Hazard:        %s\n", sig.hazard);
+                    if (sig.valid_until[0])   fprintf(to, "    Validity:      %s\n", sig.valid_until);
+                    if (sig.flight_levels[0]) fprintf(to, "    Altitude:      %s\n", sig.flight_levels);
+                    if (sig.movement[0])      fprintf(to, "    Movement:      %s\n", sig.movement);
+                    if (sig.intensity[0])     fprintf(to, "    Trend:         %s\n", sig.intensity);
 
-                if (sig.hazard[0])        fprintf(to, "    Hazard:        %s\n", sig.hazard);
-                if (sig.valid_until[0])   fprintf(to, "    Validity:      %s\n", sig.valid_until);
-                if (sig.flight_levels[0]) fprintf(to, "    Altitude:      %s\n", sig.flight_levels);
-                if (sig.movement[0])      fprintf(to, "    Movement:      %s\n", sig.movement);
-                if (sig.intensity[0])     fprintf(to, "    Trend:         %s\n", sig.intensity);
-
-               fprintf(to, "    Formatted Text:\n      %s\n", sig.clean_body);
-                
-            } else if (strlen(mtype) == 4 && (strstr(full_report, "KT") != NULL || strstr(full_report, "SM") != NULL)) {
-                /* Fallback for METARs without a leading "METAR" keyword */
-                decode_metar_text(to, metar_body, 0);
-        }
+                    fprintf(to, "    Formatted Text:\n      %s\n", sig.clean_body);
+            
+                } else if (strlen(mtype) == 4 && (strstr(full_report, "KT") != NULL || strstr(full_report, "SM") != NULL)) {
+                    /* Fallback for METARs without a leading "METAR" keyword */
+                    decode_metar_text(to, metar_body, 0);
+                }
    
   //  default:
   //    display_generic_data(apdu->data, apdu->length, to);
   //  break;
-    }
-        }
-    }
+        
+}
+        
+}
+    
+}
 }
        
 static const char *info_frame_type_names[16] = {
@@ -4557,8 +5649,8 @@ static void uat_display_uplink_info_frame(const struct uat_uplink_info_frame *fr
   //            frame->type,
   //            info_frame_type_names[frame->type]);
 
-    fprintf(to,"\nINFORMATION FRAME ( %u bytes) - Type %u (%s)\n",
-            frame->length, frame->type, info_frame_type_names[frame->type]);
+    fprintf(to,"\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
+           frame->length, frame->type, info_frame_type_names[frame->type]);
 
     if (frame->length > 0) {
         if (frame->is_fisb)
@@ -4571,8 +5663,7 @@ static void uat_display_uplink_info_frame(const struct uat_uplink_info_frame *fr
 
 void uat_display_uplink_mdb(const struct uat_uplink_mdb *mdb, FILE *to)
 {
-   fprintf(to, 
-            "UPLINK:\n");
+//   fprintf(to,"UPLINK:\n");
 //  fprintf(to,
 //         " Site Latitude:     %+.4f%s"
 //       " Site Longitude:    %+.4f%s\n",

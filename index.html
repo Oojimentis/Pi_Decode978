@@ -97,11 +97,11 @@
 
       <label>Alt:
         <select id="altSelect">
-          <option value="all">All Altitudes</option>
+         <option value="all" selected>All Altitudes</option>
           <option value="2000">2,000 ft</option>
           <option value="4000">4,000 ft</option>
           <option value="6000">6,000 ft</option>
-          <option value="8000" selected>8,000 ft</option>
+          <option value="8000">8,000 ft</option>
           <option value="10000">10,000 ft</option>
           <option value="12000">12,000 ft</option>
           <option value="14000">14,000 ft</option>
@@ -294,7 +294,7 @@
       ctx.clearRect(0, 0, this._canvas.width, this._canvas.height);
       if (!this.blocks.length) return;
       for (const b of this.blocks) {
-        const val = b.val ?? b.intensity ?? b.level ?? b.top ?? b.top_level;
+        const val = b.val ?? b.intensity ?? b.level ?? b.severity ?? b.top ?? b.top_level ?? (b.probability ? Math.ceil(b.probability / 25) : undefined);
         const rgb = this.palette[val] || this._nearestPaletteColor(val);
         if (!rgb) continue;
         const nw = this._map.latLngToContainerPoint([
@@ -331,95 +331,108 @@
         }
         
 }).addTo(map);
+
 // Product 70 (Icing Low) & 71 (Icing High)
 const icingLayer = new SmoothRadarCanvas({
-palette: { 1: '66ffff', 2: '00ccff', 3: '3388ff', 4: 'c328ff' }
+ palette: {
+    1: '66ffff', 2: '66ffff', // Trace (1-2)
+    3: '00ccff', 4: '00ccff', // Light (3-4)
+    5: '3388ff', 6: '3388ff', // Moderate (5-6)
+    7: 'c328ff'               // Severe (7)
+  }
 }).addTo(map);
+
 // Product 90 (Turbulence Low) & 91 (Turbulence High)
 const turbLayer = new SmoothRadarCanvas({
-palette: { 1: 'ffaa44', 2: 'ff6600', 3: 'ff2200', 4: 'cc0044' }
+  palette: { 1: 'ffaa44', 2: 'ff6600', 3: 'ff2200', 4: 'cc0044' }
 }).addTo(map);
+
 // Product 84 (Cloud Tops in feet)
 const cloudsLayer = new SmoothRadarCanvas({
-palette: {
-1: '708090',
-2: '90a4ae',
-3: 'b0bec5',
-4: 'cfd8dc',
-5: 'e0f7fa',
-6: 'ffffff'
-}
+  palette: {
+    1: '708090',
+    2: '90a4ae',
+    3: 'b0bec5',
+    4: 'cfd8dc',
+    5: 'e0f7fa',
+    6: 'ffffff'
+  }
 }).addTo(map);
+
 lightningLayer = L.layerGroup().addTo(map);
 notamLayer = L.layerGroup().addTo(map);
 let buckets = { 63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], lightning: [], notam: null };
+
 // Map each FIS-B product ID to its separate GeoJSON filename
 const PRODUCT_FILES = {
-8:   'notam_polygons.geojson',
-63:  'nexrad_63.geojson',
-64:  'nexrad_64.geojson',
-70:  'icing.geojson',
-71:  'icing.geojson',
-84:  'cloudtops.geojson',
-90:  'turbulence.geojson',
-91:  'turbulence.geojson',
-101: 'lightning.geojson',
+  8:   'notam_polygons.geojson',
+  63:  'nexrad_63.geojson',
+  64:  'nexrad_64.geojson',
+  70:  'icing.geojson',
+  71:  'icing.geojson',
+  84:  'cloudtops.geojson',
+  90:  'turbulence.geojson',
+  91:  'turbulence.geojson',
+  101: 'lightning.geojson',
 103: 'lightning.geojson'
 };
 
 function extractBoundsFromGeoJSON(geom) {
-if (!geom || !geom.coordinates) return null;
-let lats = [];
-let lons = [];
+  if (!geom || !geom.coordinates) return null;
+  let lats = [];
+  let lons = [];
+
 function walk(coords) {
-if (typeof coords[0] === 'number') {
-lons.push(coords[0]);
-lats.push(coords[1]);
-} else {
-for (const c of coords) walk(c);
+  if (typeof coords[0] === 'number') {
+    lons.push(coords[0]);
+    lats.push(coords[1]);
+  } else {
+    for (const c of coords) walk(c);
+  }
 }
-}
+
 walk(geom.coordinates);
 if (!lats.length) return null;
 return {
-latMin: Math.min(...lats),
-latMax: Math.max(...lats),
-lonMin: Math.min(...lons),
-lonMax: Math.max(...lons),
-lat: (Math.min(...lats) + Math.max(...lats)) / 2,
-lon: (Math.min(...lons) + Math.max(...lons)) / 2
+  latMin: Math.min(...lats),
+  latMax: Math.max(...lats),
+  lonMin: Math.min(...lons),
+  lonMax: Math.max(...lons),
+  lat: (Math.min(...lats) + Math.max(...lats)) / 2,
+  lon: (Math.min(...lons) + Math.max(...lons)) / 2
 };
 }
+
 function parseSingleGeoJSON(data) {
-const features = (data && data.type === 'FeatureCollection' && Array.isArray(data.features))
-? data.features
-: (Array.isArray(data) ? data : []);
-return features.map(f => {
-const props = f.properties || f;
-const bounds = f.geometry ? extractBoundsFromGeoJSON(f.geometry) : null;
-return Object.assign({}, props, bounds || {});
+  const features = (data && data.type === 'FeatureCollection' && Array.isArray(data.features))
+  ? data.features
+  : (Array.isArray(data) ? data : []);
+  return features.map(f => {
+    const props = f.properties || f;
+    const bounds = f.geometry ? extractBoundsFromGeoJSON(f.geometry) : null;
+    return Object.assign({}, props, bounds || {});
 });
 }
 async function fetchFisbData() {
-const next = { 63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], lightning: [], notam: null };
-const pids = Object.keys(PRODUCT_FILES).map(Number);
-const results = await Promise.allSettled(
-pids.map(async pid => {
-const res = await fetch(PRODUCT_FILES[pid] + '?_=' + Date.now());
-if (!res.ok) throw new Error('HTTP ' + res.status);
-const json = await res.json();
-return { pid, rawJson: json, records: parseSingleGeoJSON(json) };
+  const next = { 63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], lightning: [], notam: null };
+  const pids = Object.keys(PRODUCT_FILES).map(Number);
+  const results = await Promise.allSettled(
+  pids.map(async pid => {
+  const res = await fetch(PRODUCT_FILES[pid] + '?_=' + Date.now());
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const json = await res.json();
+  return { pid, rawJson: json, records: parseSingleGeoJSON(json) };
 })
 );
 let loadedCount = 0;
 for (const r of results) {
-if (r.status === 'fulfilled') {
-loadedCount++;
-const { pid, rawJson, records } = r.value;
-if (pid === 8) {
-next.notam = rawJson;
+  if (r.status === 'fulfilled') {
+    loadedCount++;
+    const { pid, rawJson, records } = r.value;
+    if (pid === 8) {
+      next.notam = rawJson;
 } else if (pid === 101 || pid === 102 || pid === 103) {
-next.lightning.push(...records);
+  next.lightning.push(...records);
 } else if (next[pid]) {
 next[pid] = records;
 }
@@ -434,33 +447,37 @@ buckets = next;
 renderAll();
 }
 function filterByAlt(items) {
-const targetAlt = altSelectEl.value;
-if (targetAlt === 'all') return items;
-const altNum = parseInt(targetAlt, 10);
-return items.filter(i => {
-const alt = i.alt ?? i.altitude ?? i.fl;
-return alt === undefined || Math.abs(alt - altNum) <= 1000;
+  const targetAlt = altSelectEl.value;
+  if (targetAlt === 'all') return items;
+  const altNum = parseInt(targetAlt, 10);
+  return items.filter(i => {
+  const alt = i.alt ?? i.altitude ?? i.fl;
+  return alt === undefined || Math.abs(alt - altNum) <= 1000;
 });
 }
+
 function renderAll() {
-const mode = renderModeEl.value;
-const activeNexrad = [
-...(toggle63El.checked ? buckets[63] : []),
-...(toggle64El.checked ? buckets[64] : [])
+  const mode = renderModeEl.value;
+  const activeNexrad = [
+  ...(toggle63El.checked ? buckets[63] : []),
+  ...(toggle64El.checked ? buckets[64] : [])
 ];
+
 const activeIcing  = toggleIcingEl.checked  ? filterByAlt([...buckets[70], ...buckets[71]]) : [];
 const activeTurb   = toggleTurbEl.checked   ? filterByAlt([...buckets[90], ...buckets[91]]) : [];
 const activeClouds = toggleCloudsEl.checked ? buckets[84] : [];
 const activeLtng   = toggleLightningEl.checked ? buckets.lightning : [];
+
 nexradLayer.setData(activeNexrad, mode);
 icingLayer.setData(activeIcing, mode);
 turbLayer.setData(activeTurb, mode);
 cloudsLayer.setData(activeClouds, mode);
 lightningLayer.clearLayers();
+
 for (const s of activeLtng) {
-const count = s.count ?? s.strikes ?? 1;
-const color = count >= 11 ? '#ff6600' : (count >= 3 ? '#ffcc00' : '#ffff66');
-L.circleMarker([s.lat, s.lon], {
+  const count = s.count ?? s.strikes ?? 1;
+  const color = count >= 11 ? '#ff6600' : (count >= 3 ? '#ffcc00' : '#ffff66');
+  L.circleMarker([s.lat, s.lon], {
        radius: Math.min(10, 4 + count),
        color: color,
        fillColor: color,
@@ -468,6 +485,7 @@ L.circleMarker([s.lat, s.lon], {
        weight: 1
      }).bindPopup('Strikes: ' + count).addTo(lightningLayer);
 }
+
 // Render Product 8/13 Graphical NOTAM / TFR Polygons
 
 notamLayer.clearLayers();
@@ -497,22 +515,54 @@ notamLayer.clearLayers();
 
       if (toggleNotamEl.checked && notamCount > 0) {
         const selectedId = notamSelectEl.value;
-        const filtered = (selectedId === 'all')
-          ? features
-          : features.filter(f => {
-              const p = f.properties || {};
-              return String(p.report_id ?? p.file_id ?? '') === selectedId;
-            });
+        const targetAlt = altSelectEl.value;
+        const altNum = (targetAlt === 'all') ? null : parseInt(targetAlt, 10);
 
+        const filtered = features.filter(f => {
+          const p = f.properties || {};
+          if (selectedId !== 'all' && String(p.report_id ?? p.file_id ?? '') !== selectedId) {
+            return false;
+          }
+          /* Filter GAIRMET polygons by selected altitude slice */
+          if (p.category === 'GAIRMET' && altNum !== null && p.altitude_ft > 0) {
+            const base = p.alt_base_ft ?? 0;
+            const top  = p.altitude_ft;
+            if (altNum < base || altNum > top) return false;
+          }
+          return true;
+        });
         const geoLayer = L.geoJSON({ type: 'FeatureCollection', features: filtered }, {
-          style: {
-            color: '#ff3355',
-            weight: 2,
-            fillColor: '#ff3355',
-            fillOpacity: 0.25
+            pointToLayer: function(feature, latlng) {
+              const cat = (feature.properties || {}).category;
+              const color = (cat === 'GAIRMET') ? '#ff8800' :
+                          (cat === 'SUA')     ? '#aa44ff' :
+                          (cat === 'CWAG')    ? '#00ccff' : '#ff3355';
+              return L.circleMarker(latlng, {
+              radius: 6,
+              color: '#ffffff',
+              weight: 1.5,
+              fillColor: color,
+              fillOpacity: 0.9
+            });
           },
-          onEachFeature: function(feature, layer) {
+      style: function(feature) {
+            const cat = (feature.properties || {}).category;
+            if (cat === 'GAIRMET') {
+              return { color: '#ff8800', weight: 2, dashArray: '6,4', fillColor: '#ff8800', fillOpacity: 0.15 };
+            }
+            if (cat === 'SUA') {
+              return { color: '#aa44ff', weight: 2, fillColor: '#aa44ff', fillOpacity: 0.15 };
+            }
+            if (cat === 'CWAG') {
+              return { color: '#00ccff', weight: 2, fillColor: '#00ccff', fillOpacity: 0.20 };
+            }
+            return { color: '#ff3355', weight: 2, fillColor: '#ff3355', fillOpacity: 0.25 };
+          },
+
+
+    onEachFeature: function(feature, layer) {
             const p = feature.properties || {};
+            const cat = p.category || 'NOTAM';
             const id = p.report_id ?? p.file_id ?? 'N/A';
             const fac = (p.facility && p.facility !== 'UNKNOWN') ? ' (' + p.facility + ')' : '';
             const pts = p.vertices ?? (feature.geometry?.coordinates?.[0]?.length || 'N/A');
@@ -520,8 +570,8 @@ notamLayer.clearLayers();
               ? '<pre style="white-space:pre-wrap;max-width:300px;max-height:180px;overflow-y:auto;margin:6px 0 0;color:#0ff;background:#111;padding:6px;border:1px solid #333;">' + p.notam_text + '</pre>'
               : '<br><em>Awaiting Format 2 text...</em>';
 
-            layer.bindPopup(
-              '<b>NOTAM / TFR ' + id + fac + '</b><br>' +
+          layer.bindPopup(
+              '<b>' + cat + ' ' + id + fac + '</b><br>' +
               'Sub-type: ' + (p.sub_type ?? 'N/A') + ' | Alt/Qual: ' + (p.alt_qual ?? 'N/A') + '<br>' +
               'Vertices: ' + pts +
               textHtml
@@ -535,8 +585,6 @@ notamLayer.clearLayers();
         }
       }
 
-
-
       // Sync legend visibility to active product IDs
       productCounts.p63_64   = buckets[63].length + buckets[64].length;
       productCounts.p70_71   = buckets[70].length + buckets[71].length;
@@ -546,7 +594,7 @@ notamLayer.clearLayers();
       productCounts.p8_13    = notamCount;
       syncLegends();
 
- statusLightning = 'Ltng: ' + buckets.lightning.length;
+      statusLightning = 'Ltng: ' + buckets.lightning.length;
       statusEl.style.color = '#0f0';
       statusEl.textContent =
         '63/64: ' + activeNexrad.length + ' | 70/71: ' + activeIcing.length + ' | ' +
@@ -554,7 +602,7 @@ notamLayer.clearLayers();
         statusLightning + ' | NOTAM: ' + (toggleNotamEl.checked ? notamCount : 0);
     }
 
- notamSelectEl.addEventListener('change', function() {
+    notamSelectEl.addEventListener('change', function() {
       window._zoomToNotam = true;
       renderAll();
     });
