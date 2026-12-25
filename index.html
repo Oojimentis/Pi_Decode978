@@ -67,7 +67,7 @@
       font-size: 11px;
       color: #ccc;
       border-top: 1px solid #222;
-      padding-top: 4px;
+     padding-top: 4px;
     }
     .swatch {
       display: inline-block;
@@ -296,10 +296,12 @@
       for (const b of this.blocks) {
         const val = b.val ?? b.intensity ?? b.level ?? b.severity ?? b.top ?? b.top_level ?? (b.probability ? Math.ceil(b.probability / 25) : undefined);
         const rgb = this.palette[val] || this._nearestPaletteColor(val);
+        
         if (!rgb) continue;
+        
         const nw = this._map.latLngToContainerPoint([
         b.latMax ?? b.lat_max ?? b.north,
-      b.lonMin ?? b.lon_min ?? b.west
+        b.lonMin ?? b.lon_min ?? b.west
       ]);
       const se = this._map.latLngToContainerPoint([
       b.latMin ?? b.lat_min ?? b.south,
@@ -361,11 +363,17 @@ const cloudsLayer = new SmoothRadarCanvas({
 
 lightningLayer = L.layerGroup().addTo(map);
 notamLayer = L.layerGroup().addTo(map);
-let buckets = { 63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], lightning: [], notam: null };
+let gairmetLayer = L.layerGroup().addTo(map);
+let buckets = { 
+  63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], 
+  lightning: [], notam: null, gairmet: null 
+};
 
 // Map each FIS-B product ID to its separate GeoJSON filename
 const PRODUCT_FILES = {
   8:   'notam_polygons.geojson',
+  11:  'gairmet_polygons.geojson',
+  14:  'gairmet_polygons.geojson',          // <-- Add your AIRMET GeoJSON file here
   63:  'nexrad_63.geojson',
   64:  'nexrad_64.geojson',
   70:  'icing.geojson',
@@ -374,7 +382,7 @@ const PRODUCT_FILES = {
   90:  'turbulence.geojson',
   91:  'turbulence.geojson',
   101: 'lightning.geojson',
-103: 'lightning.geojson'
+  103: 'lightning.geojson'
 };
 
 function extractBoundsFromGeoJSON(geom) {
@@ -413,39 +421,45 @@ function parseSingleGeoJSON(data) {
     return Object.assign({}, props, bounds || {});
 });
 }
+
 async function fetchFisbData() {
-  const next = { 63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], lightning: [], notam: null };
+  const next = { 63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], lightning: [], notam: null, gairmet: null };
   const pids = Object.keys(PRODUCT_FILES).map(Number);
   const results = await Promise.allSettled(
-  pids.map(async pid => {
-  const res = await fetch(PRODUCT_FILES[pid] + '?_=' + Date.now());
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const json = await res.json();
-  return { pid, rawJson: json, records: parseSingleGeoJSON(json) };
-})
-);
-let loadedCount = 0;
-for (const r of results) {
-  if (r.status === 'fulfilled') {
-    loadedCount++;
-    const { pid, rawJson, records } = r.value;
-    if (pid === 8) {
-      next.notam = rawJson;
-} else if (pid === 101 || pid === 102 || pid === 103) {
-  next.lightning.push(...records);
-} else if (next[pid]) {
-next[pid] = records;
+    pids.map(async pid => {
+      const res = await fetch(PRODUCT_FILES[pid] + '?_=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      return { pid, rawJson: json, records: parseSingleGeoJSON(json) };
+    })
+  );
+
+ let loadedCount = 0;
+  for (const r of results) {
+    if (r.status === 'fulfilled') {
+      loadedCount++;
+      const { pid, rawJson, records } = r.value;
+      if (pid === 8) {
+        next.notam = rawJson;
+      } else if (pid === 11 || pid === 14) {
+        next.gairmet = rawJson;
+      } else if (pid === 101 || pid === 102 || pid === 103) {
+        next.lightning.push(...records);
+      } else if (next[pid]) {
+        next[pid] = records;
+      }
+    }
+  }
+
+ if (loadedCount === 0) {
+    statusEl.style.color = '#fa4';
+    statusEl.textContent = 'Waiting for product .geojson files...';
+    return;
+  }
+  buckets = next;
+  renderAll();
 }
-}
-}
-if (loadedCount === 0) {
-statusEl.style.color = '#fa4';
-statusEl.textContent = 'Waiting for product .geojson files...';
-return;
-}
-buckets = next;
-renderAll();
-}
+
 function filterByAlt(items) {
   const targetAlt = altSelectEl.value;
   if (targetAlt === 'all') return items;
@@ -456,163 +470,282 @@ function filterByAlt(items) {
 });
 }
 
+let staticSuaGeoJSON = null;
+let liveSuaStatus = {};
+const suaLayer = L.layerGroup().addTo(map);
+
+// 1. Load static FAA SUA polygons once at startup
+fetch('faa_sua.geojson')
+  .then(r => r.ok ? r.json() : null)
+  .then(data => {
+    staticSuaGeoJSON = data;
+    renderAll();
+  })
+  .catch(() => {});
+
+// 2. Poll live Product 13 status from sua_status.json
+async function fetchSuaStatus() {
+  try {
+    const res = await fetch('sua_status.json?_=' + Date.now());
+    if (res.ok) liveSuaStatus = await res.json();
+  } catch (e) {}
+}
+
 function renderAll() {
   const mode = renderModeEl.value;
   const activeNexrad = [
-  ...(toggle63El.checked ? buckets[63] : []),
-  ...(toggle64El.checked ? buckets[64] : [])
-];
+    ...(toggle63El.checked ? buckets[63] : []),
+    ...(toggle64El.checked ? buckets[64] : [])
+  ];
+  const activeIcing  = toggleIcingEl.checked  ? filterByAlt([...buckets[70], ...buckets[71]]) : [];
+  const activeTurb   = toggleTurbEl.checked   ? filterByAlt([...buckets[90], ...buckets[91]]) : [];
+  const activeClouds = toggleCloudsEl.checked ? buckets[84] : [];
+  const activeLtng   = toggleLightningEl.checked ? buckets.lightning : [];
 
-const activeIcing  = toggleIcingEl.checked  ? filterByAlt([...buckets[70], ...buckets[71]]) : [];
-const activeTurb   = toggleTurbEl.checked   ? filterByAlt([...buckets[90], ...buckets[91]]) : [];
-const activeClouds = toggleCloudsEl.checked ? buckets[84] : [];
-const activeLtng   = toggleLightningEl.checked ? buckets.lightning : [];
+  // Render SmoothRadarCanvas layers
+  nexradLayer.setData(activeNexrad, mode);
+  icingLayer.setData(activeIcing, mode);
+  turbLayer.setData(activeTurb, mode);
+  cloudsLayer.setData(activeClouds, mode);
 
-nexradLayer.setData(activeNexrad, mode);
-icingLayer.setData(activeIcing, mode);
-turbLayer.setData(activeTurb, mode);
-cloudsLayer.setData(activeClouds, mode);
-lightningLayer.clearLayers();
+  // Render Lightning markers
+  lightningLayer.clearLayers();
+  for (const s of activeLtng) {
+    if (s.lat === undefined || s.lon === undefined) continue;
+    const count = s.count ?? s.strikes ?? 1;
+    const color = count >= 11 ? '#ff6600' : (count >= 3 ? '#ffcc00' : '#ffff66');
+    L.circleMarker([s.lat, s.lon], {
+      radius: Math.min(10, 4 + count),
+      color: color,
+      fillColor: color,
+      fillOpacity: 0.85,
+      weight: 1
+    }).bindPopup('Strikes: ' + count).addTo(lightningLayer);
+  }
 
-for (const s of activeLtng) {
-  const count = s.count ?? s.strikes ?? 1;
-  const color = count >= 11 ? '#ff6600' : (count >= 3 ? '#ffcc00' : '#ffff66');
-  L.circleMarker([s.lat, s.lon], {
-       radius: Math.min(10, 4 + count),
-       color: color,
-       fillColor: color,
-       fillOpacity: 0.85,
-       weight: 1
-     }).bindPopup('Strikes: ' + count).addTo(lightningLayer);
-}
+ // 1. Gather Product 8/12/13/14 Graphical NOTAM / TFR / SIGMET / GAIRMET Polygons
+  const notamFeatures = (buckets.notam && Array.isArray(buckets.notam.features))
+    ? buckets.notam.features
+    : [];
+  const airmetFeatures = (buckets.gairmet && Array.isArray(buckets.gairmet.features))
+    ? buckets.gairmet.features
+    : [];
+  const features = [...notamFeatures, ...airmetFeatures]; 
+ // 2. Match Active SUAs (Static FAA Geometry + Live Product 13 Status) BEFORE building dropdown
+  let activeSuaFeatures = [];
+  if (staticSuaGeoJSON && Array.isArray(staticSuaGeoJSON.features)) {
+    const normStatusMap = {};
+    for (const [k, st] of Object.entries(liveSuaStatus || {})) {
+      const code = String(st.status || '').toUpperCase();
+      // Show Hot (H), Activated (A), Scheduled (P), or Warning/Active (W) SUAs
+      if (code !== 'H' && code !== 'A' && code !== 'P' && code !== 'W') continue;
 
-// Render Product 8/13 Graphical NOTAM / TFR Polygons
+      const cleanKey = k.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      normStatusMap[cleanKey] = st;
 
-notamLayer.clearLayers();
-      const features = (buckets.notam && Array.isArray(buckets.notam.features))
-        ? buckets.notam.features
-        : [];
-      const notamCount = features.length;
-      const prevSelected = notamSelectEl.value;
-
-      notamSelectEl.innerHTML = '<option value="all">All Polygons (' + notamCount + ')</option>';
-      for (const f of features) {
-        const p = f.properties || {};
-        const fid = String(p.report_id ?? p.file_id ?? '');
-        if (!fid) continue;
-        const pts = p.vertices ?? (f.geometry?.coordinates?.[0]?.length || '?');
-        const fac = (p.facility && p.facility !== 'UNKNOWN') ? p.facility + ' ' : '';
-        const opt = document.createElement('option');
-        opt.value = fid;
-        opt.textContent = fac + 'NOTAM ' + fid + ' (' + pts + ' pts)';
-        notamSelectEl.appendChild(opt);
+      const cat = String(st.category || '').toUpperCase();
+      if (cat && !cleanKey.startsWith(cat)) {
+        normStatusMap[cat + cleanKey] = st;
       }
-      if ([...notamSelectEl.options].some(o => o.value === prevSelected)) {
-        notamSelectEl.value = prevSelected;
-      } else {
-        notamSelectEl.value = 'all';
-      }
-
-      if (toggleNotamEl.checked && notamCount > 0) {
-        const selectedId = notamSelectEl.value;
-        const targetAlt = altSelectEl.value;
-        const altNum = (targetAlt === 'all') ? null : parseInt(targetAlt, 10);
-
-        const filtered = features.filter(f => {
-          const p = f.properties || {};
-          if (selectedId !== 'all' && String(p.report_id ?? p.file_id ?? '') !== selectedId) {
-            return false;
-          }
-          /* Filter GAIRMET polygons by selected altitude slice */
-          if (p.category === 'GAIRMET' && altNum !== null && p.altitude_ft > 0) {
-            const base = p.alt_base_ft ?? 0;
-            const top  = p.altitude_ft;
-            if (altNum < base || altNum > top) return false;
-          }
-          return true;
-        });
-        const geoLayer = L.geoJSON({ type: 'FeatureCollection', features: filtered }, {
-            pointToLayer: function(feature, latlng) {
-              const cat = (feature.properties || {}).category;
-              const color = (cat === 'GAIRMET') ? '#ff8800' :
-                          (cat === 'SUA')     ? '#aa44ff' :
-                          (cat === 'CWAG')    ? '#00ccff' : '#ff3355';
-              return L.circleMarker(latlng, {
-              radius: 6,
-              color: '#ffffff',
-              weight: 1.5,
-              fillColor: color,
-              fillOpacity: 0.9
-            });
-          },
-      style: function(feature) {
-            const cat = (feature.properties || {}).category;
-            if (cat === 'GAIRMET') {
-              return { color: '#ff8800', weight: 2, dashArray: '6,4', fillColor: '#ff8800', fillOpacity: 0.15 };
-            }
-            if (cat === 'SUA') {
-              return { color: '#aa44ff', weight: 2, fillColor: '#aa44ff', fillOpacity: 0.15 };
-            }
-            if (cat === 'CWAG') {
-              return { color: '#00ccff', weight: 2, fillColor: '#00ccff', fillOpacity: 0.20 };
-            }
-            return { color: '#ff3355', weight: 2, fillColor: '#ff3355', fillOpacity: 0.25 };
-          },
-
-
-    onEachFeature: function(feature, layer) {
-            const p = feature.properties || {};
-            const cat = p.category || 'NOTAM';
-            const id = p.report_id ?? p.file_id ?? 'N/A';
-            const fac = (p.facility && p.facility !== 'UNKNOWN') ? ' (' + p.facility + ')' : '';
-            const pts = p.vertices ?? (feature.geometry?.coordinates?.[0]?.length || 'N/A');
-            const textHtml = p.notam_text
-              ? '<pre style="white-space:pre-wrap;max-width:300px;max-height:180px;overflow-y:auto;margin:6px 0 0;color:#0ff;background:#111;padding:6px;border:1px solid #333;">' + p.notam_text + '</pre>'
-              : '<br><em>Awaiting Format 2 text...</em>';
-
-          layer.bindPopup(
-              '<b>' + cat + ' ' + id + fac + '</b><br>' +
-              'Sub-type: ' + (p.sub_type ?? 'N/A') + ' | Alt/Qual: ' + (p.alt_qual ?? 'N/A') + '<br>' +
-              'Vertices: ' + pts +
-              textHtml
-            );
-          }
-        }).addTo(notamLayer);
-
-        if (selectedId !== 'all' && geoLayer.getBounds().isValid() && window._zoomToNotam) {
-          map.fitBounds(geoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
-          window._zoomToNotam = false;
-        }
-      }
-
-      // Sync legend visibility to active product IDs
-      productCounts.p63_64   = buckets[63].length + buckets[64].length;
-      productCounts.p70_71   = buckets[70].length + buckets[71].length;
-      productCounts.p84      = buckets[84].length;
-      productCounts.p90_91   = buckets[90].length + buckets[91].length;
-      productCounts.p101_103 = buckets.lightning.length;
-      productCounts.p8_13    = notamCount;
-      syncLegends();
-
-      statusLightning = 'Ltng: ' + buckets.lightning.length;
-      statusEl.style.color = '#0f0';
-      statusEl.textContent =
-        '63/64: ' + activeNexrad.length + ' | 70/71: ' + activeIcing.length + ' | ' +
-        '90/91: ' + activeTurb.length + ' | 84: ' + activeClouds.length + ' | ' +
-        statusLightning + ' | NOTAM: ' + (toggleNotamEl.checked ? notamCount : 0);
     }
+ activeSuaFeatures = staticSuaGeoJSON.features.filter(f => {
+      const p = f.properties || {};
+      const normIdent = String(p.IDENT || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const normName  = String(p.NAME  || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const st = normStatusMap[normIdent] || normStatusMap[normName];
+      if (!st) return false;
+      f._liveStatus = st;
+      f._suaSelectKey = 'sua:' + (p.NAME || st.designator || normName);
+      return true;
+    });
+  }
 
-    notamSelectEl.addEventListener('change', function() {
-      window._zoomToNotam = true;
-      renderAll();
+  const notamCount = features.length;
+  const activeSuaCount = activeSuaFeatures.length;
+  const totalDropdownCount = notamCount + activeSuaCount;
+  const prevSelected = notamSelectEl.value;
+
+ // 3. Populate Unified Dropdown (NOTAMs, TFRs, SIGMETs, G-AIRMETs + Active SUAs)
+  notamSelectEl.innerHTML = '<option value="all">All Polygons (' + totalDropdownCount + ')</option>';
+
+  for (const f of features) {
+    const p = f.properties || {};
+    const fid = String(p.report_id ?? p.file_id ?? '');
+    if (!fid) continue;
+    const pts = p.vertices ?? (f.geometry?.coordinates?.[0]?.length || '?');
+    const fac = (p.facility && p.facility !== 'UNKNOWN') ? p.facility + ' ' : '';
+    const catLabel = p.category || 'NOTAM';
+    const opt = document.createElement('option');
+    opt.value = fid;
+    opt.textContent = fac + catLabel + ' ' + fid + ' (' + pts + ' pts)';
+    notamSelectEl.appendChild(opt);
+  }
+ for (const f of activeSuaFeatures) {
+    const p = f.properties || {};
+    const st = f._liveStatus;
+    const title = p.NAME || st.designator || 'SUA';
+    const opt = document.createElement('option');
+    opt.value = f._suaSelectKey;
+    opt.textContent = 'SUA ' + title + ' [' + st.status + ']';
+    notamSelectEl.appendChild(opt);
+  }
+
+  if ([...notamSelectEl.options].some(o => o.value === prevSelected)) {
+    notamSelectEl.value = prevSelected;
+  } else {
+    notamSelectEl.value = 'all';
+  }
+
+ const selectedId = notamSelectEl.value;
+  const isSuaSelected = selectedId.startsWith('sua:');
+
+ // 4. Render NOTAM / TFR / SIGMET / GAIRMET Layer
+  notamLayer.clearLayers();
+  if (toggleNotamEl.checked && notamCount > 0 && !isSuaSelected) {
+    const targetAlt = altSelectEl.value;
+    const altNum = (targetAlt === 'all') ? null : parseInt(targetAlt, 10);
+
+    const filtered = features.filter(f => {
+      const p = f.properties || {};
+      if (selectedId !== 'all' && String(p.report_id ?? p.file_id ?? '') !== selectedId) {
+        return false;
+      }
+      if (p.category === 'GAIRMET' && altNum !== null && p.altitude_ft > 0) {
+        const base = p.alt_base_ft ?? 0;
+        const top  = p.altitude_ft;
+        if (altNum < base || altNum > top) return false;
+      }
+      return true;
     });
 
-    [toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl, renderModeEl]
-      .forEach(el => el.addEventListener('change', renderAll));
+    const geoLayer = L.geoJSON({ type: 'FeatureCollection', features: filtered }, {
+      pointToLayer: function(feature, latlng) {
+        const cat = (feature.properties || {}).category;
+        const color = (cat === 'GAIRMET') ? '#ff8800' :
+                      (cat === 'SIGMET')  ? '#ff00ff' :
+                      (cat === 'SUA')     ? '#aa44ff' :
+                      (cat === 'CWAG')    ? '#00ccff' : '#ff3355';
+        return L.circleMarker(latlng, {
+          radius: 6,
+          color: '#ffffff',
+          weight: 1.5,
+          fillColor: color,
+          fillOpacity: 0.9
+        });
+      },
 
-    syncLegends();
-    fetchFisbData();
-    setInterval(fetchFisbData, 5000);
-  </script>
+ style: function(feature) {
+        const cat = (feature.properties || {}).category;
+        if (cat === 'GAIRMET') {
+          return { color: '#ff8800', weight: 2, dashArray: '6,4', fillColor: '#ff8800', fillOpacity: 0.15 };
+        }
+        if (cat === 'SIGMET') {
+          return { color: '#ff00ff', weight: 2.5, fillColor: '#ff00ff', fillOpacity: 0.22 };
+        }
+        if (cat === 'SUA') {
+          return { color: '#aa44ff', weight: 2, fillColor: '#aa44ff', fillOpacity: 0.15 };
+        }
+        if (cat === 'CWAG') {
+          return { color: '#00ccff', weight: 2, fillColor: '#00ccff', fillOpacity: 0.20 };
+        }
+        return { color: '#ff3355', weight: 2, fillColor: '#ff3355', fillOpacity: 0.25 };
+      },      
+
+      onEachFeature: function(feature, layer) {
+        const p = feature.properties || {};
+        const cat = p.category || 'NOTAM';
+        const id = p.report_id ?? p.file_id ?? 'N/A';
+        const fac = (p.facility && p.facility !== 'UNKNOWN') ? ' (' + p.facility + ')' : '';
+        const pts = p.vertices ?? (feature.geometry?.coordinates?.[0]?.length || 'N/A');
+        const textHtml = p.notam_text
+          ? '<pre style="white-space:pre-wrap;max-width:300px;max-height:180px;overflow-y:auto;margin:6px 0 0;color:#0ff;background:#111;padding:6px;border:1px solid #333;">' + p.notam_text + '</pre>'
+          : '<br><em>Awaiting Format 2 text...</em>';
+
+        layer.bindPopup(
+          '<b>' + cat + ' ' + id + fac + '</b><br>' +
+          'Sub-type: ' + (p.sub_type ?? 'N/A') + ' | Alt/Qual: ' + (p.alt_qual ?? 'N/A') + '<br>' +
+          'Vertices: ' + pts +
+          textHtml
+        );
+      }
+    }).addTo(notamLayer);
+  if (selectedId !== 'all' && geoLayer.getBounds().isValid() && window._zoomToNotam) {
+      map.fitBounds(geoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
+      window._zoomToNotam = false;
+    }
+  }
+
+  // 5. Render Active SUA Layer (and zoom to selected SUA if picked from dropdown)
+  suaLayer.clearLayers();
+  if (toggleNotamEl.checked && activeSuaCount > 0 && (selectedId === 'all' || isSuaSelected)) {
+    const filteredSuas = isSuaSelected
+      ? activeSuaFeatures.filter(f => f._suaSelectKey === selectedId)
+      : activeSuaFeatures;
+
+    const suaGeoLayer = L.geoJSON({ type: 'FeatureCollection', features: filteredSuas }, {
+      style: function(feature) {
+        const cat = String(feature._liveStatus.category || '').toUpperCase();
+        const color = (cat === 'P' || cat === 'R') ? '#ff2288' : '#aa44ff';
+        return {
+          color: color,
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.22
+        };
+      },
+      onEachFeature: function(feature, layer) {
+        const p = feature.properties || {};
+        const st = feature._liveStatus;
+        const title = (p.IDENT ? p.IDENT + ' - ' : '') + (p.NAME || st.designator || 'SUA');
+        layer.bindPopup(
+          '<div style="font-family:monospace;font-size:11px;max-width:260px;">' +
+          '<b style="color:#aa44ff;">SUA ' + title + '</b> (Status: ' + st.status + ')<br>' +
+          'Altitude: ' + (st.altitude || 'N/A') + '<br>' +
+          'Effective: ' + (st.effective || 'N/A') +
+          '</div>'
+        );
+      }
+    }).addTo(suaLayer);
+
+    if (isSuaSelected && suaGeoLayer.getBounds().isValid() && window._zoomToNotam) {
+      map.fitBounds(suaGeoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
+      window._zoomToNotam = false;
+    }
+  }
+
+  // 6. Sync legend visibility and HUD status bar
+  productCounts.p63_64   = buckets[63].length + buckets[64].length;
+  productCounts.p70_71   = buckets[70].length + buckets[71].length;
+  productCounts.p84      = buckets[84].length;
+  productCounts.p90_91   = buckets[90].length + buckets[91].length;
+  productCounts.p101_103 = buckets.lightning.length;
+  productCounts.p8_13    = totalDropdownCount;
+  syncLegends();
+
+  statusLightning = 'Ltng: ' + buckets.lightning.length;
+  statusEl.style.color = '#0f0';
+  statusEl.textContent =
+    '63/64: ' + activeNexrad.length + ' | 70/71: ' + activeIcing.length + ' | ' +
+    '90/91: ' + activeTurb.length + ' | 84: ' + activeClouds.length + ' | ' +
+   statusLightning + ' | NOTAM: ' + (toggleNotamEl.checked ? notamCount : 0) +
+    ' | SUA: ' + (toggleNotamEl.checked ? activeSuaCount : 0);
+}
+
+notamSelectEl.addEventListener('change', function() {
+  window._zoomToNotam = true;
+  renderAll();
+});
+
+[toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl, renderModeEl]
+  .forEach(el => el.addEventListener('change', renderAll));
+
+syncLegends();
+fetchSuaStatus().then(fetchFisbData);
+setInterval(async () => {
+  await fetchSuaStatus();
+  fetchFisbData();
+}, 5000);
+</script>
 </body>
 </html>
+
