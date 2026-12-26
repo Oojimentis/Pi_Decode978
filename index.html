@@ -328,8 +328,13 @@
       // Product 63 (Regional NEXRAD) & 64 (CONUS NEXRAD)
       const nexradLayer = new SmoothRadarCanvas({
       palette: {
-        1: '00cc33', 2: '00ff44', 3: 'aaff00',
-        4: 'ffee00', 5: 'ff8800', 6: 'ff1a1a', 7: 'dc00dc'
+        1: '00cc33', 
+        2: '00ff44', 
+        3: 'aaff00',
+        4: 'ffee00', 
+        5: 'ff8800', 
+        6: 'ff1a1a', 
+        7: 'dc00dc'
         }
         
 }).addTo(map);
@@ -337,10 +342,13 @@
 // Product 70 (Icing Low) & 71 (Icing High)
 const icingLayer = new SmoothRadarCanvas({
  palette: {
-    1: '66ffff', 2: '66ffff', // Trace (1-2)
-    3: '00ccff', 4: '00ccff', // Light (3-4)
-    5: '3388ff', 6: '3388ff', // Moderate (5-6)
-    7: 'c328ff'               // Severe (7)
+    1: '66ffff', 
+    2: '66ffff', // Trace (1-2)
+    3: '00ccff', 
+    4: '00ccff', // Light (3-4)
+    5: '3388ff', 
+    6: '3388ff', // Moderate (5-6)
+    7: 'c328ff'  // Severe (7)
   }
 }).addTo(map);
 
@@ -565,22 +573,55 @@ function renderAll() {
   const totalDropdownCount = notamCount + activeSuaCount;
   const prevSelected = notamSelectEl.value;
 
+/* Helper: generates a stable, unique selection key even when report_id repeats */
+function getFeatureSelectKey(f, fallbackIdx) {
+  const p = f.properties || {};
+  const cat = p.category || 'NOTAM';
+  const baseId = String(p.report_id ?? p.file_id ?? fallbackIdx);
+  if (cat === 'GAIRMET') {
+    return `gairmet:${baseId}:${p.hazard_id ?? ''}:${p.valid ?? ''}:${p.ring ?? fallbackIdx}`;
+  }
+  return `${cat.toLowerCase()}:${baseId}:${p.facility ?? ''}:${p.sub_type ?? ''}`;
+}
+
+
+
+
  // 3. Populate Unified Dropdown (NOTAMs, TFRs, SIGMETs, G-AIRMETs + Active SUAs)
   notamSelectEl.innerHTML = '<option value="all">All Polygons (' + totalDropdownCount + ')</option>';
 
-  for (const f of features) {
+ const seenSelectKeys = new Map();
+
+  features.forEach((f, idx) => {
     const p = f.properties || {};
-    const fid = String(p.report_id ?? p.file_id ?? '');
-    if (!fid) continue;
-    const pts = p.vertices ?? (f.geometry?.coordinates?.[0]?.length || '?');
-    const fac = (p.facility && p.facility !== 'UNKNOWN') ? p.facility + ' ' : '';
+    const baseId = String(p.report_id ?? p.file_id ?? '');
+    if (!baseId) return;
+
+    let selectKey = getFeatureSelectKey(f, idx);
+    const dupCount = seenSelectKeys.get(selectKey) || 0;
+    seenSelectKeys.set(selectKey, dupCount + 1);
+    if (dupCount > 0) {
+      selectKey += `:${dupCount}`;
+    }
+    f._selectKey = selectKey;
+ const pts = p.vertices ?? (f.geometry?.coordinates?.[0]?.length || '?');
+    const fac = (p.facility && p.facility !== 'UNKNOWN' && p.facility !== 'SIGMET' && p.facility !== 'AIRMET')
+      ? p.facility + ' '
+      : '';
     const catLabel = p.category || 'NOTAM';
+
+    const extraInfo = (catLabel === 'GAIRMET')
+      ? ` � ${p.hazard || 'Hazard'} (${p.valid || 'N/A'})`
+      : '';
+
     const opt = document.createElement('option');
-    opt.value = fid;
-    opt.textContent = fac + catLabel + ' ' + fid + ' (' + pts + ' pts)';
+    opt.value = selectKey;
+    opt.textContent = `${fac}${catLabel} ${baseId}${extraInfo} (${pts} pts)`;
     notamSelectEl.appendChild(opt);
-  }
- for (const f of activeSuaFeatures) {
+  });
+
+  
+for (const f of activeSuaFeatures) {
     const p = f.properties || {};
     const st = f._liveStatus;
     const title = p.NAME || st.designator || 'SUA';
@@ -590,16 +631,22 @@ function renderAll() {
     notamSelectEl.appendChild(opt);
   }
 
-  if ([...notamSelectEl.options].some(o => o.value === prevSelected)) {
+ if ([...notamSelectEl.options].some(o => o.value === prevSelected)) {
     notamSelectEl.value = prevSelected;
   } else {
     notamSelectEl.value = 'all';
   }
 
- const selectedId = notamSelectEl.value;
+  const selectedId = notamSelectEl.value;
   const isSuaSelected = selectedId.startsWith('sua:');
 
- // 4. Render NOTAM / TFR / SIGMET / GAIRMET Layer
+const filteredFeatures = isSuaSelected
+    ? []
+    : (selectedId === 'all'
+        ? features
+        : features.filter(f => f._selectKey === selectedId));
+
+  // 4. Render NOTAM / TFR / SIGMET / GAIRMET Layer
   notamLayer.clearLayers();
   if (toggleNotamEl.checked && notamCount > 0 && !isSuaSelected) {
     const targetAlt = altSelectEl.value;
@@ -607,7 +654,7 @@ function renderAll() {
 
     const filtered = features.filter(f => {
       const p = f.properties || {};
-      if (selectedId !== 'all' && String(p.report_id ?? p.file_id ?? '') !== selectedId) {
+      if (selectedId !== 'all' && f._selectKey !== selectedId) {
         return false;
       }
       if (p.category === 'GAIRMET' && altNum !== null && p.altitude_ft > 0) {
@@ -633,7 +680,7 @@ function renderAll() {
           fillOpacity: 0.9
         });
       },
-
+      
  style: function(feature) {
         const cat = (feature.properties || {}).category;
         if (cat === 'GAIRMET') {
@@ -651,17 +698,28 @@ function renderAll() {
         return { color: '#ff3355', weight: 2, fillColor: '#ff3355', fillOpacity: 0.25 };
       },      
 
-      onEachFeature: function(feature, layer) {
+     onEachFeature: function(feature, layer) {
         const p = feature.properties || {};
         const cat = p.category || 'NOTAM';
         const id = p.report_id ?? p.file_id ?? 'N/A';
-        const fac = (p.facility && p.facility !== 'UNKNOWN') ? ' (' + p.facility + ')' : '';
+        const hasFac = p.facility && p.facility !== 'UNKNOWN' && p.facility !== 'SIGMET' && p.facility !== 'AIRMET';
+        const stnTitle = hasFac
+          ? (p.station_name ? p.facility + ' - ' + p.station_name : p.facility)
+          : '';
+        const fac = stnTitle ? ' (' + stnTitle + ')' : (hasFac ? ' (' + p.facility + ')' : '');
         const pts = p.vertices ?? (feature.geometry?.coordinates?.[0]?.length || 'N/A');
         const textHtml = p.notam_text
           ? '<pre style="white-space:pre-wrap;max-width:300px;max-height:180px;overflow-y:auto;margin:6px 0 0;color:#0ff;background:#111;padding:6px;border:1px solid #333;">' + p.notam_text + '</pre>'
           : '<br><em>Awaiting Format 2 text...</em>';
 
-        layer.bindPopup(
+        if (stnTitle) {
+          layer.bindTooltip(stnTitle, {
+            permanent: true,
+            direction: 'top',
+            offset: [0, -6]
+          });
+        }
+ layer.bindPopup(
           '<b>' + cat + ' ' + id + fac + '</b><br>' +
           'Sub-type: ' + (p.sub_type ?? 'N/A') + ' | Alt/Qual: ' + (p.alt_qual ?? 'N/A') + '<br>' +
           'Vertices: ' + pts +
