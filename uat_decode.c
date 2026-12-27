@@ -1230,7 +1230,8 @@ static void expand_intensity_prefix(const char *s, char *out, size_t out_sz, con
         if (rest) *rest = NULL;
         return;
     }    
- const char *p = s;
+ 
+    const char *p = s;
     size_t used = 0;
     int appended = 0;
     int prev_was_freq = 0;
@@ -1243,7 +1244,8 @@ static void expand_intensity_prefix(const char *s, char *out, size_t out_sz, con
             break;
         }
 
-int matched = 0;
+
+        int matched = 0;
         for (size_t i = 0; i < sizeof(sev_table) / sizeof(sev_table[0]); i++) {
             size_t len = strlen(sev_table[i].code);
             if (strncmp(p, sev_table[i].code, len) == 0 &&
@@ -1346,7 +1348,8 @@ static void parse_pirep_alt(const char *alt_str, char *out, size_t sz) {
 }
 
 static void print_pirep_turbulence(const char *tb, FILE *to) {
-char sev[128] = {0};
+
+    char sev[128] = {0};
     const char *rem = NULL;
     expand_intensity_prefix(tb, sev, sizeof(sev), &rem);
 
@@ -1662,8 +1665,7 @@ if (!geojson_path || geojson_path[0] == '\0') return;
         }
 
     /* Fast skip if all 128 bins are 0 */
-        if (memcmp(nexrad_cache[i].bins, zero_bins, 128) == 0) continue;
-
+    if (memcmp(nexrad_cache[i].bins, zero_bins, 128) == 0) continue;
         double latN, lonW, latSize, lonSize;
         nexrad_block_location(nexrad_cache[i].block_id,
                               nexrad_cache[i].scale_factor,
@@ -1680,7 +1682,7 @@ if (!geojson_path || geojson_path[0] == '\0') return;
         double dlon = lonSize / 32.0;
         double latS = latN - latSize;
 
-         for (int row = 0; row < 4; row++) {
+        for (int row = 0; row < 4; row++) {
             int col = 0;
             while (col < 32) {
                 uint8_t val = nexrad_cache[i].bins[row * 32 + col] & 0x07;
@@ -1715,7 +1717,7 @@ if (!geojson_path || geojson_path[0] == '\0') return;
         }
     }
 
-  fprintf(gj, "\n]}\n");
+    fprintf(gj, "\n]}\n");
     fclose(gj);
     rename(tmp_path, geojson_path);
 }
@@ -1725,31 +1727,35 @@ static void decode_fisb_nexrad_apdu(uint16_t product_id, const uint8_t *data, si
     {   
         size_t offset = 0;
         uint32_t block_stride = (product_id == 64) ? 5 : 1;
-    while (offset + 3 <= len) {
-        uint32_t hdr = ((uint32_t)data[offset] << 16) |
-                       ((uint32_t)data[offset + 1] << 8) |
-                       (uint32_t)data[offset + 2];
-        offset += 3;
+    
+        while (offset + 3 <= len) {
+        
+            uint32_t hdr = ((uint32_t)data[offset] << 16) |
+            ((uint32_t)data[offset + 1] << 8) |
+            (uint32_t)data[offset + 2];
+        
+            offset += 3;
+            int is_rle        = (hdr >> 23) & 0x01;
+            int scale_factor  = (hdr >> 21) & 0x03;
+            int south_hemi    = (product_id == 64) ? 0 : ((hdr >> 20) & 0x01);
+            uint32_t block_id = hdr & 0xFFFFF;
 
-        int is_rle        = (hdr >> 23) & 0x01;
-        int scale_factor  = (hdr >> 21) & 0x03;
-        int south_hemi    = (product_id == 64) ? 0 : ((hdr >> 20) & 0x01);
-        uint32_t block_id = hdr & 0xFFFFF;
-
-        if (is_rle) {
-            uint8_t bins[128] = {0};
-            int bin_idx = 0;
-
-            while (offset < len && bin_idx < 128) {
-                uint8_t byte      = data[offset++];
-                uint8_t run_len   = (byte >> 3) + 1;
-                uint8_t intensity = byte & 0x07;
-
-                for (int r = 0; r < run_len && bin_idx < 128; r++) {
-                    bins[bin_idx++] = intensity;
-                }
+        
+            if (is_rle) {
+            
+                uint8_t bins[128] = {0};
+                int bin_idx = 0;
+            
+                while (offset < len && bin_idx < 128) {
+                    uint8_t byte      = data[offset++];
+                    uint8_t run_len   = (byte >> 3) + 1;
+                    uint8_t intensity = byte & 0x07;
+                
+                    for (int r = 0; r < run_len && bin_idx < 128; r++) {
+                        bins[bin_idx++] = intensity;
+                    }
             }
-           cache_upsert_nexrad_block(product_id, block_id, scale_factor, south_hemi, bins, now);
+            cache_upsert_nexrad_block(product_id, block_id, scale_factor, south_hemi, bins, now);
         } else {
             if (offset >= len) break;
             uint8_t bitmap_len = data[offset++] & 0x0F;
@@ -1769,7 +1775,8 @@ static void decode_fisb_nexrad_apdu(uint16_t product_id, const uint8_t *data, si
             }
         }
     }
-      if (geojson_path != NULL) {
+      
+    if (geojson_path != NULL) {
         static time_t last_flush_63 = 0;
         static time_t last_flush_64 = 0;
         time_t cur_time = (now > 0) ? now : time(NULL);
@@ -2061,7 +2068,8 @@ static void decode_fisb_turbulence(uint16_t product_id, const uint8_t *data, siz
             if (bin_idx == 128) {
                 cache_upsert_turb_block(block_id, altitude_ft, bins, now);
             }
- } else {
+ 
+        } else {
             if (offset >= len) break;
             uint8_t bitmap_len = data[offset++] & 0x0F;
             if (offset + bitmap_len > len) break;
@@ -2620,7 +2628,7 @@ static void print_pirep_sky(const char *sk, FILE *to)
     int decoded_any = 0;
 
     while (tok != NULL) {
-
+    
         if (out[0] != '\0') strncat(out, ", ", sizeof(out) - strlen(out) - 1);
 
         const char *cov = NULL;
@@ -2757,7 +2765,8 @@ static void print_pirep_location(const char *ov, FILE *to)
         }
         return;
     }
-     /* Pattern 2: Direct station / VOR overhead (e.g., /OV KPHL or /OV ATR) */
+     
+    /* Pattern 2: Direct station / VOR overhead (e.g., /OV KPHL or /OV ATR) */
     if (len == 3 || len == 4) {
         char fix[8] = {0};
         memcpy(fix, ov, len);
@@ -2776,7 +2785,8 @@ static void print_pirep_location(const char *ov, FILE *to)
 static void print_pirep_wind(const char *wv, FILE *to) 
 {
     while (*wv == ' ') wv++;
- int dir = 0, spd = 0, gust = 0;
+ 
+    int dir = 0, spd = 0, gust = 0;
     // Standard 5- or 6-digit wind: DDDSS or DDDSSS, with optional Ggg / Gggg and KT
     if (strlen(wv) >= 5 && isdigit((unsigned char)wv[0]) &&
         isdigit((unsigned char)wv[1]) && isdigit((unsigned char)wv[2])) {
@@ -3479,7 +3489,7 @@ static int get_csv_field(const char *line, int target_col, char *out, size_t out
 
 static void lookup_station(FILE *to, const char *icao)
 {
- if (!to || !icao)
+    if (!to || !icao)
         return;
 
     /* Copy and trim whitespace */
@@ -3748,8 +3758,8 @@ static const char *compute_flight_category(const char *raw_text)
 static void parse_metar_remarks(char **saveptr, const char **station_type, double *temp_c, double *dewp_c,
                                int *has_temp, int *has_dewp, char *extra_rmk, size_t extra_sz)
 {
-   
-char *rmk_tok;
+
+    char *rmk_tok;
     size_t pos = 0;
     if (extra_rmk && extra_sz > 0) extra_rmk[0] = '\0';
 
@@ -3849,7 +3859,8 @@ char *rmk_tok;
                                "    3-Hr Pressure Tendency: %s (%.1f hPa)\n",
                                tendency, tenths_hpa / 10.0);
         }
-         /* Sensor Outage Flags */
+         
+        /* Sensor Outage Flags */
         else if (strcmp(rmk_tok, "PWINO") == 0 && extra_rmk && pos < extra_sz) {
             written = snprintf(extra_rmk + pos, extra_sz - pos,
                                "    Sensor Outage: Present weather sensor offline (PWINO)\n");
@@ -4443,7 +4454,8 @@ static void print_bounded_field(FILE *to, const char *label, const char *start, 
     }
 }
 
-static void decode_airmet_text(FILE *to, const char *text) {
+static void decode_airmet_text(FILE *to, const char *text) 
+{
     if (!to || !text || *text == '\0') {
         return;
     }
@@ -4812,17 +4824,17 @@ static void notam_cache_save(void)
     for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
         const notam_entry_t *e = &notam_cache[i];
         if (!e->in_use) continue;
-        fwrite(&e->prod_group, sizeof(e->prod_group), 1, fp);
-        fwrite(&e->raw_pid,    sizeof(e->raw_pid),    1, fp);
-        fwrite(&e->report_num, sizeof(e->report_num), 1, fp);
-        fwrite(e->facility,    sizeof(e->facility),   1, fp);
-        fwrite(e->text,        sizeof(e->text),       1, fp);
-        fwrite(&e->has_text,   sizeof(e->has_text),   1, fp);
-        fwrite(&e->sub_type,   sizeof(e->sub_type),   1, fp);
+        fwrite(&e->prod_group,  sizeof(e->prod_group),  1, fp);
+        fwrite(&e->raw_pid,     sizeof(e->raw_pid),     1, fp);
+        fwrite(&e->report_num,  sizeof(e->report_num),  1, fp);
+        fwrite(e->facility,     sizeof(e->facility),    1, fp);
+        fwrite(e->text,         sizeof(e->text),        1, fp);
+        fwrite(&e->has_text,    sizeof(e->has_text),    1, fp);
+        fwrite(&e->sub_type,    sizeof(e->sub_type),    1, fp);
         fwrite(&e->alt_qual,    sizeof(e->alt_qual),    1, fp);
         fwrite(&e->alt_base_ft, sizeof(e->alt_base_ft), 1, fp);
         fwrite(&e->alt_ft,      sizeof(e->alt_ft),      1, fp);
-        fwrite(&e->has_poly,   sizeof(e->has_poly),   1, fp);
+        fwrite(&e->has_poly,    sizeof(e->has_poly),    1, fp);
         uint32_t vc = (uint32_t)e->vert_count;
         fwrite(&vc, sizeof(vc), 1, fp);
         if (vc > 0) {
@@ -4852,20 +4864,18 @@ static void notam_cache_load(void)
     for (uint32_t i = 0; i < count && i < NOTAM_CACHE_SIZE; i++) {
         notam_entry_t *e = &notam_cache[i];
         uint32_t vc = 0;
-        if (fread(&e->prod_group, sizeof(e->prod_group), 1, fp) != 1 ||
-            fread(&e->raw_pid,    sizeof(e->raw_pid),    1, fp) != 1 ||
-            fread(&e->report_num, sizeof(e->report_num), 1, fp) != 1 ||
-            fread(e->facility,    sizeof(e->facility),   1, fp) != 1 ||
-            fread(e->text,        sizeof(e->text),       1, fp) != 1 ||
-            fread(&e->has_text,   sizeof(e->has_text),   1, fp) != 1 ||
-            fread(&e->sub_type,   sizeof(e->sub_type),   1, fp) != 1 ||
+        if (fread(&e->prod_group,  sizeof(e->prod_group), 1, fp) != 1 ||
+            fread(&e->raw_pid,     sizeof(e->raw_pid),    1, fp) != 1 ||
+            fread(&e->report_num,  sizeof(e->report_num), 1, fp) != 1 ||
+            fread(e->facility,     sizeof(e->facility),   1, fp) != 1 ||
+            fread(e->text,         sizeof(e->text),       1, fp) != 1 ||
+            fread(&e->has_text,    sizeof(e->has_text),   1, fp) != 1 ||
+            fread(&e->sub_type,    sizeof(e->sub_type),   1, fp) != 1 ||
             fread(&e->alt_qual,    sizeof(e->alt_qual),    1, fp) != 1 ||
             fread(&e->alt_base_ft, sizeof(e->alt_base_ft), 1, fp) != 1 ||
             fread(&e->alt_ft,      sizeof(e->alt_ft),      1, fp) != 1 ||    
-
-
-            fread(&e->has_poly,   sizeof(e->has_poly),   1, fp) != 1 ||
-            fread(&vc,            sizeof(vc),            1, fp) != 1) {
+            fread(&e->has_poly,    sizeof(e->has_poly),   1, fp) != 1 ||
+            fread(&vc,             sizeof(vc),            1, fp) != 1) {
             break;
         }
         if (vc > NOTAM_MAX_VERTS) vc = NOTAM_MAX_VERTS;
@@ -4926,8 +4936,8 @@ static notam_entry_t *notam_cache_get_or_create(uint8_t product_id, uint16_t rep
             }
         }
     }
-
-   /* 4. Next, evict a 1-vertex aerodrome point (vert_count <= 1) so multi-vertex polygons survive */
+   
+    /* 4. Next, evict a 1-vertex aerodrome point (vert_count <= 1) so multi-vertex polygons survive */
     if (target == NOTAM_CACHE_SIZE) {
         for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
             size_t idx = (notam_cache_next + i) % NOTAM_CACHE_SIZE;
@@ -5088,8 +5098,8 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
     size_t offset = 0;
     int feature_count = 0;
     bool need_flush = false;
-
-     while (offset + 31 <= bin_len) {
+     
+    while (offset + 31 <= bin_len) {
         bool is_fmt8_8210 = (bin[offset] == 0x82 && bin[offset + 1] == 0x10 &&
                              bin[offset + 17] >= 1 && bin[offset + 17] <= 12 &&
                              bin[offset + 18] >= 1 && bin[offset + 18] <= 31);
@@ -5100,7 +5110,7 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
             continue;
         }
 
-         uint16_t rec_id  = is_fmt8_8210
+        uint16_t rec_id  = is_fmt8_8210
                            ? (((uint16_t)bin[offset + 5] << 8) | bin[offset + 6])
                            : (((uint16_t)bin[offset + 8] << 8) | bin[offset + 9]);
         uint8_t  subtype = is_fmt8_8210 ? bin[offset + 8] : bin[offset + 14];
@@ -5124,27 +5134,28 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
        double raw_lats[128];
        double raw_lons[128];
        size_t raw_valid = 0;
-       
-        for (size_t i = 0; i < pt_count && raw_valid < 128; i++) {
-            double plat = 0.0, plon = 0.0;
-            if (is_fmt8_8210) {
-                const uint8_t *vp = &pts[i * 6];
-                uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
+        
+       for (size_t i = 0; i < pt_count && raw_valid < 128; i++) {
+        double plat = 0.0, plon = 0.0;
+        if (is_fmt8_8210) {
+            const uint8_t *vp = &pts[i * 6];
+            uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
                                ((uint64_t)vp[2] << 24) | ((uint64_t)vp[3] << 16) |
                                ((uint64_t)vp[4] << 8)  |  (uint64_t)vp[5];
+               
+            uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
+            int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
 
-                uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
-                int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
+            uint32_t lat_u = (uint32_t)((v48 >> 8) & 0xFFFFF);
+            int32_t  lat_s = (lat_u & 0x80000) ? (int32_t)(lat_u | 0xFFF00000) : (int32_t)lat_u;
 
-                uint32_t lat_u = (uint32_t)((v48 >> 8) & 0xFFFFF);
-                int32_t  lat_s = (lat_u & 0x80000) ? (int32_t)(lat_u | 0xFFF00000) : (int32_t)lat_u;
-
-                plat = lat_s * (90.0 / 524288.0);
-                plon = lon_s * (180.0 / 524288.0);
-                if (plon > 0.0) plon -= 180.0;
-            } else {
-                plat = decode_twgo_lat_24bit(&pts[i * 6]);
-                plon = decode_twgo_lon_24bit(&pts[i * 6 + 3]);
+            plat = lat_s * (90.0 / 524288.0);
+            plon = lon_s * (180.0 / 524288.0);
+            if (plon > 0.0) plon -= 180.0;
+            
+        } else {
+            plat = decode_twgo_lat_24bit(&pts[i * 6]);
+            plon = decode_twgo_lon_24bit(&pts[i * 6 + 3]);
             }
 
             if (plat >= -90.0 && plat <= 90.0 && plon >= -180.0 && plon <= 180.0) {
@@ -5442,13 +5453,14 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
                                 entry->report_id == report_id &&
                                 entry->hazard_id == hazard_id &&
                                 strcmp(entry->valid_str, valid_str) == 0);
-
         entry->active = true;
         entry->report_id = report_id;
         entry->hazard_id = hazard_id;
         snprintf(entry->valid_str, sizeof(entry->valid_str), "%s", valid_str);
         entry->valid_str[sizeof(entry->valid_str) - 1] = '\0';
         entry->last_seen = now;
+        
+                                
         if (!same_msg_append) {
             entry->features_json[0] = '\0';
         }
@@ -6470,7 +6482,7 @@ fprintf(to, "\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
   if (frame->length > 0) {
         if (frame->is_fisb) {
             uat_display_fisb_frame(&frame->fisb, to);
-         } else if (frame->type == 14 && frame->length >= 4 && ((frame->length - 4) % 3 == 0)) {
+        } else if (frame->type == 14 && frame->length >= 4 && ((frame->length - 4) % 3 == 0)) {
             const uint8_t *d = (const uint8_t *)frame->data;
             uint8_t  ver       = d[0];
             uint8_t  flags     = d[1];
