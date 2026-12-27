@@ -5301,12 +5301,12 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
 #define GAIRMET_TTL_SEC   2700  /* Expire G-AIRMETs not re-broadcast within 45 minutes */
 
 typedef struct {
-    bool     active;
+    bool active;
     uint16_t report_id;
-    uint8_t  hazard_id;
-    char     valid_str[64];
-    time_t   last_seen;
-    char     features_json[16384]; /* Holds all Polygon Feature JSON blocks for this report */
+    uint8_t hazard_id;
+    char valid_str[64];
+    time_t last_seen;
+    char features_json[32768];
 } gairmet_cache_entry_t;
 
 static gairmet_cache_entry_t gairmet_cache[MAX_GAIRMET_CACHE];
@@ -5469,12 +5469,14 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
         char *buf = entry->features_json;
         size_t cap = sizeof(entry->features_json);
         size_t used = strlen(buf);
-
+ 
         fprintf(to, "  Polygon Geometry (offset=%zu, vertices=%zu):\n", geo_start, total_verts);
         size_t poly_idx = 0;
         size_t vert_in_ring = 0;
+        size_t feature_start_used = used;
         double start_lat = 0.0, start_lon = 0.0;
-
+        bool skip_dup_ring = false;
+ 
         for (size_t i = 0; i < total_verts; i++) {
             const uint8_t *vp = p + geo_start + (i * 6);
             uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
@@ -5493,36 +5495,59 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
 
             fprintf(to, "   Vertex %2zu: %.5f, %.5f (flag=0x%02X)\n", i + 1, lat, lon, vp[5]);
 
-            if (vert_in_ring == 0 && used < cap) {
+            if (vert_in_ring == 0) {
+                feature_start_used = used;
                 start_lat = lat;
                 start_lon = lon;
-                used += snprintf(buf + used, cap - used,
-                    "%s    {\n      \"type\": \"Feature\",\n"
-                    "      \"properties\": {\"category\": \"GAIRMET\", \"report_id\": %u, \"hazard_id\": %u, \"hazard\": \"%s\", \"valid\": \"%s\", \"ring\": %zu},\n"
-                    "      \"geometry\": {\"type\": \"Polygon\", \"coordinates\": [[\n",
-                    (used > 0 || poly_idx > 0) ? ",\n" : "", report_id, hazard_id, haz_name, valid_str, poly_idx + 1);
+             
+                /* Skip if this exact ring starting coordinate already exists in entry->features_json */
+                char first_coord[48];
+                snprintf(first_coord, sizeof(first_coord), "[%.5f, %.5f]", start_lon, start_lat);
+                skip_dup_ring = (used > 0 && strstr(buf, first_coord) != NULL);
+
+                if (!skip_dup_ring && used < cap) {
+                    int n = snprintf(buf + used, cap - used,
+                        "%s    {\n      \"type\": \"Feature\",\n"
+                        "      \"properties\": {\"category\": \"GAIRMET\", \"report_id\": %u, \"hazard_id\": %u, \"hazard\": \"%s\", \"valid\": \"%s\", \"ring\": %zu},\n"
+                        "      \"geometry\": {\"type\": \"Polygon\", \"coordinates\": [[\n",
+                        (used > 0) ? ",\n" : "", report_id, hazard_id, haz_name, valid_str, poly_idx + 1);
+                    if (n > 0) used += (size_t)n;
+                }
             }
-        
-            if (used < cap) {
-                used += snprintf(buf + used, cap - used, "        [%.5f, %.5f]", lon, lat);
+
+            if (!skip_dup_ring && used < cap) {
+                int n = snprintf(buf + used, cap - used, "        [%.5f, %.5f]", lon, lat);
+                if (n > 0) used += (size_t)n;
             }
             vert_in_ring++;
-
+    
             bool closed = (vert_in_ring >= 4 && fabs(lat - start_lat) < 0.0005 && fabs(lon - start_lon) < 0.0005);
             if (closed || i + 1 == total_verts) {
-                if (!closed && used < cap) {
-                    used += snprintf(buf + used, cap - used, ",\n        [%.5f, %.5f]", start_lon, start_lat);
+                if (!skip_dup_ring) {
+                    if (!closed && used < cap) {
+                        int n = snprintf(buf + used, cap - used, ",\n        [%.5f, %.5f]", start_lon, start_lat);
+                        if (n > 0) used += (size_t)n;
+                    }
+                    if (used < cap) {
+                        int n = snprintf(buf + used, cap - used, "\n      ]]}\n    }");
+                        if (n > 0) used += (size_t)n;
+                    }
+                    if (used >= cap) {
+                        /* Roll back truncated Feature so JSON always stays 100% valid */
+                        buf[feature_start_used] = '\0';
+                        used = feature_start_used;
+                        break;
+                    }
+                    poly_idx++;
                 }
-                if (used < cap) {
-                    used += snprintf(buf + used, cap - used, "\n      ]]}\n    }");
-                }
-                poly_idx++;
                 vert_in_ring = 0;
-            } else if (used < cap) {
-                used += snprintf(buf + used, cap - used, ",\n");
+                skip_dup_ring = false;
+            } else if (!skip_dup_ring && used < cap) {
+                int n = snprintf(buf + used, cap - used, ",\n");
+                if (n > 0) used += (size_t)n;
             }
         }
-
+ 
         any_decoded++;
         fprintf(to, "  [Queued %zu polygon(s) for Report ID %u]\n", poly_idx, report_id);
 
@@ -5533,7 +5558,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
     }
 
     if (!any_decoded) return;
-  
+
     /* Atomically write all active G-AIRMET entries to gairmet_polygons.geojson */
     FILE *gj = fopen("gairmet_polygons.geojson.tmp", "w");
     if (!gj) {
@@ -5549,6 +5574,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             active_total++;
         }
     }
+  
     fprintf(gj, "\n  ]\n}\n");
     fclose(gj);
     rename("gairmet_polygons.geojson.tmp", "gairmet_polygons.geojson");
@@ -5556,7 +5582,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
     fprintf(to, "  [Exported %d sub-record(s) (%zu active G-AIRMETs total) to gairmet_polygons.geojson]\n",
             any_decoded, active_total);
 }
-
+    
 /* Decode FIS-B Format 8 (Graphical Overlay) starting at bit 76 */
 static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, uint8_t product_id, uint16_t report_num, uint16_t file_id) 
 {

@@ -1,12 +1,16 @@
 {
-  "P40": {"designator": "P40", "category": "P", "status": "H", "altitude": "Surface to 5000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
-  "P50": {"designator": "P50", "category": "P", "status": "H", "altitude": "Surface to 3000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
-  "P67": {"designator": "P67", "category": "P", "status": "H", "altitude": "Surface to 1000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
-  "P73": {"designator": "P73", "category": "P", "status": "H", "altitude": "Surface to 1500 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
-  "P49": {"designator": "P49", "category": "P", "status": "H", "altitude": "Surface to 2000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
-  "P51": {"designator": "P51", "category": "P", "status": "H", "altitude": "Surface to 2500 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "ABQ2": {"designator": "ABQ-2", "category": "O", "status": "P", "altitude": "FL280 (28000 ft) to FL310 (31000 ft)", "effective": "2026-12-28 14:30Z to 2026-12-28 16:45Z"},
+  "AR602": {"designator": "AR602", "category": "B", "status": "P", "altitude": "9000 ft MSL to 17000 ft MSL", "effective": "2026-12-28 15:00Z to 2026-12-29 07:00Z"},
   "P47": {"designator": "P47", "category": "P", "status": "H", "altitude": "Surface to 4800 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "P73": {"designator": "P73", "category": "P", "status": "H", "altitude": "Surface to 1500 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "P50": {"designator": "P50", "category": "P", "status": "H", "altitude": "Surface to 3000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "P51": {"designator": "P51", "category": "P", "status": "H", "altitude": "Surface to 2500 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "P67": {"designator": "P67", "category": "P", "status": "H", "altitude": "Surface to 1000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "P49": {"designator": "P49", "category": "P", "status": "H", "altitude": "Surface to 2000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "P40": {"designator": "P40", "category": "P", "status": "H", "altitude": "Surface to 5000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
   "P205": {"designator": "P205", "category": "P", "status": "H", "altitude": "Surface to 4000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
   "P206": {"designator": "P206", "category": "P", "status": "H", "altitude": "Surface to 4000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
-  "P204": {"designator": "P204", "category": "P", "status": "H", "altitude": "Surface to 4000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"}
+  "P204": {"designator": "P204", "category": "P", "status": "H", "altitude": "Surface to 4000 ft MSL", "effective": "2026-01-02 17:00Z to 2026-12-31 23:59Z"},
+  "SNAKE MOA": {"designator": "SNAKE MOA", "category": "M", "status": "W", "altitude": "6000 ft MSL to FL180 (18000 ft)", "effective": "2026-12-28 16:00Z to 2026-12-28 20:00Z"},
+  "SNAKE LOW MOA": {"designator": "SNAKE LOW MOA", "category": "M", "status": "W", "altitude": "4000 ft MSL to 6000 ft MSL", "effective": "2026-12-28 16:00Z to 2026-12-28 20:00Z"}
 }

@@ -380,7 +380,7 @@ let buckets = {
 // Map each FIS-B product ID to its separate GeoJSON filename
 const PRODUCT_FILES = {
   8:   'notam_polygons.geojson',
-  11:  'gairmet_polygons.geojson',
+//  11:  'gairmet_polygons.geojson',
   14:  'gairmet_polygons.geojson',          // <-- Add your AIRMET GeoJSON file here
   63:  'nexrad_63.geojson',
   64:  'nexrad_64.geojson',
@@ -392,6 +392,19 @@ const PRODUCT_FILES = {
   101: 'lightning.geojson',
   103: 'lightning.geojson'
 };
+
+function deduplicateGairmetGeoJSON(rawJson) {
+  if (!rawJson || !Array.isArray(rawJson.features)) return rawJson;
+  const seen = new Set();
+  const uniqueFeatures = rawJson.features.filter(f => {
+    const p = f.properties || {};
+    const key = `${p.report_id ?? ''}|${p.hazard_id ?? ''}|${p.valid ?? ''}|${p.ring ?? ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { ...rawJson, features: uniqueFeatures };
+}
 
 function extractBoundsFromGeoJSON(geom) {
   if (!geom || !geom.coordinates) return null;
@@ -421,45 +434,96 @@ return {
 
 function parseSingleGeoJSON(data) {
   const features = (data && data.type === 'FeatureCollection' && Array.isArray(data.features))
-  ? data.features
-  : (Array.isArray(data) ? data : []);
+    ? data.features
+    : (Array.isArray(data) ? data : []);
   return features.map(f => {
     const props = f.properties || f;
     const bounds = f.geometry ? extractBoundsFromGeoJSON(f.geometry) : null;
     return Object.assign({}, props, bounds || {});
-});
+  });
+}
+
+function parseGeoJsonSafely(text) {
+  let trimmed = text.trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch (e) {
+    // 1. Fix missing comma between adjacent Feature objects ("} {" -> "}, {")
+    let repaired = trimmed.replace(/\}\s*\{\s*"type"\s*:\s*"Feature"/g, '},\n    {"type": "Feature"');
+
+    // 2. If multiple FeatureCollections were concatenated back-to-back, extract all Feature objects
+    if (repaired.indexOf('"FeatureCollection"') !== repaired.lastIndexOf('"FeatureCollection"')) {
+      const featureBlocks = [];
+      const parts = repaired.split(/\}\s*\{\s*"type"\s*:\s*"FeatureCollection"/);
+      for (let i = 0; i < parts.length; i++) {
+        let chunk = parts[i];
+        if (i > 0) chunk = '{"type": "FeatureCollection"' + chunk;
+        if (i < parts.length - 1) chunk = chunk + '}';
+        try {
+          const fc = JSON.parse(chunk);
+          if (fc && Array.isArray(fc.features)) featureBlocks.push(...fc.features);
+        } catch (_) {}
+      }
+      if (featureBlocks.length > 0) {
+        return { type: 'FeatureCollection', features: featureBlocks };
+      }
+    }
+
+    // 3. Salvage truncated trailing Feature up to the last complete Feature closing "}}"
+    const featureEndRegex = /\}\s*\}\s*(?=,|\s*\]|\s*$)/g;
+    let lastValidEnd = -1;
+    let match;
+    while ((match = featureEndRegex.exec(repaired)) !== null) {
+      lastValidEnd = match.index + match[0].length;
+    }
+    if (lastValidEnd !== -1) {
+      const salvaged = repaired.slice(0, lastValidEnd) + '\n  ]\n}';
+      return JSON.parse(salvaged);
+    }
+    throw e;
+  }
 }
 
 async function fetchFisbData() {
-  const next = { 63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [], lightning: [], notam: null, gairmet: null };
+  const next = {
+    63: [], 64: [], 70: [], 71: [], 84: [], 90: [], 91: [],
+    lightning: [],
+    notam: buckets?.notam || null,
+    gairmet: buckets?.gairmet || null
+  };
+
   const pids = Object.keys(PRODUCT_FILES).map(Number);
   const results = await Promise.allSettled(
     pids.map(async pid => {
-      const res = await fetch(PRODUCT_FILES[pid] + '?_=' + Date.now());
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
+      const file = PRODUCT_FILES[pid];
+      const res = await fetch(file + '?_=' + Date.now());
+      if (!res.ok) throw new Error(`${file} -> HTTP ${res.status}`);
+      const text = await res.text();
+      const json = parseGeoJsonSafely(text);
       return { pid, rawJson: json, records: parseSingleGeoJSON(json) };
     })
   );
 
- let loadedCount = 0;
+  let loadedCount = 0;
   for (const r of results) {
-    if (r.status === 'fulfilled') {
-      loadedCount++;
-      const { pid, rawJson, records } = r.value;
-      if (pid === 8) {
-        next.notam = rawJson;
-      } else if (pid === 11 || pid === 14) {
-        next.gairmet = rawJson;
-      } else if (pid === 101 || pid === 102 || pid === 103) {
-        next.lightning.push(...records);
-      } else if (next[pid]) {
-        next[pid] = records;
-      }
+    if (r.status === 'rejected') {
+      console.warn('[FIS-B Fetch]', r.reason?.message || r.reason);
+      continue;
+    }
+    loadedCount++;
+    const { pid, rawJson, records } = r.value;
+    if (pid === 8) {
+      next.notam = rawJson;
+    } else if (pid === 14) {
+      next.gairmet = deduplicateGairmetGeoJSON(rawJson);
+    } else if (pid === 101 || pid === 102 || pid === 103) {
+      next.lightning.push(...records);
+    } else if (next[pid]) {
+      next[pid] = records;
     }
   }
 
- if (loadedCount === 0) {
+   if (loadedCount === 0 && !buckets?.gairmet && !buckets?.notam) {
     statusEl.style.color = '#fa4';
     statusEl.textContent = 'Waiting for product .geojson files...';
     return;
@@ -556,7 +620,8 @@ function renderAll() {
         normStatusMap[cat + cleanKey] = st;
       }
     }
- activeSuaFeatures = staticSuaGeoJSON.features.filter(f => {
+ 
+    activeSuaFeatures = staticSuaGeoJSON.features.filter(f => {
       const p = f.properties || {};
       const normIdent = String(p.IDENT || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
       const normName  = String(p.NAME  || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
@@ -584,9 +649,6 @@ function getFeatureSelectKey(f, fallbackIdx) {
   return `${cat.toLowerCase()}:${baseId}:${p.facility ?? ''}:${p.sub_type ?? ''}`;
 }
 
-
-
-
  // 3. Populate Unified Dropdown (NOTAMs, TFRs, SIGMETs, G-AIRMETs + Active SUAs)
   notamSelectEl.innerHTML = '<option value="all">All Polygons (' + totalDropdownCount + ')</option>';
 
@@ -604,7 +666,8 @@ function getFeatureSelectKey(f, fallbackIdx) {
       selectKey += `:${dupCount}`;
     }
     f._selectKey = selectKey;
- const pts = p.vertices ?? (f.geometry?.coordinates?.[0]?.length || '?');
+ 
+    const pts = p.vertices ?? (f.geometry?.coordinates?.[0]?.length || '?');
     const fac = (p.facility && p.facility !== 'UNKNOWN' && p.facility !== 'SIGMET' && p.facility !== 'AIRMET')
       ? p.facility + ' '
       : '';
