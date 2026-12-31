@@ -1,5 +1,6 @@
 // Copyright 2015, Oliver Jowett <oliver@mutability.co.uk>
 
+#define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,7 +19,100 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+#define MAX_FISB_ITEMS 12
+
 static int lookup_station_name(const char *id, char *out, size_t out_sz);
+
+struct fisb_map_item {
+    char type[12];      // "METAR", "TAF", "NOTAM", "PIREP"
+    char station[16];   // ICAO / navaid ID
+    char raw[1024];
+    char decoded[2048];
+    double lat;
+    double lon;
+    time_t timestamp;
+};
+
+static struct fisb_map_item fisb_items[MAX_FISB_ITEMS];
+static int fisb_item_count = 0;
+
+static void json_escape(const char *src, char *dst, size_t dst_sz) {
+    size_t j = 0;
+    if (!src) { dst[0] = '\0'; return; }
+    for (size_t i = 0; src[i] != '\0' && j + 2 < dst_sz; i++) {
+        unsigned char c = (unsigned char)src[i];
+        if (c == '"' || c == '\\') {
+            dst[j++] = '\\';
+            dst[j++] = c;
+        } else if (c == '\n') {
+            dst[j++] = '\\';
+            dst[j++] = 'n';
+        } else if (c == '\r') {
+            continue;
+        } else if (c >= 32) {
+            dst[j++] = c;
+        }
+    }
+    dst[j] = '\0';
+}
+
+void fisb_record_report(const char *type, const char *station, const char *raw_text, const char *decoded_text, double lat, double lon) {
+    time_t now = time(NULL);
+    int target = -1;
+    for (int i = 0; i < fisb_item_count; i++) {
+        if (strcmp(fisb_items[i].type, type) == 0 && strcmp(fisb_items[i].station, station) == 0 && strcmp(type, "PIREP") != 0) {
+            target = i;
+            break;
+        }
+    }
+    if (target == -1) {
+        if (fisb_item_count < MAX_FISB_ITEMS) {
+            target = fisb_item_count++;
+        } else {
+            target = 0;
+            for (int i = 1; i < MAX_FISB_ITEMS; i++) {
+                if (fisb_items[i].timestamp < fisb_items[target].timestamp) target = i;
+            }
+        }
+    }
+   
+    snprintf(fisb_items[target].type, sizeof(fisb_items[target].type), "%s", type);
+    snprintf(fisb_items[target].station, sizeof(fisb_items[target].station), "%s", station);
+    snprintf(fisb_items[target].raw, sizeof(fisb_items[target].raw), "%s", raw_text ? raw_text : "");
+    snprintf(fisb_items[target].decoded, sizeof(fisb_items[target].decoded), "%s", decoded_text ? decoded_text : "");
+    fisb_items[target].lat = lat;
+    fisb_items[target].lon = lon;
+    fisb_items[target].timestamp = now;
+}
+
+void fisb_flush_json(const char *filepath) 
+{
+    char tmp_path[256];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", filepath);
+    FILE *fp = fopen(tmp_path, "w");
+    if (!fp) return;
+
+    time_t now = time(NULL);
+    fprintf(fp, "{\n  \"updated\": %ld,\n  \"reports\": [\n", (long)now);
+    int first = 1;
+    char esc_raw[2048];
+    char esc_dec[4096];
+    for (int i = 0; i < fisb_item_count; i++) {
+        if (now - fisb_items[i].timestamp > 7200) continue;
+        json_escape(fisb_items[i].raw, esc_raw, sizeof(esc_raw));
+        json_escape(fisb_items[i].decoded, esc_dec, sizeof(esc_dec));
+        if (!first) fprintf(fp, ",\n");
+        fprintf(fp, "    {\"type\":\"%s\",\"station\":\"%s\",\"lat\":%.5f,\"lon\":%.5f,\"ts\":%ld,\"raw\":\"%s\",\"decoded\":\"%s\"}",
+                fisb_items[i].type, fisb_items[i].station,
+                fisb_items[i].lat, fisb_items[i].lon,
+                (long)fisb_items[i].timestamp, esc_raw, esc_dec);
+        first = 0;
+    }
+
+    fprintf(fp, "\n  ]\n}\n");
+    fclose(fp);
+    rename(tmp_path, filepath);
+}
 
 static void uat_decode_hdr(uint8_t *frame, struct uat_adsb_mdb *mdb)
 {
@@ -613,10 +707,10 @@ static void display_generic_data(uint8_t *data, uint16_t length, FILE *to)
 {
     unsigned i;
 
-// fprintf(stderr, "%s", *data);
-
-   fprintf(to, " Data:              ");
-   for (i = 0; i < length; i += 16) {
+    // fprintf(stderr, "%s", *data);
+   
+    fprintf(to, " Data:              ");
+    for (i = 0; i < length; i += 16) {
         unsigned j;
         
         if (i > 0)
@@ -639,7 +733,7 @@ static void display_generic_data(uint8_t *data, uint16_t length, FILE *to)
 
 static void extract_sigmet_clause(const char *src, const char *key, char *dst, size_t dst_len)
 {
- if (!dst || dst_len == 0) {
+    if (!dst || dst_len == 0) {
         return;
     }
 
@@ -778,7 +872,7 @@ static const char *dlac_alphabet = "\x03" "ABCDEFGHIJKLMNOPQRSTUVWXYZ\x1A\t\x1E\
 static const char *decode_dlac(const uint8_t *data, unsigned bytelen)
 {
     static char buf[1024];
-   const uint8_t *end = data + bytelen;
+    const uint8_t *end = data + bytelen;
     char *p = buf;
     int step = 0;
     int tab = 0;
@@ -926,7 +1020,8 @@ static const char *get_fisb_product_format(uint16_t product_id)
     }
 }
 
-static void expand_wx_token(const char *code, char *out, size_t out_size) {
+static void expand_wx_token(const char *code, char *out, size_t out_size) 
+{
     const char *p = code;
     const char *intensity = "";
     const char *desc = "";
@@ -1642,7 +1737,7 @@ static void flush_icing_cache_geojson(const char *geojson_path, time_t now)
 // Purge expired blocks and write the full active mosaic atomically to GeoJSON
 static void flush_nexrad_cache_geojson(const char *geojson_path, uint16_t target_product_id, time_t now) 
 {
-if (!geojson_path || geojson_path[0] == '\0') return;
+    if (!geojson_path || geojson_path[0] == '\0') return;
 
     char tmp_path[512];
     snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", geojson_path);
@@ -1663,9 +1758,9 @@ if (!geojson_path || geojson_path[0] == '\0') return;
             nexrad_cache[i].active = 0;
             continue;
         }
-
-    /* Fast skip if all 128 bins are 0 */
-    if (memcmp(nexrad_cache[i].bins, zero_bins, 128) == 0) continue;
+    
+        /* Fast skip if all 128 bins are 0 */
+        if (memcmp(nexrad_cache[i].bins, zero_bins, 128) == 0) continue;
         double latN, lonW, latSize, lonSize;
         nexrad_block_location(nexrad_cache[i].block_id,
                               nexrad_cache[i].scale_factor,
@@ -1724,37 +1819,35 @@ if (!geojson_path || geojson_path[0] == '\0') return;
 
 static void decode_fisb_nexrad_apdu(uint16_t product_id, const uint8_t *data, size_t len,
                                     const char *geojson_path, time_t now) 
-    {   
-        size_t offset = 0;
-        uint32_t block_stride = (product_id == 64) ? 5 : 1;
+{   
+    size_t offset = 0;
+    uint32_t block_stride = (product_id == 64) ? 5 : 1;
     
-        while (offset + 3 <= len) {
+    while (offset + 3 <= len) {
+        uint32_t hdr = ((uint32_t)data[offset] << 16) |
+        ((uint32_t)data[offset + 1] << 8) |
+        (uint32_t)data[offset + 2];
         
-            uint32_t hdr = ((uint32_t)data[offset] << 16) |
-            ((uint32_t)data[offset + 1] << 8) |
-            (uint32_t)data[offset + 2];
-        
-            offset += 3;
-            int is_rle        = (hdr >> 23) & 0x01;
-            int scale_factor  = (hdr >> 21) & 0x03;
-            int south_hemi    = (product_id == 64) ? 0 : ((hdr >> 20) & 0x01);
-            uint32_t block_id = hdr & 0xFFFFF;
-
-        
-            if (is_rle) {
-            
-                uint8_t bins[128] = {0};
-                int bin_idx = 0;
-            
-                while (offset < len && bin_idx < 128) {
-                    uint8_t byte      = data[offset++];
-                    uint8_t run_len   = (byte >> 3) + 1;
-                    uint8_t intensity = byte & 0x07;
+        offset += 3;
+        int is_rle        = (hdr >> 23) & 0x01;
+        int scale_factor  = (hdr >> 21) & 0x03;
+        int south_hemi    = (product_id == 64) ? 0 : ((hdr >> 20) & 0x01);
+        uint32_t block_id = hdr & 0xFFFFF;
+       
+        if (is_rle) {
+            uint8_t bins[128] = {0};
+            int bin_idx = 0;
                 
-                    for (int r = 0; r < run_len && bin_idx < 128; r++) {
-                        bins[bin_idx++] = intensity;
-                    }
+            while (offset < len && bin_idx < 128) {
+                uint8_t byte      = data[offset++];
+                uint8_t run_len   = (byte >> 3) + 1;
+                uint8_t intensity = byte & 0x07;
+                    
+                for (int r = 0; r < run_len && bin_idx < 128; r++) {
+                    bins[bin_idx++] = intensity;
+                }
             }
+            
             cache_upsert_nexrad_block(product_id, block_id, scale_factor, south_hemi, bins, now);
         } else {
             if (offset >= len) break;
@@ -1808,6 +1901,7 @@ static void cache_upsert_icing_block(uint32_t block_id, int altitude_ft,
                 memcpy(icing_cache[i].sld, sld, 128);
                 return;
             }
+            
             if (icing_cache[i].updated < oldest_time) {
                 oldest_time = icing_cache[i].updated;
                 oldest_idx = i;
@@ -2025,7 +2119,7 @@ static void flush_turb_cache_geojson(const char *geojson_path, time_t now)
 
 static void decode_fisb_turbulence(uint16_t product_id, const uint8_t *data, size_t len,const char *turb_geojson_path, time_t now) 
 {
- size_t offset = 0;
+    size_t offset = 0;
 
     while (offset + 3 <= len) {
         uint32_t hdr = ((uint32_t)data[offset] << 16) |
@@ -2219,7 +2313,7 @@ static void flush_cloudtop_cache_geojson(const char *geojson_path, time_t now)
 
 static void decode_fisb_cloudtops(const uint8_t *data, size_t len,const char *cloudtop_geojson_path, time_t now) 
 {
- size_t offset = 0;
+    size_t offset = 0;
 
     while (offset + 3 <= len) {
         uint32_t hdr = ((uint32_t)data[offset] << 16) |
@@ -2288,7 +2382,7 @@ typedef struct {
 static lightning_block_t lightning_cache[MAX_LIGHTNING_BLOCKS];
 
 static void cache_upsert_lightning_block(uint16_t product_id, uint32_t block_id,int scale_factor, const uint8_t *bins,time_t now)
- {
+{
     int free_idx = -1;
     int oldest_idx = 0;
     time_t oldest_time = lightning_cache[0].updated;
@@ -2310,7 +2404,7 @@ static void cache_upsert_lightning_block(uint16_t product_id, uint32_t block_id,
             free_idx = i;
         }
     }
-
+    
     int target = (free_idx != -1) ? free_idx : oldest_idx;
     lightning_cache[target].active = 1;
     lightning_cache[target].product_id = product_id;
@@ -2320,7 +2414,8 @@ static void cache_upsert_lightning_block(uint16_t product_id, uint32_t block_id,
     memcpy(lightning_cache[target].bins, bins, 128);
 }
 
-static void flush_lightning_cache_geojson(const char *geojson_path, time_t now) {
+static void flush_lightning_cache_geojson(const char *geojson_path, time_t now) 
+{
     if (!geojson_path || geojson_path[0] == '\0') return;
 
     char tmp_path[512];
@@ -2536,7 +2631,8 @@ static const pirep_contraction_t PIREP_REMARK_DICT[] = {
     {NULL,    NULL}
 };
 
-static const char *lookup_remark_token(const char *tok) {
+static const char *lookup_remark_token(const char *tok) 
+{
     for (size_t i = 0; PIREP_REMARK_DICT[i].code != NULL; i++) {
         if (strcmp(tok, PIREP_REMARK_DICT[i].code) == 0) {
             return PIREP_REMARK_DICT[i].desc;
@@ -2607,7 +2703,7 @@ static void print_pirep_icing(const char *ic, FILE *to) {
  
 static void print_pirep_sky(const char *sk, FILE *to) 
 {
-   if (strncmp(sk, "BASE ", 5) == 0 && isdigit((unsigned char)sk[5])) {
+    if (strncmp(sk, "BASE ", 5) == 0 && isdigit((unsigned char)sk[5])) {
         fprintf(to, "    Sky Cover: Bases at %d ft (%s)\n", atoi(sk + 5) * 100, sk);
         return;
     }
@@ -2687,7 +2783,8 @@ static void print_pirep_sky(const char *sk, FILE *to)
     free(copy);
 }
 
-static void print_pirep_wx(const char *wx, FILE *to) {
+static void print_pirep_wx(const char *wx, FILE *to) 
+{
     char *copy = strdup(wx);
     if (!copy) {
         fprintf(to, "    Flight Weather: %s\n", wx);
@@ -2731,7 +2828,7 @@ static void print_pirep_wx(const char *wx, FILE *to) {
 
 static void print_pirep_location(const char *ov, FILE *to) 
 {
-  while (*ov == ' ') ov++;
+    while (*ov == ' ') ov++;
     size_t len = strlen(ov);
     while (len > 0 && isspace((unsigned char)ov[len - 1])) {
         len--;
@@ -2787,6 +2884,7 @@ static void print_pirep_wind(const char *wv, FILE *to)
     while (*wv == ' ') wv++;
  
     int dir = 0, spd = 0, gust = 0;
+
     // Standard 5- or 6-digit wind: DDDSS or DDDSSS, with optional Ggg / Gggg and KT
     if (strlen(wv) >= 5 && isdigit((unsigned char)wv[0]) &&
         isdigit((unsigned char)wv[1]) && isdigit((unsigned char)wv[2])) {
@@ -3082,8 +3180,7 @@ static void decode_winds_aloft_text(const char *raw_fd, FILE *to)
             continue;
         }
 
-         // Station data line (e.g., "JFK   2718 2824-02 2931-08 ...")
-
+        // Station data line (e.g., "JFK   2718 2824-02 2931-08 ...")
         char *station = strtok_r(line, " \t", &tok_save);
         if (station && strlen(station) >= 3 && strlen(station) <= 4 && isalpha((unsigned char)*station)) {
             fprintf(to, "    Station %s:\n", station);
@@ -3758,7 +3855,6 @@ static const char *compute_flight_category(const char *raw_text)
 static void parse_metar_remarks(char **saveptr, const char **station_type, double *temp_c, double *dewp_c,
                                int *has_temp, int *has_dewp, char *extra_rmk, size_t extra_sz)
 {
-
     char *rmk_tok;
     size_t pos = 0;
     if (extra_rmk && extra_sz > 0) extra_rmk[0] = '\0';
@@ -4898,8 +4994,8 @@ static uint8_t normalize_prod_group(uint8_t product_id) {
 }
 
 static notam_entry_t *notam_cache_get_or_create(uint8_t product_id, uint16_t report_num) {
-
-  static bool loaded = false;
+  
+    static bool loaded = false;
     if (!loaded) {
         notam_cache_load();
         loaded = true;
@@ -4979,6 +5075,53 @@ static void fprint_json_escaped(FILE *fp, const char *s) {
     fputc('"', fp);
 }
 
+static const char *infer_hazard_from_entry(const notam_entry_t *e)
+{
+    if (!e || !e->has_text || e->text[0] == '\0') {
+        return "Unknown";
+    }
+
+    /* 1. Check for bracketed hazard tag already set by decode_twgo_overlay_geojson */
+    if (strstr(e->text, "[Convective]"))          return "Convective";
+    if (strstr(e->text, "[Turbulence High]"))     return "Turbulence High";
+    if (strstr(e->text, "[Turbulence Low]"))      return "Turbulence Low";
+    if (strstr(e->text, "[Turbulence]"))          return "Turbulence";
+    if (strstr(e->text, "[Icing]"))               return "Icing";
+    if (strstr(e->text, "[IFR]"))                 return "IFR";
+    if (strstr(e->text, "[Mountain Obscuration]"))return "Mountain Obscuration";
+    if (strstr(e->text, "[Low-Level Wind Shear]"))return "Low-Level Wind Shear";
+    if (strstr(e->text, "[Strong Surface Winds]"))return "Strong Surface Winds";
+    if (strstr(e->text, "[Freezing Level]"))      return "Freezing Level";
+    if (strstr(e->text, "[Volcanic Ash]"))        return "Volcanic Ash";
+    if (strstr(e->text, "[Dust / Sand Storm]"))   return "Dust / Sand Storm";
+    if (strstr(e->text, "[Mountain Wave]"))       return "Mountain Wave";
+    if (strstr(e->text, "[Tropical Cyclone]"))    return "Tropical Cyclone";
+
+    /* 2. Fallback: parse standard ICAO/NWS keywords from DLAC SIGMET / AIRMET text */
+    if (e->raw_pid == 11 || e->raw_pid == 12 || e->raw_pid == 14) {
+        if (strstr(e->text, "TS") || strstr(e->text, "CONVECTIVE") || strstr(e->text, "SQLN"))
+            return "Convective";
+        if (strstr(e->text, "TURB"))
+            return "Turbulence";
+        if (strstr(e->text, "ICE") || strstr(e->text, "ICING") || strstr(e->text, "FZRA"))
+            return "Icing";
+        if (strstr(e->text, "LLWS"))
+            return "Low-Level Wind Shear";
+        if (strstr(e->text, "MT OBSC") || strstr(e->text, "MTN OBSCN"))
+            return "Mountain Obscuration";
+        if (strstr(e->text, "IFR") || strstr(e->text, "CIG BLW"))
+            return "IFR";
+        if (strstr(e->text, "VA ") || strstr(e->text, "VOLCANIC ASH"))
+            return "Volcanic Ash";
+        if (strstr(e->text, "MTW") || strstr(e->text, "MOUNTAIN WAVE"))
+            return "Mountain Wave";
+        if (strstr(e->text, "TC ") || strstr(e->text, "TROPICAL CYCLONE") || strstr(e->text, "HURRICANE"))
+            return "Tropical Cyclone";
+    }
+
+    return (e->raw_pid == 13) ? "SUA" : "NOTAM";
+}
+
 static void flush_notam_geojson(const char *filename) 
 {
     FILE *fp = fopen(filename, "w");
@@ -4995,13 +5138,16 @@ static void flush_notam_geojson(const char *filename)
         first = false;
 
         const char *cat = (e->raw_pid == 11 || e->raw_pid == 14) ? "GAIRMET" :
-                  (e->raw_pid == 12)                         ? "SIGMET"  :
-                  (e->raw_pid == 13)                         ? "SUA"     :
-                  (e->raw_pid == 15)                         ? "CWAG"    : "NOTAM";
+                          (e->raw_pid == 12)                     ? "SIGMET"  :
+                          (e->raw_pid == 13)                     ? "SUA"     :
+                          (e->raw_pid == 15)                     ? "CWAG"    : "NOTAM";
+
+        const char *haz = infer_hazard_from_entry(e);
 
         fprintf(fp, "    {\n      \"type\": \"Feature\",\n      \"properties\": {\n");
         fprintf(fp, "        \"product_id\": %u,\n", e->raw_pid);
         fprintf(fp, "        \"category\": \"%s\",\n", cat);
+        fprintf(fp, "        \"hazard\": \"%s\",\n", haz);
         fprintf(fp, "        \"file_id\": %u,\n", e->report_num);
         fprintf(fp, "        \"report_id\": %u,\n", e->report_num);
         fprintf(fp, "        \"vertices\": %zu,\n", e->vert_count);
@@ -5045,6 +5191,85 @@ static void flush_notam_geojson(const char *filename)
     fprintf(fp, "\n  ]\n}\n");
     fclose(fp);
     notam_cache_save();
+}
+
+static const char *gairmet_hazard_name(uint8_t hazard_id) {
+    switch (hazard_id) {
+        case 1:  return "Icing";
+        case 2:  return "Turbulence (Low)";
+        case 3:  return "Turbulence (High)";
+        case 4:  return "IFR";
+        case 5:  return "Mountain Obscuration";
+        case 6:  return "Surface Winds";
+        case 7:  return "Low-Level Wind Shear";
+        case 8:  return "Freezing Level";
+        case 9:  return "Multiple Freezing Levels";
+        case 10: return "Turbulence";
+        default: return "Unknown";
+    }
+}
+
+static const char *sigmet_hazard_name(uint8_t hazard_id) {
+    switch (hazard_id) {
+        case 1:  return "Convective";
+        case 2:  return "Turbulence";
+        case 3:  return "Icing";
+        case 4:  return "Dust / Sand Storm";
+        case 5:  return "Volcanic Ash";
+        case 6:  return "Mountain Wave";
+        case 7:  return "Tropical Cyclone";
+        case 8:  return "Radioactive Cloud";
+        case 9:  return "Other / Squall Line";
+        default: return "Unknown";
+    }
+}
+
+static char last_sigmet_text[2048] = {0};
+static char last_airmet_text[2048] = {0};
+
+static void attach_twgo_text_to_cache(uint8_t product_id, uint16_t file_id, const char *text)
+{
+    if (!text || !text[0]) return;
+
+    if (product_id == 12) {
+        snprintf(last_sigmet_text, sizeof(last_sigmet_text), "%s", text);
+    } else if (product_id == 11) {
+        snprintf(last_airmet_text, sizeof(last_airmet_text), "%s", text);
+    }
+
+    uint8_t group = normalize_prod_group(product_id);
+    bool updated = false;
+
+    for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
+        notam_entry_t *e = &notam_cache[i];
+        if (!e->in_use || e->prod_group != group || !e->has_poly) continue;
+
+        /* Match by upper byte of rec_id (e.g., file_id 0x00FF -> rec_id 0xFF0D) or placeholder text */
+        bool id_match = (file_id != 0 && ((e->report_num >> 8) == (file_id & 0xFF)));
+        bool needs_dlac = (strstr(e->text, "(sub 0x") != NULL);
+
+        if (id_match || needs_dlac) {
+            /* Keep the [Hazard] header prefix if present, then append the full bulletin */
+            char header[128] = {0};
+            char *nl = strchr(e->text, '\n');
+            if (nl) {
+                size_t hlen = (size_t)(nl - e->text);
+                if (hlen >= sizeof(header)) hlen = sizeof(header) - 1;
+                memcpy(header, e->text, hlen);
+                header[hlen] = '\0';
+            } else {
+                snprintf(header, sizeof(header), "%s", e->text);
+            }
+
+            snprintf(e->text, sizeof(e->text), "%s\n%s", header, text);
+            e->has_text = true;
+            updated = true;
+        }
+    }
+
+    if (updated) {
+        flush_notam_geojson("notam_polygons.geojson");
+    }
 }
 
 static size_t extract_text_sigmet_coords(const char *txt, double *lats, double *lons, size_t max_pts)
@@ -5110,11 +5335,16 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
             continue;
         }
 
-        uint16_t rec_id  = is_fmt8_8210
-                           ? (((uint16_t)bin[offset + 5] << 8) | bin[offset + 6])
-                           : (((uint16_t)bin[offset + 8] << 8) | bin[offset + 9]);
-        uint8_t  subtype = is_fmt8_8210 ? bin[offset + 8] : bin[offset + 14];
-        uint8_t  num_pts = bin[offset + 16];
+        uint16_t rec_id    = is_fmt8_8210
+                             ? (((uint16_t)bin[offset + 5] << 8) | bin[offset + 6])
+                             : (((uint16_t)bin[offset + 8] << 8) | bin[offset + 9]);
+        uint8_t  hazard_id = is_fmt8_8210 ? (bin[offset + 7] & 0x0F) : (bin[offset + 13] & 0x0F);
+        uint8_t  subtype   = is_fmt8_8210 ? bin[offset + 8] : bin[offset + 14];
+        uint8_t  num_pts   = bin[offset + 16];
+
+         const char *haz_name = (product_id == 12)
+                               ? sigmet_hazard_name(hazard_id)
+                               : gairmet_hazard_name(hazard_id);
 
         uint8_t s_mon = bin[offset + 17], s_day = bin[offset + 18];
         uint8_t s_hr  = bin[offset + 19], s_min = bin[offset + 20];
@@ -5207,11 +5437,13 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
                     "\"product_name\":\"%s\","
                     "\"record_id\":\"0x%04X\","
                     "\"subtype\":\"0x%02X\","
+                    "\"hazard_id\":%u,"
+                    "\"hazard\":\"%s\","
                     "\"valid_start\":\"%02u-%02uT%02u:%02uZ\","
                     "\"valid_end\":\"%02u-%02uT%02u:%02uZ\""
                     "},",
                     product_id, get_fisb_product_name(product_id),
-                    rec_id, subtype,
+                    rec_id, subtype, hazard_id, haz_name,
                     s_mon, s_day, s_hr, s_min,
                     e_mon, e_day, e_hr, e_min);
 
@@ -5259,19 +5491,29 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
                 memcpy(entry->lons, g_lons, cache_pts * sizeof(double));
                 entry->has_poly    = true;
                 snprintf(entry->facility, sizeof(entry->facility), "%s",
-                         (product_id == 11) ? "AIRMET" : "SIGMET");
+                (product_id == 11) ? "AIRMET" : "SIGMET");
 
-                if (decoded_text && decoded_text[0] != '\0') {
+                const char *use_text = (decoded_text && decoded_text[0] != '\0')
+                ? decoded_text
+                : ((product_id == 12) ? last_sigmet_text : last_airmet_text);
+
+ 
+                /* Don't overwrite an already-attached bulletin with a blank graphical refresh */
+                bool already_has_bulletin = (entry->has_text && strchr(entry->text, '\n') != NULL);
+
+ 
+                if (use_text && use_text[0] != '\0') {
                     snprintf(entry->text, sizeof(entry->text),
-                             "%s 0x%04X | Valid: %02u-%02uT%02u:%02uZ to %02u-%02uT%02u:%02uZ\n%s",
+                             "%s 0x%04X [%s] | Valid: %02u-%02uT%02u:%02uZ to %02u-%02uT%02u:%02uZ\n%.1900s",
                              (product_id == 11) ? "AIRMET" : "SIGMET",
-                             rec_id, s_mon, s_day, s_hr, s_min, e_mon, e_day, e_hr, e_min,
-                             decoded_text);
-                } else {
+                             rec_id, haz_name, s_mon, s_day, s_hr, s_min, e_mon, e_day, e_hr, e_min,
+                             use_text);
+                
+                            } else if (!already_has_bulletin) {
                     snprintf(entry->text, sizeof(entry->text),
-                             "%s 0x%04X (sub 0x%02X) | Valid: %02u-%02uT%02u:%02uZ to %02u-%02uT%02u:%02uZ",
+                             "%s 0x%04X [%s] (sub 0x%02X) | Valid: %02u-%02uT%02u:%02uZ to %02u-%02uT%02u:%02uZ",
                              (product_id == 11) ? "AIRMET" : "SIGMET",
-                             rec_id, subtype, s_mon, s_day, s_hr, s_min, e_mon, e_day, e_hr, e_min);
+                             rec_id, haz_name, subtype, s_mon, s_day, s_hr, s_min, e_mon, e_day, e_hr, e_min);
                 }
                 entry->has_text = true;
                 need_flush = true;
@@ -5281,14 +5523,15 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
         offset += rec_bytes;
     }
 
-    if (feature_count > 0) {
+     if (feature_count > 0) {
         fprintf(to, "]}\n");
-    } else {
+    } else if (!(bin_len >= 2 && bin[0] == 0x22 && bin[1] == 0x10)) {
         fprintf(to, "   [DEBUG TWGO no 0x82..0x10 match (%zu bytes): ", bin_len);
         for (size_t i = 0; i < bin_len && i < 64; i++) {
             fprintf(to, "%02X ", bin[i]);
         }
         fprintf(to, "]\n");
+    
     }
     if (need_flush) {
         flush_notam_geojson("notam_polygons.geojson");
@@ -5300,13 +5543,20 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
 #define MAX_GAIRMET_CACHE 64
 #define GAIRMET_TTL_SEC   2700  /* Expire G-AIRMETs not re-broadcast within 45 minutes */
 
+#define MAX_GAIRMET_VERTS 512
+
 typedef struct {
-    bool active;
+    bool     active;
     uint16_t report_id;
-    uint8_t hazard_id;
-    char valid_str[64];
-    time_t last_seen;
-    char features_json[32768];
+    uint8_t  hazard_id;
+    uint8_t  alt_ref;
+    int      alt_base_ft;
+    int      alt_top_ft;
+    char     valid_str[64];
+    time_t   last_seen;
+    size_t   vert_count;
+    double   lats[MAX_GAIRMET_VERTS];
+    double   lons[MAX_GAIRMET_VERTS];
 } gairmet_cache_entry_t;
 
 static gairmet_cache_entry_t gairmet_cache[MAX_GAIRMET_CACHE];
@@ -5314,7 +5564,7 @@ static gairmet_cache_entry_t gairmet_cache[MAX_GAIRMET_CACHE];
 static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
 {
     int any_decoded = 0;
-     
+
     while (rem >= 31) {
         /* Auto-align if a 1..8 byte prefix/separator precedes Format 5 (0x5x) or Format 8 (0x82) */
         if (((p[0] >> 4) & 0x0F) != 5 && p[0] != 0x82) {
@@ -5330,14 +5580,14 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
                 rem -= found_skip;
             }
         }
-          
+
         size_t geo_start = 0;
         size_t declared_verts = 0;
         uint8_t hazard_id = 0;
         uint16_t report_id = 0;
         uint16_t alt_qual = 0;
         size_t ts_off = 0;
- 
+          
         if (rem >= 34 && p[0] == 0x82 &&
             p[20] >= 1 && p[20] <= 12 && p[21] >= 1 && p[21] <= 31 &&
             p[24] >= 1 && p[24] <= 12 && p[25] >= 1 && p[25] <= 31) {
@@ -5388,21 +5638,23 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             fprintf(to, "]\n");
             break;
         }
-           
-        const char *haz_name = "Unknown";
-        switch (hazard_id) {
-            case 1: haz_name = "IFR / Mountain Obscuration"; break;
-            case 2: haz_name = "Turbulence"; break;
-            case 3: haz_name = "Icing"; break;
-            case 4: haz_name = "Mountain Obscuration"; break;
-            case 5: haz_name = "Low-Level Wind Shear / Surface Wind"; break;
-            case 6: haz_name = "Freezing Level"; break;
-        }
-
+      
+        const char *haz_name = gairmet_hazard_name(hazard_id);
+ 
         uint8_t alt_ref  = (alt_qual >> 12) & 0x0F;
         uint8_t alt_hi_6 = (alt_qual >> 6)  & 0x3F;
         uint8_t alt_lo_6 =  alt_qual        & 0x3F;
 
+        int alt_base_ft = 0;
+        int alt_top_ft  = 0;
+        if (alt_ref == 0 || alt_ref == 1) {
+            alt_base_ft = (int)alt_lo_6 * 1000;
+            alt_top_ft  = (alt_hi_6 == 0x3F || alt_hi_6 == 0) ? 99900 : ((int)alt_hi_6 * 1000);
+            if (hazard_id == 1 || hazard_id == 5 || hazard_id == 7) {
+                alt_base_ft = 0;
+            }
+        }
+      
         char valid_str[64] = "N/A";
         if (p[ts_off] >= 1 && p[ts_off] <= 12 && p[ts_off + 1] >= 1 && p[ts_off + 1] <= 31) {
             snprintf(valid_str, sizeof(valid_str), "%02u/%02u %02u:%02uZ to %02u/%02u %02u:%02uZ",
@@ -5417,10 +5669,10 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
 
         fprintf(to, " G-AIRMET (Report ID: %u, Hazard: %s [%u]):\n",
                 report_id, haz_name, hazard_id);
-        fprintf(to, "  Altitude/Qual: 0x%04X (Ref: %u, Lo: %u00 ft, Hi: %s)\n",
-                alt_qual, alt_ref, alt_lo_6, (alt_hi_6 == 0x3F) ? "UNL" : "capped");
+        fprintf(to, "  Altitude/Qual: 0x%04X (Ref: %u, Base: %d ft, Top: %s)\n",
+                alt_qual, alt_ref, alt_base_ft, (alt_top_ft >= 99900) ? "UNL" : "capped");
         fprintf(to, "  Valid Time:    %s\n", valid_str);
-   
+
         /* Find existing slot for (report_id, hazard_id, valid_str) or allocate a free/oldest slot */
         time_t now = time(NULL);
         int slot = -1;
@@ -5449,41 +5701,43 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
         if (slot == -1) slot = oldest_slot;
 
         gairmet_cache_entry_t *entry = &gairmet_cache[slot];
-        bool same_msg_append = (any_decoded > 0 && entry->active &&
-                                entry->report_id == report_id &&
-                                entry->hazard_id == hazard_id &&
-                                strcmp(entry->valid_str, valid_str) == 0);
-        entry->active = true;
-        entry->report_id = report_id;
-        entry->hazard_id = hazard_id;
-        snprintf(entry->valid_str, sizeof(entry->valid_str), "%s", valid_str);
-        entry->valid_str[sizeof(entry->valid_str) - 1] = '\0';
-        entry->last_seen = now;
-        
-                                
-        if (!same_msg_append) {
-            entry->features_json[0] = '\0';
+        bool is_existing = (entry->active &&
+                            entry->report_id == report_id &&
+                            entry->hazard_id == hazard_id &&
+                            strcmp(entry->valid_str, valid_str) == 0);
+       
+
+        if (!is_existing) {
+            memset(entry, 0, sizeof(*entry));
+            entry->active      = true;
+            entry->report_id   = report_id;
+            entry->hazard_id   = hazard_id;
+            entry->alt_ref     = alt_ref;
+            entry->alt_base_ft = alt_base_ft;
+            entry->alt_top_ft  = alt_top_ft;
+            snprintf(entry->valid_str, sizeof(entry->valid_str), "%s", valid_str);
+        } else if (alt_top_ft > 0 && entry->alt_top_ft == 0) {
+            /* Update altitude if a later frame carries a valid MSL/AGL altitude block */
+            entry->alt_ref     = alt_ref;
+            entry->alt_base_ft = alt_base_ft;
+            entry->alt_top_ft  = alt_top_ft;
         }
-      
-        /* Format this report's Feature(s) into entry->features_json */
-        char *buf = entry->features_json;
-        size_t cap = sizeof(entry->features_json);
-        size_t used = strlen(buf);
- 
+        entry->last_seen = now;
+
+        /* Unpack incoming vertices into temporary arrays */
+        double chunk_lats[128];
+        double chunk_lons[128];
+        size_t chunk_cnt = 0;
+
+
         fprintf(to, "  Polygon Geometry (offset=%zu, vertices=%zu):\n", geo_start, total_verts);
-        size_t poly_idx = 0;
-        size_t vert_in_ring = 0;
-        size_t feature_start_used = used;
-        double start_lat = 0.0, start_lon = 0.0;
-        bool skip_dup_ring = false;
- 
-        for (size_t i = 0; i < total_verts; i++) {
+        for (size_t i = 0; i < total_verts && chunk_cnt < 128; i++) {
             const uint8_t *vp = p + geo_start + (i * 6);
             uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
                            ((uint64_t)vp[2] << 24) | ((uint64_t)vp[3] << 16) |
                            ((uint64_t)vp[4] << 8)  |  (uint64_t)vp[5];
 
-            uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
+             uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
             int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
 
             uint32_t lat_u = (uint32_t)((v48 >> 8) & 0xFFFFF);
@@ -5494,63 +5748,46 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             if (lon > 0.0) lon -= 180.0;
 
             fprintf(to, "   Vertex %2zu: %.5f, %.5f (flag=0x%02X)\n", i + 1, lat, lon, vp[5]);
-
-            if (vert_in_ring == 0) {
-                feature_start_used = used;
-                start_lat = lat;
-                start_lon = lon;
-             
-                /* Skip if this exact ring starting coordinate already exists in entry->features_json */
-                char first_coord[48];
-                snprintf(first_coord, sizeof(first_coord), "[%.5f, %.5f]", start_lon, start_lat);
-                skip_dup_ring = (used > 0 && strstr(buf, first_coord) != NULL);
-
-                if (!skip_dup_ring && used < cap) {
-                    int n = snprintf(buf + used, cap - used,
-                        "%s    {\n      \"type\": \"Feature\",\n"
-                        "      \"properties\": {\"category\": \"GAIRMET\", \"report_id\": %u, \"hazard_id\": %u, \"hazard\": \"%s\", \"valid\": \"%s\", \"ring\": %zu},\n"
-                        "      \"geometry\": {\"type\": \"Polygon\", \"coordinates\": [[\n",
-                        (used > 0) ? ",\n" : "", report_id, hazard_id, haz_name, valid_str, poly_idx + 1);
-                    if (n > 0) used += (size_t)n;
-                }
-            }
-
-            if (!skip_dup_ring && used < cap) {
-                int n = snprintf(buf + used, cap - used, "        [%.5f, %.5f]", lon, lat);
-                if (n > 0) used += (size_t)n;
-            }
-            vert_in_ring++;
-    
-            bool closed = (vert_in_ring >= 4 && fabs(lat - start_lat) < 0.0005 && fabs(lon - start_lon) < 0.0005);
-            if (closed || i + 1 == total_verts) {
-                if (!skip_dup_ring) {
-                    if (!closed && used < cap) {
-                        int n = snprintf(buf + used, cap - used, ",\n        [%.5f, %.5f]", start_lon, start_lat);
-                        if (n > 0) used += (size_t)n;
-                    }
-                    if (used < cap) {
-                        int n = snprintf(buf + used, cap - used, "\n      ]]}\n    }");
-                        if (n > 0) used += (size_t)n;
-                    }
-                    if (used >= cap) {
-                        /* Roll back truncated Feature so JSON always stays 100% valid */
-                        buf[feature_start_used] = '\0';
-                        used = feature_start_used;
-                        break;
-                    }
-                    poly_idx++;
-                }
-                vert_in_ring = 0;
-                skip_dup_ring = false;
-            } else if (!skip_dup_ring && used < cap) {
-                int n = snprintf(buf + used, cap - used, ",\n");
-                if (n > 0) used += (size_t)n;
-            }
+            chunk_lats[chunk_cnt] = lat;
+            chunk_lons[chunk_cnt] = lon;
+            chunk_cnt++;
         }
  
-        any_decoded++;
-        fprintf(to, "  [Queued %zu polygon(s) for Report ID %u]\n", poly_idx, report_id);
+        /* Check if this exact chunk is already cached (avoid duplicate re-broadcasts) */
+        bool already_cached = false;
+        if (chunk_cnt > 0 && entry->vert_count >= chunk_cnt) {
+            for (size_t k = 0; k + chunk_cnt <= entry->vert_count; k++) {
+                if (fabs(entry->lats[k] - chunk_lats[0]) < 0.0005 &&
+                    fabs(entry->lons[k] - chunk_lons[0]) < 0.0005 &&
+                    fabs(entry->lats[k + chunk_cnt - 1] - chunk_lats[chunk_cnt - 1]) < 0.0005 &&
+                    fabs(entry->lons[k + chunk_cnt - 1] - chunk_lons[chunk_cnt - 1]) < 0.0005) {
+                    already_cached = true;
+                    break;
+                }
+            }
+        }
+            
+        if (!already_cached && chunk_cnt > 0) {
+            /* Skip first vertex if it duplicates the last vertex of the previous stitched segment */
+            size_t start_i = 0;
+            if (entry->vert_count > 0 &&
+                fabs(entry->lats[entry->vert_count - 1] - chunk_lats[0]) < 0.0005 &&
+                fabs(entry->lons[entry->vert_count - 1] - chunk_lons[0]) < 0.0005) {
+                start_i = 1;
+            }
+            for (size_t i = start_i; i < chunk_cnt && entry->vert_count < MAX_GAIRMET_VERTS; i++) {
+                entry->lats[entry->vert_count] = chunk_lats[i];
+                entry->lons[entry->vert_count] = chunk_lons[i];
+                entry->vert_count++;
+            }
+            fprintf(to, "  [Stitched %zu vertices -> Report ID %u now has %zu total vertices]\n",
+                    chunk_cnt - start_i, report_id, entry->vert_count);
+        } else if (already_cached) {
+            fprintf(to, "  [Duplicate segment skipped for Report ID %u (%zu vertices cached)]\n",
+                    report_id, entry->vert_count);
+        }
 
+        any_decoded++;
         size_t consumed = geo_start + (total_verts * 6);
         if (consumed >= rem) break;
         p += consumed;
@@ -5559,7 +5796,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
 
     if (!any_decoded) return;
 
-    /* Atomically write all active G-AIRMET entries to gairmet_polygons.geojson */
+    /* Atomically write all active stitched G-AIRMET entries to gairmet_polygons.geojson */
     FILE *gj = fopen("gairmet_polygons.geojson.tmp", "w");
     if (!gj) {
         fprintf(to, "  [ERROR: Could not open gairmet_polygons.geojson.tmp: %s]\n", strerror(errno));
@@ -5568,21 +5805,67 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
 
     fprintf(gj, "{\n  \"type\": \"FeatureCollection\",\n  \"features\": [\n");
     size_t active_total = 0;
+    size_t features_written = 0;
+
     for (int idx = 0; idx < MAX_GAIRMET_CACHE; idx++) {
-        if (gairmet_cache[idx].active && gairmet_cache[idx].features_json[0] != '\0') {
-            fprintf(gj, "%s%s", active_total > 0 ? ",\n" : "", gairmet_cache[idx].features_json);
-            active_total++;
+        gairmet_cache_entry_t *e = &gairmet_cache[idx];
+        if (!e->active || e->vert_count == 0) continue;
+        active_total++;
+
+        const char *hname = gairmet_hazard_name(e->hazard_id);
+        size_t v = 0;
+        size_t poly_idx = 0;
+
+        while (v < e->vert_count) {
+            size_t ring_start = v;
+            double lat0 = e->lats[ring_start];
+            double lon0 = e->lons[ring_start];
+            v++;
+
+            while (v < e->vert_count) {
+                double lat = e->lats[v];
+                double lon = e->lons[v];
+                v++;
+                if ((v - ring_start) >= 4 &&
+                    fabs(lat - lat0) < 0.0005 && fabs(lon - lon0) < 0.0005) {
+                    break; /* Closed ring complete; remaining vertices start next sub-polygon */
+                }
+            } 
+  
+            size_t ring_len = v - ring_start;
+            if (ring_len < 3) continue;
+
+            fprintf(gj, "%s    {\n      \"type\": \"Feature\",\n"
+                    "      \"properties\": {\"category\": \"GAIRMET\", \"report_id\": %u, \"hazard_id\": %u, \"hazard\": \"%s\", \"valid\": \"%s\", \"alt_base_ft\": %d, \"altitude_ft\": %d, \"alt_ref\": %u, \"ring\": %zu},\n"
+                    "      \"geometry\": {\"type\": \"Polygon\", \"coordinates\": [[\n",
+                    (features_written > 0) ? ",\n" : "",
+                    e->report_id, e->hazard_id, hname, e->valid_str,
+                    e->alt_base_ft, e->alt_top_ft, e->alt_ref, poly_idx + 1);
+
+            for (size_t k = ring_start; k < v; k++) {
+                fprintf(gj, "        [%.5f, %.5f]%s\n",
+                        e->lons[k], e->lats[k], (k + 1 < v) ? "," : "");
+            }
+
+            /* Auto-close ring if the final stitched frame hasn't arrived yet */
+            if (fabs(e->lats[v - 1] - lat0) >= 0.0005 || fabs(e->lons[v - 1] - lon0) >= 0.0005) {
+                fprintf(gj, "        ,[%.5f, %.5f]\n", lon0, lat0);
+            }
+
+            fprintf(gj, "      ]]}\n    }");
+            features_written++;
+            poly_idx++;
         }
     }
-  
+
     fprintf(gj, "\n  ]\n}\n");
     fclose(gj);
     rename("gairmet_polygons.geojson.tmp", "gairmet_polygons.geojson");
 
-    fprintf(to, "  [Exported %d sub-record(s) (%zu active G-AIRMETs total) to gairmet_polygons.geojson]\n",
-            any_decoded, active_total);
+    fprintf(to, "  [Exported %d sub-record(s) (%zu active G-AIRMETs, %zu polygons) to gairmet_polygons.geojson]\n",
+            any_decoded, active_total, features_written);
 }
-    
+
 /* Decode FIS-B Format 8 (Graphical Overlay) starting at bit 76 */
 static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, uint8_t product_id, uint16_t report_num, uint16_t file_id) 
 {
@@ -5930,17 +6213,17 @@ static size_t __attribute__((unused)) reassemble_fisb_segment(uint8_t product_id
 
 static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
 {
-//      fprintf(to, 
-//          "FIS-B:\n"
-//          " Flags:             %s%s%s%s\n"
-//          " Product ID:        %u (%s) - %s\n",
-//              apdu->a_flag ? "A" : "",
-//              apdu->g_flag ? "G" : "",
-//              apdu->p_flag ? "P" : "",
-//              apdu->s_flag ? "S" : "",
-//          apdu->product_id,
-//      get_fisb_product_name(apdu->product_id),
-//      get_fisb_product_format(apdu->product_id));
+      fprintf(to, 
+          "FIS-B:\n"
+          " Flags:             %s%s%s%s\n"
+          " Product ID:        %u (%s) - %s\n",
+              apdu->a_flag ? "A" : "",
+              apdu->g_flag ? "G" : "",
+              apdu->p_flag ? "P" : "",
+              apdu->s_flag ? "S" : "",
+          apdu->product_id,
+      get_fisb_product_name(apdu->product_id),
+      get_fisb_product_format(apdu->product_id));
 
     fprintf(to,  "FIS-B:\n");
     if (apdu->a_flag || apdu->g_flag || apdu->p_flag || apdu->s_flag) {
@@ -5969,7 +6252,7 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
     #define SEG_MAX_BYTES 4096
 
     switch (apdu->product_id) {
-
+        
         case 11: /* Product ID 11: AIRMET (Text with Graphical Overlay - TWGO) */
         case 12: /* Product ID 12: SIGMET / Convective SIGMET (TWGO) */
         {
@@ -6034,9 +6317,17 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                                     if (sig.clean_body[0]) {
                                         snprintf(overlay_text, sizeof(overlay_text), "%s", sig.clean_body);
                                     }
-                      
+   
+                                    /* Flatten newlines so line-wrapped pairs like "N4016\nW06506" don't drop */
+                                    char flat_body[sizeof(sig.clean_body)];
+                                    size_t blen = strlen(sig.clean_body);
+                                    for (size_t b = 0; b < blen; b++) {
+                                        char c = sig.clean_body[b];
+                                        flat_body[b] = (c == '\n' || c == '\r' || c == '\t') ? ' ' : c;
+                                    }
+                                    flat_body[blen] = '\0';
                                     double t_lats[64], t_lons[64];
-                                    size_t t_pts = extract_text_sigmet_coords(sig.clean_body, t_lats, t_lons, 64);
+                                    size_t t_pts = extract_text_sigmet_coords(flat_body, t_lats, t_lons, 64);
                                     if (t_pts >= 3) {
                                         uint16_t rec_id = (rem >= 4) ? (((uint16_t)p[2] << 8) | p[3]) : 0;
                                         if (rec_id == 0) {
@@ -6044,6 +6335,7 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                                                 ? (((uint16_t)sig.series_id[0] << 8) | (uint8_t)sig.series_id[1])
                                                 : 0x1200);
                                         }
+ 
                                         notam_entry_t *entry = notam_cache_get_or_create((uint8_t)apdu->product_id, rec_id);
                                         if (entry) {
                                             entry->raw_pid    = (uint8_t)apdu->product_id;
@@ -6054,6 +6346,17 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                                             snprintf(entry->facility, sizeof(entry->facility), "SIGMET");
                                             snprintf(entry->text, sizeof(entry->text), "%s", sig.clean_body);
                                             entry->has_text   = true;
+
+                                            /* Parse "TOP FL340" into altitude_ft (34000) */
+                                            const char *top_fl = strstr(flat_body, "TOP FL");
+                                            if (!top_fl) top_fl = strstr(flat_body, "TOPS TO FL");
+                                            if (top_fl) {
+                                                const char *num_start = strstr(top_fl, "FL");
+                                                unsigned int fl = 0;
+                                                if (num_start && sscanf(num_start + 2, "%u", &fl) == 1 && fl > 0) {
+                                                    entry->alt_ft = fl * 100;
+                                                }
+                                            }
                                             flush_notam_geojson("notam_polygons.geojson");
                                             fprintf(to, "   [Exported Text SIGMET (%zu vertices) to notam_polygons.geojson]\n", t_pts);
                                         }
@@ -6067,6 +6370,13 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                                 }
                             }
                             seg = strtok(NULL, "\x1e");
+
+                        }
+            
+                        if (overlay_text[0]) {
+                            uint16_t file_id = (rem >= 6 && p[0] == 0x22 && p[1] == 0x10)
+                                               ? (((uint16_t)p[4] << 8) | p[5]) : 0;
+                            attach_twgo_text_to_cache((uint8_t)apdu->product_id, file_id, overlay_text);
                         }
                         free(copy);
                     }
@@ -6080,7 +6390,6 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                 fprintf(to, "  [Graphical-only SIGMET/AIRMET Overlay (%zu bytes)]\n", rem);
             }
         }
-
         break;
 
         case 18:
@@ -6088,7 +6397,7 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
         break;
 
         case 14: /* Product ID 14: Graphical AIRMET (G-AIRMET) */
-            {
+        {
             uint8_t *p = (uint8_t *)apdu->data;
             size_t rem = apdu->length;
             uint8_t assembled[SEG_MAX_BYTES];
@@ -6417,18 +6726,53 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                         r = p+1;
                 }
                 fprintf(to,                	" Text:\n%s\n", r);
-            
-                 if (strcmp(mtype, "METAR") == 0 || strcmp(mtype, "SPECI") == 0) {
-                    decode_metar_text(to, full_report, 0);
-                } else if (strcmp(mtype, "TAF") == 0 || strcmp(mtype, "TAF.COR") == 0 || strcmp(mtype, "TAF.AMD") == 0) {
-                      decode_taf_text(r, loc_buf, to);
-                    
-                } else if (strcmp(mtype, "UA") == 0 || strcmp(mtype, "UUA") == 0 || strcmp(mtype, "PIREP") == 0) {
+     
+               if (strcmp(mtype, "METAR") == 0 || strcmp(mtype, "SPECI") == 0) {
+                    char *dec_buf = NULL;
+                    size_t dec_sz = 0;
+                    FILE *mem = open_memstream(&dec_buf, &dec_sz);
+                    if (mem) {
+                        decode_metar_text(mem, full_report, 0);
+                        fclose(mem);
+                        if (dec_buf) fputs(dec_buf, to);
+                    } else {
+                        decode_metar_text(to, full_report, 0);
+                    }
+                    fisb_record_report("METAR", loc_buf, full_report, dec_buf, 0.0, 0.0);
+                    free(dec_buf);
+
+ } else if (strcmp(mtype, "TAF") == 0 || strcmp(mtype, "TAF.COR") == 0 || strcmp(mtype, "TAF.AMD") == 0) {
+                    char *dec_buf = NULL;
+                    size_t dec_sz = 0;
+                    FILE *mem = open_memstream(&dec_buf, &dec_sz);
+                    if (mem) {
+                        decode_taf_text(r, loc_buf, mem);
+                        fclose(mem);
+                        if (dec_buf) fputs(dec_buf, to);
+                    } else {
+                        decode_taf_text(r, loc_buf, to);
+                    }
+                    fisb_record_report("TAF", loc_buf, full_report, dec_buf, 0.0, 0.0);
+                    free(dec_buf);
+
+                 } else if (strcmp(mtype, "UA") == 0 || strcmp(mtype, "UUA") == 0 || strcmp(mtype, "PIREP") == 0) {
                     int pirep_type = (strcmp(mtype, "UUA") == 0 || strstr(full_report, " UUA ") != NULL) ? 1 : 0;
                     fprintf(to, "  PIREP Type:   %s (%d)\n",
                             pirep_type ? "Urgent (UUA)" : "Routine (UA)", pirep_type);
-                    decode_pirep_text(r, pirep_type, to);
-                } else if (strcmp(mtype, "FD") == 0 ||
+                    char *dec_buf = NULL;
+                    size_t dec_sz = 0;
+                    FILE *mem = open_memstream(&dec_buf, &dec_sz);
+                    if (mem) {
+                        decode_pirep_text(r, pirep_type, mem);
+                        fclose(mem);
+                        if (dec_buf) fputs(dec_buf, to);
+                    } else {
+                        decode_pirep_text(r, pirep_type, to);
+                    }
+                    fisb_record_report("PIREP", loc_buf, full_report, dec_buf, 0.0, 0.0);
+                    free(dec_buf);
+                
+                 } else if (strcmp(mtype, "FD") == 0 ||
                            strcmp(mtype, "WINDS") == 0 ||
                            strncmp(mtype, "FD", 2) == 0 ||
                            strncmp(mtype, "FBUS", 4) == 0 ||
@@ -6436,14 +6780,14 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                            ((strncmp(r, "FT ", 3) == 0 || strstr(r, "\nFT ") != NULL || strstr(r, " FT ") != NULL) &&
                             strstr(r, "3000") != NULL && strstr(r, "6000") != NULL)) {
                     decode_winds_aloft_text(r, to);
-                } else if (strncmp(mtype, "NOTAM", 5) == 0) {
-                    decode_notam_text(to, r);
-                } else if (strcmp(mtype, "AIRMET") == 0 ||
+
+
+  } else if (strcmp(mtype, "AIRMET") == 0 ||
                            strncmp(mtype, "WAUS", 4) == 0 ||
                            strstr(r, "AIRMET") != NULL) {
                     decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
                     decode_airmet_text(to, r);
-                
+
                 } else if (strcmp(mtype, "SIGMET") == 0) {
                     struct fisb_sigmet sig;
                     memset(&sig, 0, sizeof(sig));
@@ -6456,21 +6800,37 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                             sig.bulletin_type[0] ? sig.bulletin_type : "SIGMET",
                             sig.series_id);
 
-                    if (sig.hazard[0])        fprintf(to, "    Hazard:        %s\n", sig.hazard);
+
+ 
+                            if (sig.hazard[0])        fprintf(to, "    Hazard:        %s\n", sig.hazard);
                     if (sig.valid_until[0])   fprintf(to, "    Validity:      %s\n", sig.valid_until);
                     if (sig.flight_levels[0]) fprintf(to, "    Altitude:      %s\n", sig.flight_levels);
                     if (sig.movement[0])      fprintf(to, "    Movement:      %s\n", sig.movement);
                     if (sig.intensity[0])     fprintf(to, "    Trend:         %s\n", sig.intensity);
 
                     fprintf(to, "    Formatted Text:\n      %s\n", sig.clean_body);
+
+ 
                 } else if (strlen(mtype) == 4 && (strstr(full_report, "KT") != NULL || strstr(full_report, "SM") != NULL)) {
                     /* Fallback for METARs without a leading "METAR" keyword */
-                    decode_metar_text(to, full_report, 0);
+                    char *dec_buf = NULL;
+                    size_t dec_sz = 0;
+                    FILE *mem = open_memstream(&dec_buf, &dec_sz);
+                    if (mem) {
+                        decode_metar_text(mem, full_report, 0);
+                        fclose(mem);
+                        if (dec_buf) fputs(dec_buf, to);
+                    } else {
+                        decode_metar_text(to, full_report, 0);
+                    }
+                    fisb_record_report("METAR", mtype, full_report, dec_buf, 0.0, 0.0);
+                    free(dec_buf);
                 }
             }
+            fisb_flush_json("fisb_reports.json");
         }
         break;
-    }              
+    }
 }
        
 static const char *info_frame_type_names[16] = {
@@ -6492,22 +6852,23 @@ static const char *info_frame_type_names[16] = {
     "TIS-B/ADS-R Service Status"
 };
 
-static void uat_display_uplink_info_frame(const struct uat_uplink_info_frame *frame, FILE *to)
-{
-  //  fprintf(to,
-  //        "INFORMATION FRAME:\n"
-  //        " Length:            %u bytes\n"
-  //        " Type:              %u (%s)\n",
-  //            frame->length,
-  //            frame->type,
-  //            info_frame_type_names[frame->type]);
+static void uat_display_uplink_info_frame(const struct uat_uplink_info_frame *frame, FILE *to) {
 
-fprintf(to, "\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
-            frame->length, frame->type, info_frame_type_names[frame->type & 0x0F]);
-
-  if (frame->length > 0) {
+    fprintf(to,
+        "INFORMATION FRAME:\n"
+        " Length:            %u bytes\n"
+        " Type:              %u (%s)\n",
+        frame->length,
+        frame->type,
+        info_frame_type_names[frame->type]);
+        
+    fprintf(to, "\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
+       frame->length, frame->type, info_frame_type_names[frame->type & 0x0F]);
+        
+    if (frame->length > 0) {
         if (frame->is_fisb) {
             uat_display_fisb_frame(&frame->fisb, to);
+            
         } else if (frame->type == 14 && frame->length >= 4 && ((frame->length - 4) % 3 == 0)) {
             const uint8_t *d = (const uint8_t *)frame->data;
             uint8_t  ver       = d[0];
@@ -6515,11 +6876,11 @@ fprintf(to, "\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
             uint8_t  gbt_grp   = d[2];
             uint8_t  gbt_site  = d[3];
             size_t   count     = (frame->length - 4) / 3;
-
+            
             fprintf(to, "\n  GBT Service / Product Directory (Ver: %u, Flags: 0x%02X [%s], GBT: 0x%02X-%02X, %zu active %s):\n",
-                    ver, flags, (flags & 0x40) ? "Full" : "Delta/Sub",
-                    gbt_grp, gbt_site, count, (count == 1) ? "entry" : "entries");
-
+                ver, flags, (flags & 0x40) ? "Full" : "Delta/Sub",
+                gbt_grp, gbt_site, count, (count == 1) ? "entry" : "entries");
+        
             for (size_t i = 0; i < count; i++) {
                 size_t off = 4 + (i * 3);
                 uint8_t  b0      = d[off];
@@ -6530,53 +6891,54 @@ fprintf(to, "\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
                 uint8_t  prod_id = b0 & 0x7F;
 
                 fprintf(to, "    [%2zu] PID: %u (%s) | Qual: 0x%02X | File/Seq: %3u (0x%02X)%s\n",
-                        i + 1, prod_id, get_fisb_product_name(prod_id),
-                        qual, file_id, file_id,
+                    i + 1, prod_id, get_fisb_product_name(prod_id),
+                    qual, file_id, file_id,
                         upd_flg ? " [NEW/UPD]" : "");
-            }
-        
-        } else if (frame->type == 15 && frame->length >= 2 && (frame->length % 2 == 0)) {
-            const uint8_t *d = (const uint8_t *)frame->data;
-            size_t count = frame->length / 2;
+                    
+                    }
+                } else if (frame->type == 15 && frame->length >= 2 && (frame->length % 2 == 0)) {
+                    const uint8_t *d = (const uint8_t *)frame->data;
+                    size_t count = frame->length / 2;
 
-            fprintf(to, "\n  TIS-B / ADS-R Client Service Status (%zu %s):\n",
-                    count, (count == 1) ? "entry" : "entries");
+                    fprintf(to, "\n  TIS-B / ADS-R Client Service Status (%zu %s):\n",
+                        count, (count == 1) ? "entry" : "entries");
 
-            for (size_t i = 0; i < count; i++) {
-                uint16_t word     = ((uint16_t)d[i * 2] << 8) | d[i * 2 + 1];
-                int tisb_active   = (word >> 15) & 0x01;
-                int adsr_active   = (word >> 14) & 0x01;
-                uint8_t svc_qual  = (word >> 12) & 0x03;
-                uint16_t icao_lsb = word & 0x0FFF;
+                    for (size_t i = 0; i < count; i++) {
+                        uint16_t word     = ((uint16_t)d[i * 2] << 8) | d[i * 2 + 1];
+                        int tisb_active   = (word >> 15) & 0x01;
+                        int adsr_active   = (word >> 14) & 0x01;
+                        uint8_t svc_qual  = (word >> 12) & 0x03;
+                        uint16_t icao_lsb = word & 0x0FFF;
 
-                fprintf(to, "    [%zu] ICAO LSB: ...%03X | TIS-B: %s | ADS-R: %s (Qual: %u, Raw: 0x%04X)\n",
+                    
+                        fprintf(to, "    [%zu] ICAO LSB: ...%03X | TIS-B: %s | ADS-R: %s (Qual: %u, Raw: 0x%04X)\n",
                         i + 1, icao_lsb,
                         tisb_active ? "ON " : "OFF",
                         adsr_active ? "ON " : "OFF",
                         svc_qual, word);
+                    }
+                } else {
+                    display_generic_data(frame->data, frame->length, to);
             }
-        } else {
-            display_generic_data(frame->data, frame->length, to);
-        }
+   
+         }
+
     }
-}
 
 void uat_display_uplink_mdb(const struct uat_uplink_mdb *mdb, FILE *to)
 {
-//   fprintf(to,"UPLINK:\n");
-//  fprintf(to,
-//         " Site Latitude:     %+.4f%s"
-//       " Site Longitude:    %+.4f%s\n",
-//     mdb->lat, mdb->position_valid ? "" : " (possibly invalid)",
-//   mdb->lon, mdb->position_valid ? "" : " (possibly invalid)");
+    fprintf(to,"UPLINK: ");
+    fprintf(to," Site Lat:  %+.4f%s Lon  %+.4f%s",
+        mdb->lat, mdb->position_valid ? "" : " ",
+        mdb->lon, mdb->position_valid ? "" : " ");
             
-//  fprintf(to,
-//      " UTC coupled:       %s\n"
-//      " Slot ID:           %u\n"
-//      " TIS-B Site ID:     %u\n",
-//          mdb->utc_coupled ? "yes" : "no",
-//          mdb->slot_id,
-//          mdb->tisb_site_id);
+    fprintf(to,
+        " UTC coupled: %s"
+        " Slot ID:     %u"
+        " Site ID:     %u\n",
+          mdb->utc_coupled ? "yes" : "no",
+          mdb->slot_id,
+          mdb->tisb_site_id);
   
     if (mdb->app_data_valid) {
         unsigned i;

@@ -20,8 +20,10 @@
 
 #include <stdint.h>
 #include <stdio.h>
-
 #include "uat.h"
+
+void fisb_record_report(const char *type, const char *station, const char *raw_text, const char *decoded_text, double lat, double lon);
+void fisb_flush_json(const char *filepath);
 
 //
 // Datatypes
