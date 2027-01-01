@@ -782,7 +782,6 @@ static void extract_first_sigmet_clause(const char *txt, const char *const *pref
 
 static void parse_sigmet_text_fields(struct fisb_sigmet *sig)
 {
-   
  if (!sig || sig->raw_text[0] == '\0') {
         return;
     }
@@ -3675,6 +3674,86 @@ static void lookup_station(FILE *to, const char *icao)
     fclose(fp);
 }
 
+static bool get_station_coords(const char *icao, double *out_lat, double *out_lon)
+{
+    if (!icao || !out_lat || !out_lon)
+        return false;
+
+    char clean[32];
+    size_t j = 0;
+    for (size_t i = 0; icao[i] != '\0' && j < sizeof(clean) - 1; i++) {
+        if (icao[i] != ' ' && icao[i] != '\t' && icao[i] != '\r' && icao[i] != '\n') {
+            clean[j++] = icao[i];
+        }
+    }
+    clean[j] = '\0';
+
+    if (clean[0] == '\0' || !isalnum((unsigned char)clean[0]))
+        return false;
+
+    static const struct {
+        const char *alias;
+        const char *target;
+    } airport_aliases[] = {
+        { "KJPX", "KHTO" }, /* East Hampton Town Airport, NY */
+        { "JPX",  "KHTO" },
+        { "KNYC", "KNYC" }, /* Central Park ASOS, NY */
+        { NULL,   NULL   }
+    };
+
+    for (size_t a = 0; airport_aliases[a].alias != NULL; a++) {
+        if (strcasecmp(clean, airport_aliases[a].alias) == 0) {
+            snprintf(clean, sizeof(clean), "%s", airport_aliases[a].target);
+            break;
+        }
+    }
+
+    FILE *fp = fopen(AIRPORTS_CSV_PATH, "r");
+    if (!fp)
+        return false;
+
+    char line[2048];
+    char ident[32];
+    char lat_str[32];
+    char lon_str[32];
+    bool found = false;
+    size_t qlen = strlen(clean);
+
+    /* CSV columns: 1=ident, 3=name, 4=latitude_deg, 5=longitude_deg, 6=iso_region, 7=municipality */
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        if (!get_csv_field(line, 1, ident, sizeof(ident)))
+            continue;
+
+        int match = (strcmp(ident, clean) == 0);
+
+        if (!match && qlen == 3 && strlen(ident) == 4 &&
+            (ident[0] == 'K' || ident[0] == 'P' || ident[0] == 'T') &&
+            strcmp(ident + 1, clean) == 0) {
+            match = 1;
+        }
+
+        if (match) {
+            if (get_csv_field(line, 4, lat_str, sizeof(lat_str)) &&
+                get_csv_field(line, 5, lon_str, sizeof(lon_str)) &&
+                lat_str[0] != '\0' && lon_str[0] != '\0') {
+                char *end1 = NULL, *end2 = NULL;
+                double lat = strtod(lat_str, &end1);
+                double lon = strtod(lon_str, &end2);
+                if (end1 != lat_str && end2 != lon_str &&
+                    lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0) {
+                    *out_lat = lat;
+                    *out_lon = lon;
+                    found = true;
+                }
+            }
+            break;
+        }
+    }
+
+    fclose(fp);
+    return found;
+}
+
 static int lookup_station_name(const char *id, char *out, size_t out_sz)
 {
     if (!id || !out || out_sz == 0)
@@ -4432,6 +4511,10 @@ static void format_notam_time(const char *t, char *out, size_t out_size)
     }
 }
 
+static size_t parse_notam_dms_poly(const char *text, double *out_lats, double *out_lons, size_t max_verts);
+static bool parse_notam_dms_coords(const char *text, double *out_lat, double *out_lon);
+
+
 static void decode_notam_text(FILE *to, const char *raw_text)
 {
    if (!to || !raw_text || *raw_text == '\0')
@@ -4498,8 +4581,13 @@ static void decode_notam_text(FILE *to, const char *raw_text)
     }
     fprintf(to, "\n");
 
-    if (has_effective) {
+     if (has_effective) {
         fprintf(to, "  Effective:    %s -> %s\n", start_fmt, end_fmt);
+    }
+
+    double dms_lat = 0.0, dms_lon = 0.0;
+    if (parse_notam_dms_coords(raw_text, &dms_lat, &dms_lon)) {
+        fprintf(to, "  Coordinates:  %.5f, %.5f (Inline DMS)\n", dms_lat, dms_lon);
     }
 
     free(buf); 
@@ -5058,18 +5146,22 @@ static notam_entry_t *notam_cache_get_or_create(uint8_t product_id, uint16_t rep
     return e;
 }
 
-/* JSON-safe string escaping for GeoJSON properties */
-static void fprint_json_escaped(FILE *fp, const char *s) {
-   
+static void fprint_json_escaped(FILE *fp, const char *s)
+{
     fputc('"', fp);
-    for (const char *p = s; p && *p; p++) {
-        switch (*p) {
-            case '"':  fputs("\\\"", fp); break;
-            case '\\': fputs("\\\\", fp); break;
-            case '\n': fputs("\\n", fp);  break;
-            case '\r': break;
-            case '\t': fputs("\\t", fp);  break;
-            default:   fputc(*p, fp);     break;
+    if (s) {
+        for (const unsigned char *p = (const unsigned char *)s; *p != '\0'; p++) {
+            unsigned char c = *p;
+            if (c == '"')       fputs("\\\"", fp);
+            else if (c == '\\') fputs("\\\\", fp);
+            else if (c == '\n') fputs("\\n", fp);
+            else if (c == '\r') fputs("\\r", fp);
+            else if (c == '\t') fputs("\\t", fp);
+            else if (c < 0x20 || c == 0x7F) {
+                fprintf(fp, "\\u%04x", c); /* Escapes any DLAC control byte so JSON never breaks */
+            } else {
+                fputc(c, fp);
+            }
         }
     }
     fputc('"', fp);
@@ -5122,6 +5214,130 @@ static const char *infer_hazard_from_entry(const notam_entry_t *e)
     return (e->raw_pid == 13) ? "SUA" : "NOTAM";
 }
 
+static size_t parse_notam_dms_poly(const char *text, double *out_lats, double *out_lons, size_t max_verts)
+{
+     if (!text || !out_lats || !out_lons || max_verts == 0)
+        return 0;
+
+    size_t count = 0;
+
+    for (const char *s = text; *s != '\0' && count < max_verts; s++) {
+        /* Require non-digit boundary before the 15-character DDMMSS[NS]DDDMMSS[EW] token */
+        if (s > text && isdigit((unsigned char)*(s - 1)))
+            continue;
+
+       bool match = true;
+        for (int i = 0; i < 15; i++) {
+            unsigned char c = (unsigned char)s[i];
+            if (c == '\0') return count;
+            if (i == 6) {
+                if (c != 'N' && c != 'S') { match = false; break; }
+            } else if (i == 14) {
+                if (c != 'E' && c != 'W') { match = false; break; }
+            } else {
+                if (!isdigit(c)) { match = false; break; }
+            }
+        }
+        if (!match) continue;
+
+         /* Ensure no trailing digit or letter immediately glued to E/W */
+        if (isalnum((unsigned char)s[15])) continue;
+
+        int lat_d = (s[0] - '0') * 10 + (s[1] - '0');
+        int lat_m = (s[2] - '0') * 10 + (s[3] - '0');
+        int lat_s = (s[4] - '0') * 10 + (s[5] - '0');
+
+        int lon_d = (s[7] - '0') * 100 + (s[8] - '0') * 10 + (s[9] - '0');
+        int lon_m = (s[10] - '0') * 10 + (s[11] - '0');
+        int lon_s = (s[12] - '0') * 10 + (s[13] - '0');
+
+        if (lat_d > 90 || lat_m >= 60 || lat_s >= 60 ||
+            lon_d > 180 || lon_m >= 60 || lon_s >= 60) {
+            continue;
+        }
+
+        double lat = lat_d + (lat_m / 60.0) + (lat_s / 3600.0);
+        double lon = lon_d + (lon_m / 60.0) + (lon_s / 3600.0);
+
+        if (s[6] == 'S') lat = -lat;
+        if (s[14] == 'W') lon = -lon;
+
+        /* Check if preceded by "<radius>NM RADIUS OF " (e.g., "1.5NM RADIUS OF ") */
+        double radius_nm = 0.0;
+        if (count == 0 && max_verts >= 32 && (s - text) >= 12) {
+            const char *lookback = ((s - text) > 28) ? (s - 28) : text;
+            const char *rad_kw = NULL;
+            for (const char *p = lookback; p <= s - 9; p++) {
+                if (strncasecmp(p, "RADIUS OF", 9) == 0 || strncasecmp(p, "RAD OF", 6) == 0) {
+                    rad_kw = p;
+                    break;
+                }
+            }
+      
+            if (rad_kw != NULL) {
+                /* Walk backwards past spaces and optional "NM" to find the numeric radius */
+                const char *num_end = rad_kw;
+                while (num_end > text && isspace((unsigned char)*(num_end - 1))) num_end--;
+                if ((num_end - text) >= 2 && strncasecmp(num_end - 2, "NM", 2) == 0) {
+                    num_end -= 2;
+                    while (num_end > text && isspace((unsigned char)*(num_end - 1))) num_end--;
+                }
+                const char *num_start = num_end;
+                while (num_start > text && (isdigit((unsigned char)*(num_start - 1)) || *(num_start - 1) == '.')) {
+                    num_start--;
+                }
+                if (num_start < num_end) {
+                    char rbuf[16] = {0};
+                    size_t rlen = (size_t)(num_end - num_start);
+                    if (rlen < sizeof(rbuf)) {
+                        memcpy(rbuf, num_start, rlen);
+                        double val = strtod(rbuf, NULL);
+                        if (val > 0.0 && val <= 200.0) {
+                            radius_nm = val;
+                        }
+                    }
+                }
+            }
+        }
+        if (radius_nm > 0.0) {
+            /* Generate a 32-point geodetic circle polygon around (lat, lon) */
+            const size_t circle_pts = 32;
+            const double deg_lat_per_nm = 1.0 / 60.0;
+            double cos_lat = cos(lat * (M_PI / 180.0));
+            if (fabs(cos_lat) < 0.01) cos_lat = 0.01;
+            const double deg_lon_per_nm = 1.0 / (60.0 * cos_lat);
+
+            for (size_t k = 0; k < circle_pts && count < max_verts; k++) {
+                double theta = (2.0 * M_PI * (double)k) / (double)circle_pts;
+                out_lats[count] = lat + (radius_nm * sin(theta) * deg_lat_per_nm);
+                out_lons[count] = lon + (radius_nm * cos(theta) * deg_lon_per_nm);
+                count++;
+            }
+            return count; /* Circle polygon complete */
+        }
+
+        out_lats[count] = lat;
+        out_lons[count] = lon;
+        count++;
+
+        /* Advance pointer past the 15-char coordinate token */
+        s += 14;
+    }
+
+    return count;
+}
+
+static bool parse_notam_dms_coords(const char *text, double *out_lat, double *out_lon)
+{
+    double lat = 0.0, lon = 0.0;
+    if (parse_notam_dms_poly(text, &lat, &lon, 1) == 1) {
+        if (out_lat) *out_lat = lat;
+        if (out_lon) *out_lon = lon;
+        return true;
+    }
+    return false;
+}
+
 static void flush_notam_geojson(const char *filename) 
 {
     FILE *fp = fopen(filename, "w");
@@ -5132,7 +5348,30 @@ static void flush_notam_geojson(const char *filename)
 
     for (size_t i = 0; i < NOTAM_CACHE_SIZE; i++) {
         const notam_entry_t *e = &notam_cache[i];
-        if (!e->in_use || !e->has_poly || e->vert_count == 0) continue;
+        if (!e->in_use) continue;
+
+        double dms_lats[64];
+        double dms_lons[64];
+        size_t dms_count = e->has_text
+            ? parse_notam_dms_poly(e->text, dms_lats, dms_lons, 64)
+            : 0;
+
+        /* Use binary polygon if present (and >1 vertex); otherwise use inline DMS vertices */
+        const double *use_lats = e->lats;
+        const double *use_lons = e->lons;
+        size_t use_verts = (e->has_poly) ? e->vert_count : 0;
+
+        if (dms_count >= 2 && use_verts <= 1) {
+            use_lats = dms_lats;
+            use_lons = dms_lons;
+            use_verts = dms_count;
+        } else if (use_verts == 0 && dms_count == 1) {
+            use_lats = dms_lats;
+            use_lons = dms_lons;
+            use_verts = 1;
+        }
+  
+        if (use_verts == 0) continue;
 
         if (!first) fprintf(fp, ",\n");
         first = false;
@@ -5150,7 +5389,7 @@ static void flush_notam_geojson(const char *filename)
         fprintf(fp, "        \"hazard\": \"%s\",\n", haz);
         fprintf(fp, "        \"file_id\": %u,\n", e->report_num);
         fprintf(fp, "        \"report_id\": %u,\n", e->report_num);
-        fprintf(fp, "        \"vertices\": %zu,\n", e->vert_count);
+        fprintf(fp, "        \"vertices\": %zu,\n", use_verts);
         fprintf(fp, "        \"facility\": ");
         fprint_json_escaped(fp, e->facility[0] ? e->facility : "UNKNOWN");
         fprintf(fp, ",\n        \"sub_type\": %u,\n", e->sub_type);
@@ -5161,28 +5400,45 @@ static void flush_notam_geojson(const char *filename)
         fprint_json_escaped(fp, e->has_text ? e->text : "");
         fprintf(fp, "\n      },\n      \"geometry\": ");
 
-        if (e->vert_count == 1) {
+        if (use_verts == 1) {
+            double pt_lat = use_lats[0];
+            double pt_lon = use_lons[0];
+            /* 1. Prefer exact inline DMS coordinate if present */
+            if (dms_count == 1) {
+                pt_lat = dms_lats[0];
+                pt_lon = dms_lons[0];
+            }
+            /* 2. Otherwise snap aerodrome / text-only single-point NOTAMs to their facility airport */
+            else if (e->facility[0] != '\0' &&
+                     (e->sub_type == 4 || e->alt_qual == 0x0FD9)) {
+                double stn_lat = 0.0, stn_lon = 0.0;
+                if (get_station_coords(e->facility, &stn_lat, &stn_lon)) {
+                    pt_lat = stn_lat;
+                    pt_lon = stn_lon;
+                }
+            }
+
             fprintf(fp, "{\n        \"type\": \"Point\",\n"
                         "        \"coordinates\": [%.6f, %.6f]\n"
                         "      }\n    }",
-                    e->lons[0], e->lats[0]);
-        } else if (e->vert_count == 2) {
+                    pt_lon, pt_lat);
+        } else if (use_verts == 2) {
             fprintf(fp, "{\n        \"type\": \"LineString\",\n"
                         "        \"coordinates\": [[%.6f, %.6f], [%.6f, %.6f]]\n"
                         "      }\n    }",
-                    e->lons[0], e->lats[0],
-                    e->lons[1], e->lats[1]);
+                    use_lons[0], use_lats[0],
+                    use_lons[1], use_lats[1]);
         } else {
             fprintf(fp, "{\n        \"type\": \"Polygon\",\n"
                         "        \"coordinates\": [[\n");
-            for (size_t v = 0; v < e->vert_count; v++) {
+            for (size_t v = 0; v < use_verts; v++) {
                 fprintf(fp, "          [%.6f, %.6f]%s\n",
-                        e->lons[v], e->lats[v],
-                        (v + 1 < e->vert_count) ? "," : "");
+                        use_lons[v], use_lats[v],
+                        (v + 1 < use_verts) ? "," : "");
             }
-            if (e->lats[0] != e->lats[e->vert_count - 1] ||
-                e->lons[0] != e->lons[e->vert_count - 1]) {
-                fprintf(fp, "          ,[%.6f, %.6f]\n", e->lons[0], e->lats[0]);
+            if (use_lats[0] != use_lats[use_verts - 1] ||
+                use_lons[0] != use_lons[use_verts - 1]) {
+                fprintf(fp, "          ,[%.6f, %.6f]\n", use_lons[0], use_lats[0]);
             }
             fprintf(fp, "        ]]\n      }\n    }");
         }
@@ -5191,9 +5447,11 @@ static void flush_notam_geojson(const char *filename)
     fprintf(fp, "\n  ]\n}\n");
     fclose(fp);
     notam_cache_save();
+
 }
 
 static const char *gairmet_hazard_name(uint8_t hazard_id) {
+    
     switch (hazard_id) {
         case 1:  return "Icing";
         case 2:  return "Turbulence (Low)";
@@ -5547,6 +5805,7 @@ static void decode_twgo_overlay_geojson(uint16_t product_id, const uint8_t *bin,
 
 typedef struct {
     bool     active;
+    bool     is_linestring;   /* true for open contours (elem_type == 0xCF), false for closed polygons */
     uint16_t report_id;
     uint8_t  hazard_id;
     uint8_t  alt_ref;
@@ -5581,9 +5840,10 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             }
         }
 
-        size_t geo_start = 0;
+       size_t geo_start = 0;
         size_t declared_verts = 0;
         uint8_t hazard_id = 0;
+        uint8_t elem_type = 0;
         uint16_t report_id = 0;
         uint16_t alt_qual = 0;
         size_t ts_off = 0;
@@ -5592,7 +5852,9 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             p[20] >= 1 && p[20] <= 12 && p[21] >= 1 && p[21] <= 31 &&
             p[24] >= 1 && p[24] <= 12 && p[25] >= 1 && p[25] <= 31) {
             /* Format 8 / 0x82 extended G-AIRMET header (28 bytes before vertices) */
-            hazard_id      = p[7] & 0x0F;
+            elem_type      = p[7];
+            hazard_id      = (p[1] >> 4) & 0x0F;
+            if (hazard_id == 0) hazard_id = p[1] & 0x0F;
             report_id      = ((uint16_t)p[5] << 8) | p[6];
             alt_qual       = ((uint16_t)p[17] << 8) | p[18];
             declared_verts = (size_t)p[19] + 1;
@@ -5601,8 +5863,11 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
         } else if (rem >= 31 && p[0] == 0x82 &&
                    p[17] >= 1 && p[17] <= 12 && p[18] >= 1 && p[18] <= 31 &&
                    p[21] >= 1 && p[21] <= 12 && p[22] >= 1 && p[22] <= 31) {
+         
             /* Format 8 / 0x82 compact G-AIRMET header (25 bytes before vertices) */
-            hazard_id      = p[7] & 0x0F;
+            elem_type      = p[7];
+            hazard_id      = (p[1] >> 4) & 0x0F; /* True hazard nibble from p[1] (e.g., 0x10 -> 1) */
+            if (hazard_id == 0) hazard_id = p[1] & 0x0F;
             report_id      = ((uint16_t)p[5] << 8) | p[6];
             alt_qual       = ((uint16_t)p[14] << 8) | p[15];
             declared_verts = (size_t)p[16] + 1;
@@ -5619,6 +5884,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             ts_off         = 13;
             geo_start      = 21;
         } else if (rem >= 38 && p[0] != 0x82 && ((p[0] >> 4) & 0x0F) == 5) {
+   
             /* Segmented / Format 5 header (32 bytes before vertices) */
             hazard_id = p[1];
             report_id = ((uint16_t)p[8] << 8) | p[9];
@@ -5638,7 +5904,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             fprintf(to, "]\n");
             break;
         }
-      
+       
         const char *haz_name = gairmet_hazard_name(hazard_id);
  
         uint8_t alt_ref  = (alt_qual >> 12) & 0x0F;
@@ -5653,8 +5919,12 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             if (hazard_id == 1 || hazard_id == 5 || hazard_id == 7) {
                 alt_base_ft = 0;
             }
+        } else if (elem_type == 0xCF && alt_ref == 14) {
+            /* Freezing-Level contour altitude encoded in lower 6 bits (e.g., 0x1B = 27,000 ft) */
+            alt_base_ft = (int)alt_lo_6 * 1000;
+            alt_top_ft  = alt_base_ft;
         }
-      
+
         char valid_str[64] = "N/A";
         if (p[ts_off] >= 1 && p[ts_off] <= 12 && p[ts_off + 1] >= 1 && p[ts_off + 1] <= 31) {
             snprintf(valid_str, sizeof(valid_str), "%02u/%02u %02u:%02uZ to %02u/%02u %02u:%02uZ",
@@ -5705,17 +5975,18 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
                             entry->report_id == report_id &&
                             entry->hazard_id == hazard_id &&
                             strcmp(entry->valid_str, valid_str) == 0);
-       
 
         if (!is_existing) {
             memset(entry, 0, sizeof(*entry));
-            entry->active      = true;
-            entry->report_id   = report_id;
-            entry->hazard_id   = hazard_id;
-            entry->alt_ref     = alt_ref;
-            entry->alt_base_ft = alt_base_ft;
-            entry->alt_top_ft  = alt_top_ft;
+            entry->active        = true;
+            entry->is_linestring = (elem_type == 0xCF);
+            entry->report_id     = report_id;
+            entry->hazard_id     = hazard_id;
+            entry->alt_ref       = alt_ref;
+            entry->alt_base_ft   = alt_base_ft;
+            entry->alt_top_ft    = alt_top_ft;
             snprintf(entry->valid_str, sizeof(entry->valid_str), "%s", valid_str);
+          
         } else if (alt_top_ft > 0 && entry->alt_top_ft == 0) {
             /* Update altitude if a later frame carries a valid MSL/AGL altitude block */
             entry->alt_ref     = alt_ref;
@@ -5729,25 +6000,39 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
         double chunk_lons[128];
         size_t chunk_cnt = 0;
 
-
         fprintf(to, "  Polygon Geometry (offset=%zu, vertices=%zu):\n", geo_start, total_verts);
+       
         for (size_t i = 0; i < total_verts && chunk_cnt < 128; i++) {
             const uint8_t *vp = p + geo_start + (i * 6);
-            uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
-                           ((uint64_t)vp[2] << 24) | ((uint64_t)vp[3] << 16) |
-                           ((uint64_t)vp[4] << 8)  |  (uint64_t)vp[5];
+            double lat = 0.0;
+            double lon = 0.0;
 
-             uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
-            int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
+            if (vp[5] == 0xA0) {
+                /* 0xA0 uses 21-bit high-res CONUS encoding (borrowing 2 bits from vp[5]) */
+                uint32_t lon21 = ((uint32_t)vp[0] << 13) | ((uint32_t)vp[1] << 5) | ((vp[2] >> 3) & 0x1F);
+                uint32_t lat21 = (((uint32_t)vp[2] & 0x07) << 18) | ((uint32_t)vp[3] << 10) | ((uint32_t)vp[4] << 2) | ((vp[5] >> 6) & 0x03);
+                int32_t lon_s21 = (lon21 & 0x100000) ? (int32_t)(lon21 | 0xFFE00000) : (int32_t)lon21;
+                int32_t lat_s21 = (lat21 & 0x100000) ? (int32_t)(lat21 | 0xFFE00000) : (int32_t)lat21;
+                lat = lat_s21 * (90.0 / 1048576.0);
+                lon = lon_s21 * (180.0 / 1048576.0);
+                if (lon > 0.0) lon -= 180.0;
+            } else {
+                uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
+                               ((uint64_t)vp[2] << 24) | ((uint64_t)vp[3] << 16) |
+                               ((uint64_t)vp[4] << 8)  |  (uint64_t)vp[5];
 
-            uint32_t lat_u = (uint32_t)((v48 >> 8) & 0xFFFFF);
-            int32_t  lat_s = (lat_u & 0x80000) ? (int32_t)(lat_u | 0xFFF00000) : (int32_t)lat_u;
+                uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
+                int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
 
-            double lat = lat_s * (90.0 / 524288.0);
-            double lon = lon_s * (180.0 / 524288.0);
-            if (lon > 0.0) lon -= 180.0;
+                uint32_t lat_u = (uint32_t)((v48 >> 8) & 0xFFFFF);
+                int32_t  lat_s = (lat_u & 0x80000) ? (int32_t)(lat_u | 0xFFF00000) : (int32_t)lat_u;
 
-            fprintf(to, "   Vertex %2zu: %.5f, %.5f (flag=0x%02X)\n", i + 1, lat, lon, vp[5]);
+                lat = lat_s * (90.0 / 524288.0);
+                lon = lon_s * (180.0 / 524288.0);
+                if (lon > 0.0) lon -= 180.0;
+            }
+
+              fprintf(to, "   Vertex %2zu: %.5f, %.5f (flag=0x%02X)\n", i + 1, lat, lon, vp[5]);
             chunk_lats[chunk_cnt] = lat;
             chunk_lons[chunk_cnt] = lon;
             chunk_cnt++;
@@ -5813,6 +6098,29 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
         active_total++;
 
         const char *hname = gairmet_hazard_name(e->hazard_id);
+
+        if (e->is_linestring) {
+            /* Export open Freezing-Level contour as a GeoJSON LineString */
+            if (e->vert_count < 2) continue;
+
+            fprintf(gj, "%s    {\n      \"type\": \"Feature\",\n"
+                    "      \"properties\": {\"category\": \"GAIRMET\", \"report_id\": %u, \"hazard_id\": %u, \"hazard\": \"%s\", \"valid\": \"%s\", \"alt_base_ft\": %d, \"altitude_ft\": %d, \"alt_ref\": %u, \"ring\": 1},\n"
+                    "      \"geometry\": {\"type\": \"LineString\", \"coordinates\": [\n",
+                    (features_written > 0) ? ",\n" : "",
+                    e->report_id, e->hazard_id, hname, e->valid_str,
+                    e->alt_base_ft, e->alt_top_ft, e->alt_ref);
+
+            for (size_t k = 0; k < e->vert_count; k++) {
+                fprintf(gj, "        [%.5f, %.5f]%s\n",
+                        e->lons[k], e->lats[k], (k + 1 < e->vert_count) ? "," : "");
+            }
+ 
+            fprintf(gj, "      ]}\n    }");
+            features_written++;
+            continue;
+        }
+
+        /* Export closed G-AIRMET area(s) as GeoJSON Polygon(s) */
         size_t v = 0;
         size_t poly_idx = 0;
 
@@ -5820,8 +6128,8 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             size_t ring_start = v;
             double lat0 = e->lats[ring_start];
             double lon0 = e->lons[ring_start];
-            v++;
-
+            v++;  
+  
             while (v < e->vert_count) {
                 double lat = e->lats[v];
                 double lon = e->lons[v];
@@ -5831,7 +6139,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
                     break; /* Closed ring complete; remaining vertices start next sub-polygon */
                 }
             } 
-  
+
             size_t ring_len = v - ring_start;
             if (ring_len < 3) continue;
 
@@ -5846,7 +6154,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
                 fprintf(gj, "        [%.5f, %.5f]%s\n",
                         e->lons[k], e->lats[k], (k + 1 < v) ? "," : "");
             }
-
+          
             /* Auto-close ring if the final stitched frame hasn't arrived yet */
             if (fabs(e->lats[v - 1] - lat0) >= 0.0005 || fabs(e->lons[v - 1] - lon0) >= 0.0005) {
                 fprintf(gj, "        ,[%.5f, %.5f]\n", lon0, lat0);
@@ -5916,7 +6224,7 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, ui
             facility[j] = '\0';
         }
        
-        if (loc2_raw) {
+         if (loc2_raw) {
             size_t j = 0;
             for (size_t i = 0; i < 4 && loc2_raw[i] != '\0'; i++) {
                 if (isalnum((unsigned char)loc2_raw[i])) {
@@ -5943,103 +6251,128 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, ui
             fprintf(to, "  Effective:     %02u/%02u %02u:%02uZ to %02u/%02u %02u:%02uZ\n",
                     p[24], p[25], p[26], p[27], p[28], p[29], p[30], p[31]);
         }
+  
+        /* If Sub-type 4 (Aerodrome / IAP NOTAM), snap directly to the facility's airport coordinates */
+        double stn_lat = 0.0, stn_lon = 0.0;
+        if ((sub_type == 4 || alt_qual == 0x0FD9) &&
+            facility[0] != '\0' &&
+            get_station_coords(facility, &stn_lat, &stn_lon)) {
+            total_verts = 1;
+            lats = malloc(sizeof(double));
+            lons = malloc(sizeof(double));
+            if (!lats || !lons) { free(lats); free(lons); return; }
+            lats[0] = stn_lat;
+            lons[0] = stn_lon;
+            fprintf(to, "  Point Geometry (Snapped to %s): %.5f, %.5f\n",
+                    facility, lats[0], lons[0]);
+        } else {
 
-        size_t geo_start = 0;
-        if (has_timestamps && ((rem - 32) % 6 == 0)) {
-            geo_start = 32; /* Standard Ver 2 with 8-byte Start/Stop timestamps */
-        } else if (!has_timestamps && ((rem - 25) % 6 == 0)) {
-            geo_start = 25; /* Ver 2 without timestamps (e.g., CWAG Product 15) */
-        } else if (sub_type == 4 && rem >= 38) {
-            geo_start = rem - 6; /* Sub-type 4 single-point graphic at end of variable header */
-        }
+            size_t geo_start = 0;
+            if (has_timestamps && ((rem - 32) % 6 == 0)) {
+                geo_start = 32; /* Standard Ver 2 with 8-byte Start/Stop timestamps */
+            } else if (!has_timestamps && ((rem - 25) % 6 == 0)) {
+                geo_start = 25; /* Ver 2 without timestamps (e.g., CWAG Product 15) */
+            } else if (sub_type == 4 && rem >= 38) {
+                geo_start = rem - 6; /* Fallback only if facility is not in station table */
+            }
 
-        if (geo_start == 0 || geo_start + 6 > rem) {
-            fprintf(to, "  [DEBUG Ver 2 (%zu bytes): ", rem);
-            for (size_t i = 0; i < rem && i < 64; i++) fprintf(to, "%02X ", p[i]);
-            fprintf(to, "]\n");
-            return;
-        }
+            if (geo_start == 0 || geo_start + 6 > rem) {
+                fprintf(to, "  [DEBUG Ver 2 (%zu bytes): ", rem);
+                for (size_t i = 0; i < rem && i < 64; i++) fprintf(to, "%02X ", p[i]);
+                fprintf(to, "]\n");
+                return;
+            }
        
-        total_verts = (rem - geo_start) / 6;
-        lats = malloc(total_verts * sizeof(double));
-        lons = malloc(total_verts * sizeof(double));
-        if (!lats || !lons) { free(lats); free(lons); return; }
+            total_verts = (rem - geo_start) / 6;
+            lats = malloc(total_verts * sizeof(double));
+            lons = malloc(total_verts * sizeof(double));
+            if (!lats || !lons) { free(lats); free(lons); return; }
 
-        fprintf(to, "  Polygon Geometry (Ver 2 Absolute, offset=%zu, vertices=%zu):\n",
-                geo_start, total_verts);
+            fprintf(to, "  Polygon Geometry (Ver 2 Absolute, offset=%zu, vertices=%zu):\n",
+                    geo_start, total_verts);
 
-        for (size_t i = 0; i < total_verts; i++) {
-            const uint8_t *vp = p + geo_start + (i * 6);
-            uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
-                           ((uint64_t)vp[2] << 24) | ((uint64_t)vp[3] << 16) |
-                           ((uint64_t)vp[4] << 8)  |  (uint64_t)vp[5];
+            for (size_t i = 0; i < total_verts; i++) {
+                const uint8_t *vp = p + geo_start + (i * 6);
+                uint64_t v48 = ((uint64_t)vp[0] << 40) | ((uint64_t)vp[1] << 32) |
+                               ((uint64_t)vp[2] << 24) | ((uint64_t)vp[3] << 16) |
+                               ((uint64_t)vp[4] << 8)  |  (uint64_t)vp[5];
 
-            uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
-            int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
+                uint32_t lon_u = (uint32_t)((v48 >> 28) & 0xFFFFF);
+                int32_t  lon_s = (lon_u & 0x80000) ? (int32_t)(lon_u | 0xFFF00000) : (int32_t)lon_u;
 
-            uint32_t lat_u = (uint32_t)((v48 >> 8) & 0xFFFFF);
-            int32_t  lat_s = (lat_u & 0x80000) ? (int32_t)(lat_u | 0xFFF00000) : (int32_t)lat_u;
+                uint32_t lat_u = (uint32_t)((v48 >> 8) & 0xFFFFF);
+                int32_t  lat_s = (lat_u & 0x80000) ? (int32_t)(lat_u | 0xFFF00000) : (int32_t)lat_u;
 
-            lats[i] = lat_s * (90.0 / 524288.0);
-            lons[i] = lon_s * (180.0 / 524288.0);
-            if (lons[i] > 0.0) lons[i] -= 180.0;
+                lats[i] = lat_s * (90.0 / 524288.0);
+                lons[i] = lon_s * (180.0 / 524288.0);
+                if (lons[i] > 0.0) lons[i] -= 180.0;
 
-            fprintf(to, "   Vertex %zu (Abs):    %.5f, %.5f (flag=0x%02X)\n",
-                    i + 1, lats[i], lons[i], vp[5]);
+             fprintf(to, "   Vertex %zu (Abs):    %.5f, %.5f (flag=0x%02X)\n",
+                        i + 1, lats[i], lons[i], vp[5]);
+            }
         }
     } else {
-        size_t geo_start = 0;
-        size_t candidates[64];
-        size_t n_cand = 0;
-        candidates[n_cand++] = 36;
-        candidates[n_cand++] = 28;
-        candidates[n_cand++] = 27;
-        for (size_t off = 15; off + 12 <= rem && n_cand < 64; off++) {
-            if (off != 36 && off != 28 && off != 27) candidates[n_cand++] = off;
+        /* Sub-type 12 (Mixed Text + Graphic NOTAM): 2-byte text header at p[23..24], DLAC text at p[25] */
+        if (sub_type == 12 && rem > 26) {
+            const char *dlac_str = decode_dlac(p + 25, rem - 25);
+            if (dlac_str && dlac_str[0] != '\0') {
+                fprintf(to, "  Embedded Text: %s\n", dlac_str);
+                notam_entry_t *entry = notam_cache_get_or_create(product_id, report_num);
+                if (!entry->has_text) {
+                    snprintf(entry->text, sizeof(entry->text), "%s", dlac_str);
+                    entry->has_text = true;
+                }
+            }
+            return;
         }
 
-        for (size_t c = 0; c < n_cand; c++) {
-            size_t off = candidates[c];
-            if (off + 12 > rem) continue;
+        size_t geo_start = 0;
+        size_t scan_start = 15;
 
-            uint64_t g = ((uint64_t)p[off]     << 40) | ((uint64_t)p[off + 1] << 32) |
-                         ((uint64_t)p[off + 2] << 24) | ((uint64_t)p[off + 3] << 16) |
-                         ((uint64_t)p[off + 4] << 8)  |  (uint64_t)p[off + 5];
+        /* Pass 0 checks fixed offsets (27, 28, 36); Pass 1 scans the entire buffer up to rem - 12 */
+        for (size_t pass = 0; pass < 2 && geo_start == 0; pass++) {
+            for (size_t off = (pass == 0 ? 27 : scan_start); off + 12 <= rem; off++) {
+                if (pass == 0 && off != 27 && off != 28 && off != 36) continue;
 
-            uint32_t lu = (uint32_t)((g >> 29) & 0x7FFFF);
-            int32_t  ls = (lu & 0x40000) ? (int32_t)(lu | 0xFFF80000) : (int32_t)lu;
-            uint32_t nu = (uint32_t)((g >> 9) & 0xFFFFF);
-            int32_t  ns = (nu & 0x80000) ? (int32_t)(nu | 0xFFF00000) : (int32_t)nu;
+                uint64_t g = ((uint64_t)p[off]     << 40) | ((uint64_t)p[off + 1] << 32) |
+                             ((uint64_t)p[off + 2] << 24) | ((uint64_t)p[off + 3] << 16) |
+                             ((uint64_t)p[off + 4] << 8)  |  (uint64_t)p[off + 5];
 
-            double test_lat = ls * (90.0 / 262144.0);
-            double test_lon = ns * (180.0 / 1048576.0);
-            if (test_lon > 0.0) test_lon -= 180.0;
+                uint32_t lu = (uint32_t)((g >> 29) & 0x7FFFF);
+                int32_t  ls = (lu & 0x40000) ? (int32_t)(lu | 0xFFF80000) : (int32_t)lu;
+                uint32_t nu = (uint32_t)((g >> 9) & 0xFFFFF);
+                int32_t  ns = (nu & 0x80000) ? (int32_t)(nu | 0xFFF00000) : (int32_t)nu;
 
-            if (test_lat >= 18.0 && test_lat <= 72.0 && test_lon >= -170.0 && test_lon <= -60.0) {
-                size_t cnt = (rem - off - 6) / 3;
-                double clat = test_lat, clon = test_lon;
-                bool step_ok = true;
-                for (size_t i = 0; i < cnt; i++) {
-                    const uint8_t *vp = p + off + 6 + (i * 3);
-                    uint32_t d24 = ((uint32_t)vp[0] << 16) | ((uint32_t)vp[1] << 8) | (uint32_t)vp[2];
-                    int32_t dlat_s = ((d24 >> 12) & 0x800) ? (int32_t)(((d24 >> 12) & 0xFFF) | 0xFFFFF000)
-                                                           : (int32_t)((d24 >> 12) & 0xFFF);
-                    int32_t dlon_s = (d24 & 0x800) ? (int32_t)((d24 & 0xFFF) | 0xFFFFF000)
-                                                   : (int32_t)(d24 & 0xFFF);
-                    double dlat = dlat_s * (90.0 / 262144.0);
-                    double dlon = dlon_s * (180.0 / 1048576.0);
-                    if (fabs(dlat) > 2.5 || fabs(dlon) > 2.5) { step_ok = false; break; }
-                    clat += dlat;
-                    clon += dlon;
-                }
-                if (step_ok && (off == 36 || off == 28 || off == 27 ||
-                    (fabs(clat - test_lat) < 1.5 && fabs(clon - test_lon) < 1.5))) {
-                    geo_start = off;
-                    break;
+                double test_lat = ls * (90.0 / 262144.0);
+                double test_lon = ns * (180.0 / 1048576.0);
+                if (test_lon > 0.0) test_lon -= 180.0;
+
+                if (test_lat >= 18.0 && test_lat <= 72.0 && test_lon >= -170.0 && test_lon <= -60.0) {
+                    size_t cnt = (rem - off - 6) / 3;
+                    double clat = test_lat, clon = test_lon;
+                    bool step_ok = true;
+                    for (size_t i = 0; i < cnt; i++) {
+                        const uint8_t *vp = p + off + 6 + (i * 3);
+                        uint32_t d24 = ((uint32_t)vp[0] << 16) | ((uint32_t)vp[1] << 8) | (uint32_t)vp[2];
+                        int32_t dlat_s = ((d24 >> 12) & 0x800) ? (int32_t)(((d24 >> 12) & 0xFFF) | 0xFFFFF000)
+                                                               : (int32_t)((d24 >> 12) & 0xFFF);
+                        int32_t dlon_s = (d24 & 0x800) ? (int32_t)((d24 & 0xFFF) | 0xFFFFF000)
+                                                       : (int32_t)(d24 & 0xFFF);
+                        double dlat = dlat_s * (90.0 / 262144.0);
+                        double dlon = dlon_s * (180.0 / 1048576.0);
+                        if (fabs(dlat) > 2.5 || fabs(dlon) > 2.5) { step_ok = false; break; }
+                        clat += dlat;
+                        clon += dlon;
+                    }
+                    if (step_ok && (off == 36 || off == 28 || off == 27 ||
+                        (fabs(clat - test_lat) < 1.5 && fabs(clon - test_lon) < 1.5))) {
+                        geo_start = off;
+                        break;
+                    }
                 }
             }
         }
-       
+  
         if (geo_start == 0) {
             fprintf(to, "  [DEBUG Ver 0 (%zu bytes): ", rem);
             for (size_t i = 0; i < rem && i < 64; i++) fprintf(to, "%02X ", p[i]);
@@ -6080,7 +6413,7 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, ui
         fprintf(to, "   Vertex 1 (Anchor): %.5f, %.5f\n", lat, lon);
         double cur_lat = lat;
         double cur_lon = lon;
-    
+ 
         for (size_t i = 0; i < count; i++) {
             const uint8_t *vp = gbuf + 6 + (i * 3);
             uint32_t d24 = ((uint32_t)vp[0] << 16) | ((uint32_t)vp[1] << 8) | (uint32_t)vp[2];
@@ -6095,10 +6428,11 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, ui
             cur_lon += dlon_s * (180.0 / 1048576.0);
 
             lats[i + 1] = cur_lat;
-            lats[i + 1] = cur_lat;
             lons[i + 1] = cur_lon;
             fprintf(to, "   Vertex %zu (Delta):  %.5f, %.5f\n", i + 2, cur_lat, cur_lon);
         }
+
+       
     }
 
     if (lats && lons && total_verts > 0) {
@@ -6213,7 +6547,7 @@ static size_t __attribute__((unused)) reassemble_fisb_segment(uint8_t product_id
 
 static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
 {
-      fprintf(to, 
+    fprintf(to, 
           "FIS-B:\n"
           " Flags:             %s%s%s%s\n"
           " Product ID:        %u (%s) - %s\n",
@@ -6222,21 +6556,22 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
               apdu->p_flag ? "P" : "",
               apdu->s_flag ? "S" : "",
           apdu->product_id,
-      get_fisb_product_name(apdu->product_id),
-      get_fisb_product_format(apdu->product_id));
+      
+    get_fisb_product_name(apdu->product_id),
+    get_fisb_product_format(apdu->product_id));
 
-    fprintf(to,  "FIS-B:\n");
-    if (apdu->a_flag || apdu->g_flag || apdu->p_flag || apdu->s_flag) {
-        fprintf(to, " Flags:             %s%s%s%s\n",
-                apdu->a_flag ? "A" : "",
-                apdu->g_flag ? "G" : "",
-                apdu->p_flag ? "P" : "",
-                apdu->s_flag ? "S" : "");
-    }    
-    fprintf(to, " Product ID:        %u (%s) - %s\n",
-            apdu->product_id,
-            get_fisb_product_name(apdu->product_id),
-            get_fisb_product_format(apdu->product_id));
+  //  fprintf(to,  "FIS-B:\n");
+  //  if (apdu->a_flag || apdu->g_flag || apdu->p_flag || apdu->s_flag) {
+  //      fprintf(to, " Flags:             %s%s%s%s\n",
+  //              apdu->a_flag ? "A" : "",
+  //              apdu->g_flag ? "G" : "",
+  //              apdu->p_flag ? "P" : "",
+  //              apdu->s_flag ? "S" : "");
+  //  }    
+  //  fprintf(to, " Product ID:        %u (%s) - %s\n",
+  //          apdu->product_id,
+  //          get_fisb_product_name(apdu->product_id),
+  //          get_fisb_product_format(apdu->product_id));
 
     fprintf(to,
             " Product time:      ");
@@ -6740,8 +7075,7 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                     }
                     fisb_record_report("METAR", loc_buf, full_report, dec_buf, 0.0, 0.0);
                     free(dec_buf);
-
- } else if (strcmp(mtype, "TAF") == 0 || strcmp(mtype, "TAF.COR") == 0 || strcmp(mtype, "TAF.AMD") == 0) {
+                } else if (strcmp(mtype, "TAF") == 0 || strcmp(mtype, "TAF.COR") == 0 || strcmp(mtype, "TAF.AMD") == 0) {
                     char *dec_buf = NULL;
                     size_t dec_sz = 0;
                     FILE *mem = open_memstream(&dec_buf, &dec_sz);
@@ -6754,8 +7088,7 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                     }
                     fisb_record_report("TAF", loc_buf, full_report, dec_buf, 0.0, 0.0);
                     free(dec_buf);
-
-                 } else if (strcmp(mtype, "UA") == 0 || strcmp(mtype, "UUA") == 0 || strcmp(mtype, "PIREP") == 0) {
+                } else if (strcmp(mtype, "UA") == 0 || strcmp(mtype, "UUA") == 0 || strcmp(mtype, "PIREP") == 0) {
                     int pirep_type = (strcmp(mtype, "UUA") == 0 || strstr(full_report, " UUA ") != NULL) ? 1 : 0;
                     fprintf(to, "  PIREP Type:   %s (%d)\n",
                             pirep_type ? "Urgent (UUA)" : "Routine (UA)", pirep_type);
@@ -6772,63 +7105,55 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                     fisb_record_report("PIREP", loc_buf, full_report, dec_buf, 0.0, 0.0);
                     free(dec_buf);
                 
-                 } else if (strcmp(mtype, "FD") == 0 ||
+                } else if (strcmp(mtype, "FD") == 0 ||
                            strcmp(mtype, "WINDS") == 0 ||
                            strncmp(mtype, "FD", 2) == 0 ||
                            strncmp(mtype, "FBUS", 4) == 0 ||
                            strstr(r, "DATA BASED ON") != NULL ||
                            ((strncmp(r, "FT ", 3) == 0 || strstr(r, "\nFT ") != NULL || strstr(r, " FT ") != NULL) &&
                             strstr(r, "3000") != NULL && strstr(r, "6000") != NULL)) {
-                    decode_winds_aloft_text(r, to);
-
-
-  } else if (strcmp(mtype, "AIRMET") == 0 ||
+                                decode_winds_aloft_text(r, to);
+                            } else if (strcmp(mtype, "AIRMET") == 0 ||
                            strncmp(mtype, "WAUS", 4) == 0 ||
                            strstr(r, "AIRMET") != NULL) {
-                    decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
-                    decode_airmet_text(to, r);
-
-                } else if (strcmp(mtype, "SIGMET") == 0) {
-                    struct fisb_sigmet sig;
-                    memset(&sig, 0, sizeof(sig));
-                    sig.has_text = 1;
-                    snprintf(sig.raw_text, sizeof(sig.raw_text), "%s", r);
-
-                    parse_sigmet_text_fields(&sig);
-
-                    fprintf(to, "    Product: %s %s\n",
+                   
+                        decode_fisb_overlay_geojson(apdu->product_id, apdu->data, apdu->length, to);
+                        decode_airmet_text(to, r);
+                    } else if (strcmp(mtype, "SIGMET") == 0) {
+                        struct fisb_sigmet sig;
+                        memset(&sig, 0, sizeof(sig));
+                        sig.has_text = 1;
+                        snprintf(sig.raw_text, sizeof(sig.raw_text), "%s", r);
+                        parse_sigmet_text_fields(&sig);
+                        fprintf(to, "    Product: %s %s\n",
                             sig.bulletin_type[0] ? sig.bulletin_type : "SIGMET",
                             sig.series_id);
+                            
+                        if (sig.hazard[0])        fprintf(to, "    Hazard:        %s\n", sig.hazard);
+                        if (sig.valid_until[0])   fprintf(to, "    Validity:      %s\n", sig.valid_until);
+                        if (sig.flight_levels[0]) fprintf(to, "    Altitude:      %s\n", sig.flight_levels);
+                        if (sig.movement[0])      fprintf(to, "    Movement:      %s\n", sig.movement);
+                        if (sig.intensity[0])     fprintf(to, "    Trend:         %s\n", sig.intensity);
 
-
- 
-                            if (sig.hazard[0])        fprintf(to, "    Hazard:        %s\n", sig.hazard);
-                    if (sig.valid_until[0])   fprintf(to, "    Validity:      %s\n", sig.valid_until);
-                    if (sig.flight_levels[0]) fprintf(to, "    Altitude:      %s\n", sig.flight_levels);
-                    if (sig.movement[0])      fprintf(to, "    Movement:      %s\n", sig.movement);
-                    if (sig.intensity[0])     fprintf(to, "    Trend:         %s\n", sig.intensity);
-
-                    fprintf(to, "    Formatted Text:\n      %s\n", sig.clean_body);
-
- 
-                } else if (strlen(mtype) == 4 && (strstr(full_report, "KT") != NULL || strstr(full_report, "SM") != NULL)) {
-                    /* Fallback for METARs without a leading "METAR" keyword */
-                    char *dec_buf = NULL;
-                    size_t dec_sz = 0;
-                    FILE *mem = open_memstream(&dec_buf, &dec_sz);
-                    if (mem) {
-                        decode_metar_text(mem, full_report, 0);
-                        fclose(mem);
-                        if (dec_buf) fputs(dec_buf, to);
-                    } else {
-                        decode_metar_text(to, full_report, 0);
+                        fprintf(to, "    Formatted Text:\n      %s\n", sig.clean_body); 
+                    } else if (strlen(mtype) == 4 && (strstr(full_report, "KT") != NULL || strstr(full_report, "SM") != NULL)) {
+                        /* Fallback for METARs without a leading "METAR" keyword */
+                        char *dec_buf = NULL;
+                        size_t dec_sz = 0;
+                        FILE *mem = open_memstream(&dec_buf, &dec_sz);
+                        if (mem) {
+                            decode_metar_text(mem, full_report, 0);
+                            fclose(mem);
+                            if (dec_buf) fputs(dec_buf, to);
+                        } else {
+                            decode_metar_text(to, full_report, 0);
+                        }
+                        fisb_record_report("METAR", mtype, full_report, dec_buf, 0.0, 0.0);
+                        free(dec_buf);
                     }
-                    fisb_record_report("METAR", mtype, full_report, dec_buf, 0.0, 0.0);
-                    free(dec_buf);
                 }
+                fisb_flush_json("fisb_reports.json");
             }
-            fisb_flush_json("fisb_reports.json");
-        }
         break;
     }
 }
@@ -6862,8 +7187,8 @@ static void uat_display_uplink_info_frame(const struct uat_uplink_info_frame *fr
         frame->type,
         info_frame_type_names[frame->type]);
         
-    fprintf(to, "\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
-       frame->length, frame->type, info_frame_type_names[frame->type & 0x0F]);
+    // fprintf(to, "\nINFORMATION FRAME ( %u bytes) - Type %u (%s)",
+    //   frame->length, frame->type, info_frame_type_names[frame->type & 0x0F]);
         
     if (frame->length > 0) {
         if (frame->is_fisb) {
@@ -6920,9 +7245,7 @@ static void uat_display_uplink_info_frame(const struct uat_uplink_info_frame *fr
                 } else {
                     display_generic_data(frame->data, frame->length, to);
             }
-   
          }
-
     }
 
 void uat_display_uplink_mdb(const struct uat_uplink_mdb *mdb, FILE *to)
@@ -6932,13 +7255,13 @@ void uat_display_uplink_mdb(const struct uat_uplink_mdb *mdb, FILE *to)
         mdb->lat, mdb->position_valid ? "" : " ",
         mdb->lon, mdb->position_valid ? "" : " ");
             
-    fprintf(to,
-        " UTC coupled: %s"
-        " Slot ID:     %u"
-        " Site ID:     %u\n",
-          mdb->utc_coupled ? "yes" : "no",
-          mdb->slot_id,
-          mdb->tisb_site_id);
+ //   fprintf(to,
+ //       " UTC coupled: %s"
+ //       " Slot ID:     %u"
+ //       " Site ID:     %u\n",
+ //         mdb->utc_coupled ? "yes" : "no",
+ //         mdb->slot_id,
+ //         mdb->tisb_site_id);
   
     if (mdb->app_data_valid) {
         unsigned i;
