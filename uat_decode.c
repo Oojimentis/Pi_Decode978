@@ -5447,7 +5447,6 @@ static void flush_notam_geojson(const char *filename)
     fprintf(fp, "\n  ]\n}\n");
     fclose(fp);
     notam_cache_save();
-
 }
 
 static const char *gairmet_hazard_name(uint8_t hazard_id) {
@@ -5840,7 +5839,7 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             }
         }
 
-       size_t geo_start = 0;
+        size_t geo_start = 0;
         size_t declared_verts = 0;
         uint8_t hazard_id = 0;
         uint8_t elem_type = 0;
@@ -5848,10 +5847,9 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
         uint16_t alt_qual = 0;
         size_t ts_off = 0;
           
-        if (rem >= 34 && p[0] == 0x82 &&
-            p[20] >= 1 && p[20] <= 12 && p[21] >= 1 && p[21] <= 31 &&
-            p[24] >= 1 && p[24] <= 12 && p[25] >= 1 && p[25] <= 31) {
-            /* Format 8 / 0x82 extended G-AIRMET header (28 bytes before vertices) */
+        if (rem >= 34 && (p[0] & 0xF0) == 0x80 &&
+            p[20] >= 1 && p[20] <= 12 && p[21] >= 1 && p[21] <= 31) {
+            /* Format 8 (0x8x) extended G-AIRMET header (28 bytes before vertices) */
             elem_type      = p[7];
             hazard_id      = (p[1] >> 4) & 0x0F;
             if (hazard_id == 0) hazard_id = p[1] & 0x0F;
@@ -5860,38 +5858,40 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             declared_verts = (size_t)p[19] + 1;
             ts_off         = 20;
             geo_start      = 28;
-        } else if (rem >= 31 && p[0] == 0x82 &&
-                   p[17] >= 1 && p[17] <= 12 && p[18] >= 1 && p[18] <= 31 &&
-                   p[21] >= 1 && p[21] <= 12 && p[22] >= 1 && p[22] <= 31) {
-         
-            /* Format 8 / 0x82 compact G-AIRMET header (25 bytes before vertices) */
+
+          } else if (rem >= 31 && (p[0] & 0xF0) == 0x80 &&
+                   p[17] >= 1 && p[17] <= 12 && p[18] >= 1 && p[18] <= 31) {
+            /* Format 8 (0x8x) compact G-AIRMET header (25 bytes before vertices) */
             elem_type      = p[7];
-            hazard_id      = (p[1] >> 4) & 0x0F; /* True hazard nibble from p[1] (e.g., 0x10 -> 1) */
+            hazard_id      = (p[1] >> 4) & 0x0F;
             if (hazard_id == 0) hazard_id = p[1] & 0x0F;
             report_id      = ((uint16_t)p[5] << 8) | p[6];
             alt_qual       = ((uint16_t)p[14] << 8) | p[15];
             declared_verts = (size_t)p[16] + 1;
             ts_off         = 17;
             geo_start      = 25;
-        } else if (rem >= 27 && p[0] == 0x82 &&
-                   p[13] >= 1 && p[13] <= 12 && p[14] >= 1 && p[14] <= 31 &&
-                   p[17] >= 1 && p[17] <= 12 && p[18] >= 1 && p[18] <= 31) {
-            /* Format 8 / 0x82 secondary sub-polygon header (21 bytes before vertices) */
+
+          } else if (rem >= 27 && (p[0] & 0xF0) == 0x80 &&
+                   p[13] >= 1 && p[13] <= 12 && p[14] >= 1 && p[14] <= 31) {
+            /* Format 8 (0x8x) secondary sub-polygon header (21 bytes before vertices) */
             hazard_id      = p[6] & 0x0F;
             report_id      = ((uint16_t)p[8] << 8) | p[9];
             alt_qual       = ((uint16_t)p[10] << 8) | p[11];
             declared_verts = (size_t)p[12] + 1;
             ts_off         = 13;
             geo_start      = 21;
-        } else if (rem >= 38 && p[0] != 0x82 && ((p[0] >> 4) & 0x0F) == 5) {
-   
+
+        } else if (rem >= 38 && ((p[0] >> 4) & 0x0F) == 5 &&
+                   p[1] <= 15 &&
+                   p[24] >= 1 && p[24] <= 12 && p[25] >= 1 && p[25] <= 31) {
             /* Segmented / Format 5 header (32 bytes before vertices) */
             hazard_id = p[1];
             report_id = ((uint16_t)p[8] << 8) | p[9];
             alt_qual  = ((uint16_t)p[22] << 8) | p[23];
             ts_off    = 24;
             geo_start = 32;
-        } else if (rem >= 31 && p[0] != 0x82 && p[17] >= 1 && p[17] <= 12 && p[18] >= 1 && p[18] <= 31 && ((rem - 25) % 6 == 0)) {
+
+         } else if (rem >= 31 && p[17] >= 1 && p[17] <= 12 && p[18] >= 1 && p[18] <= 31 && ((rem - 25) % 6 == 0)) {
             /* Unsegmented single-frame G-AIRMET header (25 bytes before vertices) */
             hazard_id = p[0] & 0x0F;
             report_id = ((uint16_t)p[4] << 8) | p[5];
@@ -5899,12 +5899,13 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
             ts_off    = 17;
             geo_start = 25;
         } else {
-            fprintf(to, "   [DEBUG G-AIRMET unhandled layout (%zu bytes): ", rem);
-            for (size_t i = 0; i < rem && i < 80; i++) fprintf(to, "%02X ", p[i]);
-            fprintf(to, "]\n");
+            if (any_decoded == 0) {
+                fprintf(to, "   [DEBUG G-AIRMET unhandled layout (%zu bytes): ", rem);
+                for (size_t i = 0; i < rem && i < 40; i++) fprintf(to, "%02X ", p[i]);
+                fprintf(to, "]\n");
+            }
             break;
-        }
-       
+        }      
         const char *haz_name = gairmet_hazard_name(hazard_id);
  
         uint8_t alt_ref  = (alt_qual >> 12) & 0x0F;
@@ -6312,14 +6313,19 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, ui
             }
         }
     } else {
-        /* Sub-type 12 (Mixed Text + Graphic NOTAM): 2-byte text header at p[23..24], DLAC text at p[25] */
+        /* Sub-type 12 (Mixed Text + Graphic NOTAM): skip binary geometry prefix before DLAC text */
         if (sub_type == 12 && rem > 26) {
             const char *dlac_str = decode_dlac(p + 25, rem - 25);
             if (dlac_str && dlac_str[0] != '\0') {
-                fprintf(to, "  Embedded Text: %s\n", dlac_str);
+                /* Advance past any binary geometry bytes decoded as garbage before '!' or 'STNOTAM' */
+                const char *clean_start = strstr(dlac_str, "STNOTAM");
+                if (!clean_start) clean_start = strchr(dlac_str, '!');
+                if (!clean_start) clean_start = dlac_str;
+
+                fprintf(to, "  Embedded Text: %s\n", clean_start);
                 notam_entry_t *entry = notam_cache_get_or_create(product_id, report_num);
                 if (!entry->has_text) {
-                    snprintf(entry->text, sizeof(entry->text), "%s", dlac_str);
+                    snprintf(entry->text, sizeof(entry->text), "%s", clean_start);
                     entry->has_text = true;
                 }
             }
@@ -6431,8 +6437,6 @@ static void decode_format_8_graphical(FILE *to, const uint8_t *p, size_t rem, ui
             lons[i + 1] = cur_lon;
             fprintf(to, "   Vertex %zu (Delta):  %.5f, %.5f\n", i + 2, cur_lat, cur_lon);
         }
-
-       
     }
 
     if (lats && lons && total_verts > 0) {

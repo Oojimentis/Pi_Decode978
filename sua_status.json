@@ -1,15 +1,16 @@
 {
-  "P67": {"designator": "P67", "category": "P", "status": "W", "altitude": "Surface to 1000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
   "P49": {"designator": "P49", "category": "P", "status": "W", "altitude": "Surface to 2000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
   "P47": {"designator": "P47", "category": "P", "status": "W", "altitude": "Surface to 4800 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
   "P73": {"designator": "P73", "category": "P", "status": "W", "altitude": "Surface to 1500 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
+  "P67": {"designator": "P67", "category": "P", "status": "W", "altitude": "Surface to 1000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
+  "P51": {"designator": "P51", "category": "P", "status": "W", "altitude": "Surface to 2500 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
   "P40": {"designator": "P40", "category": "P", "status": "W", "altitude": "Surface to 5000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
   "P50": {"designator": "P50", "category": "P", "status": "W", "altitude": "Surface to 3000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "P51": {"designator": "P51", "category": "P", "status": "W", "altitude": "Surface to 2500 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "P205": {"designator": "P205", "category": "P", "status": "W", "altitude": "Surface to 4000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "P56A": {"designator": "P56A", "category": "P", "status": "W", "altitude": "Surface to FL180 (18000 ft)", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "P206": {"designator": "P206", "category": "P", "status": "W", "altitude": "Surface to 4000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "P204": {"designator": "P204", "category": "P", "status": "W", "altitude": "Surface to 4000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
   "P56B": {"designator": "P56B", "category": "P", "status": "W", "altitude": "Surface to FL180 (18000 ft)", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "AR602": {"designator": "AR602", "category": "B", "status": "P", "altitude": "9000 ft MSL to 17000 ft MSL", "effective": "2026-12-31 15:00Z to 2027-01-01 07:00Z"}
+  "P204": {"designator": "P204", "category": "P", "status": "W", "altitude": "Surface to 4000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
+  "P205": {"designator": "P205", "category": "P", "status": "W", "altitude": "Surface to 4000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
+  "P206": {"designator": "P206", "category": "P", "status": "W", "altitude": "Surface to 4000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
+  "P56A": {"designator": "P56A", "category": "P", "status": "W", "altitude": "Surface to FL180 (18000 ft)", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
+  "AR105(E)": {"designator": "AR105(E)", "category": "B", "status": "W", "altitude": "FL240 (24000 ft) to FL270 (27000 ft)", "effective": "2027-01-02 04:00Z to 2027-01-02 04:30Z"},
+  "AR105(W)": {"designator": "AR105(W)", "category": "B", "status": "W", "altitude": "FL240 (24000 ft) to FL270 (27000 ft)", "effective": "2027-01-02 04:30Z to 2027-01-02 05:00Z"}
 }

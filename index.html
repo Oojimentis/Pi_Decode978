@@ -87,7 +87,6 @@
       align-items: center;
     }
     
-    
     #status {
       line-height: 1.25;
       white-space: nowrap;
@@ -106,7 +105,6 @@
       padding-top: 0;
       padding-left: 10px;
     }
-
 
    .controls label {
       display: inline-flex;
@@ -155,7 +153,6 @@
       padding-left: 10px;
     }
 
-
     .swatch {
       display: inline-block;
       width: 8px;
@@ -163,7 +160,6 @@
       margin-right: 3px;
       vertical-align: middle;
     }
-
 
   /* Keep Leaflet + / - zoom buttons cleanly to the left of #hud and always clickable */
     .leaflet-top {
@@ -175,7 +171,6 @@
     .leaflet-control-zoom {
       pointer-events: auto !important;
     }
-
 
  .leaflet-tooltip.notam-has-text {
       background-color: #064e3b !important; /* Deep dark emerald background */
@@ -205,7 +200,6 @@
         white-space: nowrap;
       ">Hide HUD</button>
     </div>
-
   
 <div id="hudBody">
       <div class="controls">
@@ -227,19 +221,38 @@
   </div>
 
  <!-- 3. Bottom-Left Station Weather Box (closed completely before #map) -->
-  <div id="weatherPanel">
+   <div id="weatherPanel">
     <div class="panel-header">
       <span>STATION WEATHER &amp; REPORTS</span>
+      <button id="closeWeatherBtn" type="button" title="Close panel" style="
+        background: transparent;
+        color: #8b949e;
+        border: none;
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 2px;
+      ">&#10005;</button>
     </div>
     <div id="metarContent">
       <span style="color:#8b949e;">Click any station pin on the map to view decoded weather.</span>
     </div>
-  </div> <!-- closes #weatherPanel -->
- <div id="map"></div>
-  <script src="leaflet.js"></script>
+  </div>
 
-  
+  <div id="map"></div>
+  <script src="leaflet.js"></script>
 <script>
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.closest('#closeWeatherBtn')) {
+    e.stopPropagation();
+    selectedStation = null;
+    selectedReport = null;
+    const panel = document.getElementById('weatherPanel');
+    if (panel) panel.style.setProperty('display', 'none', 'important');
+  }
+});
+
     const statusEl = document.getElementById('status');
     const toggleHudBtn = document.getElementById('toggleHudBtn');
     const hudBodyEl = document.getElementById('hudBody');
@@ -366,9 +379,6 @@
       map.touchZoom.enable();
       map.doubleClickZoom.enable();
     }, 150);
-
-
-
 
     const SmoothRadarCanvas = L.Layer.extend({
       initialize: function(options) {
@@ -549,7 +559,6 @@ document.addEventListener('change', (e) => {
   }
 });
 
-
 // <--- PASTE THE NEW BLOCK RIGHT HERE --->
 const toggleWxReportsEl = document.getElementById('toggleWxReports');
 if (toggleWxReportsEl) {
@@ -643,7 +652,6 @@ function decodeMetarSummary(station, raw) {
   return { station, time, wind, vis, sky, tempDew, altim, cat, catColor, raw };
 }
 
-
 function decodeTafSummary(rawTaf) {
   if (!rawTaf || typeof rawTaf !== 'string') return '';
 
@@ -677,7 +685,8 @@ function decodeTafSummary(rawTaf) {
     let visMiles = 10;
     const clouds = [];
     const wx = [];
-for (const t of tokens) {
+
+    for (const t of tokens) {
       if (/^FM\d{6}$/.test(t)) {
         label = `From ${t.slice(2, 4)}/${t.slice(4, 6)}:${t.slice(6, 8)}Z`;
       } else if (/^(TEMPO|BECMG|PROB\d{2})$/.test(t)) {
@@ -737,18 +746,22 @@ for (const t of tokens) {
   return lines.join('');
 }
 
-
 let latestDecodedMetars = [];
 let selectedStation = null;
 let selectedReport = null;
+
 function renderMetarBox() {
   const box = document.getElementById('metarContent');
+  const panel = document.getElementById('weatherPanel');
   if (!box) return;
 
   if (!selectedStation && !selectedReport) {
     box.innerHTML = '<span style="color:#8b949e;">Click any station pin on the map to view decoded weather.</span>';
     return;
   }
+
+  // Reopen the panel whenever a station pin or NOTAM is clicked
+  if (panel) panel.style.setProperty('display', 'block', 'important');
 
   const stn = (selectedStation || (selectedReport && selectedReport.station) || '').trim();
   const m = latestDecodedMetars.find(item => item.station === stn);
@@ -802,84 +815,50 @@ function renderMetarBox() {
       </div>
     `;
   }
-
   box.innerHTML = html;
 }
 
-async function pollFisbReports() {
-  try {
-    const res = await fetch('fisb_reports.json?t=' + Date.now());
-    if (!res.ok) return;
-    const data = await res.json();
+const cachedNotamFeatures = JSON.parse(localStorage.getItem('fisb_notam_cache') || '{}');
 
-    // Merge incoming reports into persistent station cache
-    (data.reports || []).forEach(r => {
-      const stn = (r.station || '').trim();
-      if (!stn || !r.type) return;
-      const normType = (r.type === 'SPECI') ? 'METAR' : r.type;
-      const key = `${normType}_${stn}`;
-      cachedReportsByKey[key] = { ...r, station: stn };
-    });
-try {
-      localStorage.setItem('fisb_wx_cache', JSON.stringify(cachedReportsByKey));
+function mergeNotamGeoJson(incomingFeatures) {
+  let updated = false;
+
+  (incomingFeatures || []).forEach(feat => {
+    const p = feat.properties || {};
+    const pid = p.product_id || 8;
+    const rid = p.report_id || p.file_id;
+    if (!rid) return;
+
+    const key = `${pid}_${rid}`;
+    const prev = cachedNotamFeatures[key];
+
+    // Preserve previously received text or richer geometry if a new frame only carries a partial placeholder
+    if (prev) {
+      const prevText = String((prev.properties && prev.properties.notam_text) || '').trim();
+      const newText  = String(p.notam_text || '').trim();
+      if (!newText && prevText) {
+        feat.properties.notam_text = prevText;
+      }
+
+      const prevVerts = (prev.properties && prev.properties.vertices) || 0;
+      const newVerts  = p.vertices || 0;
+      if (newVerts <= 1 && prevVerts > 1) {
+        feat.geometry = prev.geometry;
+        feat.properties.vertices = prevVerts;
+      }
+    }
+ cachedNotamFeatures[key] = feat;
+    updated = true;
+  });
+
+  if (updated) {
+    try {
+      localStorage.setItem('fisb_notam_cache', JSON.stringify(cachedNotamFeatures));
     } catch (e) {}
-
-    const allReports = Object.values(cachedReportsByKey);
-
-    Object.values(wxLayers).forEach(layer => layer.clearLayers());
-    latestDecodedMetars = [];
-
-    // 1. Pre-index and decode all cached TAFs by station so they stay attached to METARs
-    const decodedTafByStation = {};
-    allReports.forEach(r => {
-      if (r.type === 'TAF' && r.station && r.raw) {
-        decodedTafByStation[r.station] = decodeTafSummary(r.raw);
-      }
-    });
-
-    // 2. Render all cached METAR, SPECI, TAF, and PIREP markers
-    allReports.forEach(r => {
-      const stn = r.station;
-      let decoded = null;
-      if (r.type === 'METAR' || r.type === 'SPECI') {
-        decoded = decodeMetarSummary(stn, r.raw);
-        decoded.tafHtml = decodedTafByStation[stn] || '';
-        latestDecodedMetars.push(decoded);
-      }
-
-      const coords = (r.lat !== 0 && r.lon !== 0) ? [r.lat, r.lon] : airportCoords[stn];
-      const layerKey = (r.type === 'SPECI') ? 'METAR' : r.type;
-      if (!coords || !wxLayers[layerKey]) return;
-
-      const style = markerStyles[layerKey] || { color: '#95a5a6', offset: [0, 0] };
-      const fillColor = decoded ? decoded.catColor : style.color;
-
-      const marker = L.circleMarker([coords[0] + style.offset[0], coords[1] + style.offset[1]], {
-        radius: 8,
-        fillColor: fillColor,
-        color: '#111',
-        weight: 1.5,
-        fillOpacity: 0.9
-      })
-      .bindPopup(
-        r.type === 'TAF'
-          ? `<div style="max-width:340px;color:#111;"><b>TAF - ${stn}</b><div style="margin-top:4px;font-size:12px;">${decodeTafSummary(r.raw)}</div></div>`
-          : `<b>${r.type} - ${stn}</b><pre style="white-space:pre-wrap;max-width:320px;color:#111;">${r.raw}</pre>`
-      )
-      .addTo(wxLayers[layerKey]);
-
-      marker.on('click', () => {
-        selectedStation = stn;
-        selectedReport = { ...r, station: stn };
-        renderMetarBox();
-      });
-    });
-
-    renderMetarBox();
-  } catch (e) {
-    console.error('pollFisbReports error:', e);
   }
+  return Object.values(cachedNotamFeatures);
 }
+
 const cachedReportsByKey = JSON.parse(localStorage.getItem('fisb_wx_cache') || '{}');
 async function pollFisbReports() {
   try {
@@ -887,7 +866,7 @@ async function pollFisbReports() {
     if (!res.ok) return;
     const data = await res.json();
 
-   // 1. Merge incoming reports into persistent station cache (preserving coordinates)
+    // 1. Merge incoming METAR, SPECI, TAF, PIREP, and Text-NOTAM reports into persistent cache
     (data.reports || []).forEach(r => {
       const stn = (r.station || '').trim();
       if (!stn || !r.type) return;
@@ -911,19 +890,20 @@ async function pollFisbReports() {
       localStorage.setItem('fisb_wx_cache', JSON.stringify(cachedReportsByKey));
     } catch (e) {}
 
- const allReports = Object.values(cachedReportsByKey);
+    const allReports = Object.values(cachedReportsByKey);
 
-     Object.values(wxLayers).forEach(layer => layer.clearLayers());
+    Object.values(wxLayers).forEach(layer => layer.clearLayers());
     latestDecodedMetars = [];
 
-    // 2. Pre-index and decode all cached TAFs by station so they stay attached to METARs
+      // 2. Pre-index and decode all cached TAFs by station
     const decodedTafByStation = {};
     allReports.forEach(r => {
       if (r.type === 'TAF' && r.station && r.raw) {
         decodedTafByStation[r.station] = decodeTafSummary(r.raw);
       }
     });
-  // 3. Draw every cached METAR, SPECI, TAF, and PIREP from allReports
+
+     // 3. Draw every cached METAR, SPECI, TAF, and PIREP from allReports
     allReports.forEach(r => {
       const stn = r.station;
       let decoded = null;
@@ -933,28 +913,29 @@ async function pollFisbReports() {
         latestDecodedMetars.push(decoded);
       }
 
-      const coords = (r.lat !== 0 && r.lon !== 0) ? [r.lat, r.lon] : airportCoords[stn];
+const coords = (r.lat !== 0 && r.lon !== 0) ? [r.lat, r.lon] : airportCoords[stn];
       const layerKey = (r.type === 'SPECI') ? 'METAR' : r.type;
       if (!coords || !wxLayers[layerKey]) return;
 
       const style = markerStyles[layerKey] || { color: '#95a5a6', offset: [0, 0] };
       const fillColor = decoded ? decoded.catColor : style.color;
+    const hoverLabel = decoded ? `${stn} (${decoded.cat})` : `${stn} (${r.type})`;
 
- const marker = L.circleMarker([coords[0] + style.offset[0], coords[1] + style.offset[1]], {
+      const marker = L.circleMarker([coords[0] + style.offset[0], coords[1] + style.offset[1]], {
         radius: 8,
         fillColor: fillColor,
         color: '#111',
         weight: 1.5,
         fillOpacity: 0.9
       })
-      .bindPopup(
-        r.type === 'TAF'
-          ? `<div style="max-width:340px;color:#111;"><b>TAF - ${stn}</b><div style="margin-top:4px;font-size:12px;">${decodeTafSummary(r.raw)}</div></div>`
-          : `<b>${r.type} - ${stn}</b><pre style="white-space:pre-wrap;max-width:320px;color:#111;">${r.raw}</pre>`
-      )
+      .bindTooltip(hoverLabel, {
+        permanent: false,
+        direction: 'top',
+        offset: [0, -6]
+      })
       .addTo(wxLayers[layerKey]);
 
-    marker.on('click', () => {
+      marker.on('click', () => {
         selectedStation = stn;
         selectedReport = { ...r, station: stn };
         renderMetarBox();
@@ -1373,10 +1354,10 @@ function renderAll() {
     }).bindPopup('Strikes: ' + count).addTo(lightningLayer);
   }
 
- // 1. Separate Product 8/11/12/13/14/19 Features into NOTAM/TFR, SIGMET/CWAG, and G-AIRMET buckets
-  const rawNotamList = (buckets.notam && Array.isArray(buckets.notam.features))
-    ? buckets.notam.features
-    : [];
+ // 1. Merge incoming features into persistent NOTAM cache so none vanish until updated
+  const rawNotamList = mergeNotamGeoJson(
+    (buckets.notam && Array.isArray(buckets.notam.features)) ? buckets.notam.features : []
+  );
 
   const notamFeatures = [];
   const sigmetFeatures = [];
@@ -1611,27 +1592,36 @@ function renderAll() {
           attachPersistentPopup(feature, layer, buildGairmetPopup(feature));
           return;
         }
+
         const hasText = String(p.notam_text || '').trim().length > 0;
         const hasFac = p.facility && p.facility !== 'UNKNOWN' && p.facility !== 'SIGMET' && p.facility !== 'AIRMET';
         const stnTitle = hasFac
           ? (p.station_name ? p.facility + ' - ' + p.station_name : p.facility)
-          : '';
+          : (p.report_id ? `NOTAM #${p.report_id}` : '');
       
      if (stnTitle) {
           layer.bindTooltip(stnTitle, {
-            permanent: true,
+            permanent: false,
             direction: 'top',
             offset: [0, -6],
             className: hasText ? 'notam-has-text' : ''
           });
         }
 
-        attachPersistentPopup(feature, layer, buildNotamPopup(feature));
+        layer.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          selectedStation = p.facility || 'NOTAM';
+          selectedReport = {
+            type: cat,
+            station: p.station_name ? `${p.facility} - ${p.station_name}` : (p.facility || `Report #${p.report_id || ''}`),
+            raw: p.notam_text || `Report ID: ${p.report_id || 'N/A'}\nAltitude: ${p.altitude || p.alt_desc || 'N/A'}\nEffective: ${p.effective || p.valid || 'N/A'}`
+          };
+          renderMetarBox();
+        });
       }
+ }).addTo(notamLayer);
 
-  }).addTo(notamLayer);
-
-  if (openPopupKey && activeMapPopup) {
+ if (openPopupKey && activeMapPopup) {
     geoLayer.eachLayer(function(layer) {
       if (layer._featureKey === openPopupKey && layer._popupHtml) {
         activeMapPopup.setContent(layer._popupHtml);
