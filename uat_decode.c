@@ -2042,7 +2042,8 @@ static void flush_turb_cache_geojson(const char *geojson_path, time_t now)
     if (!geojson_path || geojson_path[0] == '\0') return;
 
     char tmp_path[512];
-    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", geojson_path);
+    int n = snprintf(tmp_path, sizeof(tmp_path), "%s.tmp", geojson_path);
+    if (n < 0 || (size_t)n >= sizeof(tmp_path)) return;
    
     FILE *gj = fopen(tmp_path, "w");
     if (!gj) return;
@@ -2060,7 +2061,7 @@ static void flush_turb_cache_geojson(const char *geojson_path, time_t now)
             continue;
         }
 
-        double latN, lonW, latSize, lonSize;
+         double latN, lonW, latSize, lonSize;
         nexrad_block_location(turb_cache[i].block_id, 1, 0,
                               &latN, &lonW, &latSize, &lonSize);
 
@@ -2069,9 +2070,8 @@ static void flush_turb_cache_geojson(const char *geojson_path, time_t now)
             continue;
         }
 
-        double dlat = latSize / 4.0;
+       double dlat = latSize / 4.0;
         double dlon = lonSize / 32.0;
-        double latS = latN - latSize;
   
         for (int row = 0; row < 4; row++) {
             int col = 0;
@@ -2089,8 +2089,8 @@ static void flush_turb_cache_geojson(const char *geojson_path, time_t now)
                     run_end++;
                 }
 
-                double b_latS = latS + row * dlat;
-                double b_latN = b_latS + dlat;
+                 double b_latN = latN - row * dlat;
+                double b_latS = b_latN - dlat;
                 double b_lonW = lonW + col * dlon;
                 double b_lonE = lonW + run_end * dlon;
 
@@ -2110,8 +2110,7 @@ static void flush_turb_cache_geojson(const char *geojson_path, time_t now)
             }
         }
     }
-
-    fprintf(gj, "\n]}\n");
+  fprintf(gj, "\n]}\n");
     fclose(gj);
     rename(tmp_path, geojson_path);
 }
@@ -2230,6 +2229,32 @@ static void cache_upsert_cloudtop_block(uint32_t block_id, int scale_factor, con
     memcpy(cloudtop_cache[target].tops, tops, 128);
 }
 
+static int cloudtop_level_to_ft(uint8_t level)
+{
+    switch (level) {
+        case 1: return 6000;   /* FL030 - FL060 */
+        case 2: return 12000;  /* FL090 - FL120 */
+        case 3: return 18000;  /* FL150 - FL180 */
+        case 4: return 24000;  /* FL210 - FL240 */
+        case 5: return 30000;  /* FL270 - FL300 */
+        case 6: return 39000;  /* FL330 - FL390 */
+        case 7: return 48000;  /* FL420 - FL480+ */
+        default: return 0;
+    }
+}
+static const char *cloudtop_level_label(uint8_t val)
+{
+    switch (val) {
+        case 1: return "5k-10k ft";
+        case 2: return "10k-15k ft";
+        case 3: return "15k-25k ft";
+        case 4: return "25k-35k ft";
+        case 5: return "35k-45k ft";
+        case 6: return ">45k ft";
+        default: return "Clear";
+    }
+}
+
 static void flush_cloudtop_cache_geojson(const char *geojson_path, time_t now) 
 {
  if (!geojson_path || geojson_path[0] == '\0') return;
@@ -2288,13 +2313,16 @@ static void flush_cloudtop_cache_geojson(const char *geojson_path, time_t now)
                 double b_lonW = lonW + col * dlon;
                 double b_lonE = lonW + run_end * dlon;
 
+ int top_ft = cloudtop_level_to_ft(val);
+                const char *top_lbl = cloudtop_level_label(val);
+
                 if (!first_feat) fputs(",\n", gj);
                 first_feat = 0;
 
                 fprintf(gj,
-                    "{\"type\":\"Feature\",\"properties\":{\"top_level\":%u,\"scale_factor\":%d},"
+                    "{\"type\":\"Feature\",\"properties\":{\"top_level\":%u,\"altitude_ft\":%d,\"top_label\":\"%s\",\"scale_factor\":%d},"
                     "\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]]}}",
-                    val, cloudtop_cache[i].scale_factor,
+                    val, top_ft, top_lbl, cloudtop_cache[i].scale_factor,
                     b_lonW, b_latN,
                     b_lonE, b_latN,
                     b_lonE, b_latS,
@@ -4514,7 +4542,6 @@ static void format_notam_time(const char *t, char *out, size_t out_size)
 static size_t parse_notam_dms_poly(const char *text, double *out_lats, double *out_lons, size_t max_verts);
 static bool parse_notam_dms_coords(const char *text, double *out_lat, double *out_lon);
 
-
 static void decode_notam_text(FILE *to, const char *raw_text)
 {
    if (!to || !raw_text || *raw_text == '\0')
@@ -5912,18 +5939,19 @@ static void decode_fisb_gairmet_geojson(const uint8_t *p, size_t rem, FILE *to)
         uint8_t alt_hi_6 = (alt_qual >> 6)  & 0x3F;
         uint8_t alt_lo_6 =  alt_qual        & 0x3F;
 
-        int alt_base_ft = 0;
+       int alt_base_ft = 0;
         int alt_top_ft  = 0;
-        if (alt_ref == 0 || alt_ref == 1) {
+        if (alt_ref == 0 || alt_ref == 1 || alt_ref == 14) {
             alt_base_ft = (int)alt_lo_6 * 1000;
             alt_top_ft  = (alt_hi_6 == 0x3F || alt_hi_6 == 0) ? 99900 : ((int)alt_hi_6 * 1000);
-            if (hazard_id == 1 || hazard_id == 5 || hazard_id == 7) {
+
+            if (elem_type == 0xCF && alt_ref == 14) {
+                /* Freezing-Level contour altitude encoded in lower 6 bits (e.g., 0x1B = 27,000 ft) */
+                alt_top_ft = alt_base_ft;
+            } else if (hazard_id == 5 || hazard_id == 7) {
+                /* Surface Winds / LLWS start at surface */
                 alt_base_ft = 0;
             }
-        } else if (elem_type == 0xCF && alt_ref == 14) {
-            /* Freezing-Level contour altitude encoded in lower 6 bits (e.g., 0x1B = 27,000 ft) */
-            alt_base_ft = (int)alt_lo_6 * 1000;
-            alt_top_ft  = alt_base_ft;
         }
 
         char valid_str[64] = "N/A";
@@ -6709,7 +6737,6 @@ static void uat_display_fisb_frame(const struct fisb_apdu *apdu, FILE *to)
                                 }
                             }
                             seg = strtok(NULL, "\x1e");
-
                         }
             
                         if (overlay_text[0]) {

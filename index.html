@@ -214,8 +214,27 @@
         <label><input type="checkbox" id="toggleSigmet" checked> SIGMET: <select id="sigmetSelect"><option value="all">All SIGMETs</option></select></label>
         <label><input type="checkbox" id="toggleGairmet" checked> G-AIRMET: <select id="gairmetSelect"><option value="all">All G-AIRMETs</option></select></label>
         <label><input type="checkbox" id="toggleSua" checked> SUA: <select id="suaSelect"><option value="all">All Active SUAs</option></select></label>
-        <label>Alt: <select id="altSelect"><option value="all">All Altitudes</option></select></label>
-        <label>Style: <select id="renderMode"><option value="smooth">Smooth Contours</option><option value="raw">Raw Bins</option></select></label>
+        <label>Alt:
+          <select id="altSelect">
+            <option value="all">All Altitudes</option>
+            <option value="0">Surface (0 ft)</option>
+            <option value="3000">3,000 ft</option>
+            <option value="6000">6,000 ft</option>
+            <option value="9000">9,000 ft</option>
+            <option value="12000">12,000 ft</option>
+            <option value="15000">15,000 ft</option>
+            <option value="18000">FL180 (18,000 ft)</option>
+            <option value="21000">FL210 (21,000 ft)</option>
+            <option value="24000">FL240 (24,000 ft)</option>
+            <option value="27000">FL270 (27,000 ft)</option>
+            <option value="30000">FL300 (30,000 ft)</option>
+            <option value="33000">FL330 (33,000 ft)</option>
+            <option value="36000">FL360 (36,000 ft)</option>
+            <option value="39000">FL390 (39,000 ft)</option>
+            <option value="42000">FL420 (42,000 ft)</option>
+            <option value="45000">FL450 (45,000 ft)</option>
+          </select>
+        </label>
       </div>
     </div>
   </div>
@@ -253,16 +272,18 @@ document.addEventListener('click', (e) => {
   }
 });
 
-    const statusEl = document.getElementById('status');
-    const toggleHudBtn = document.getElementById('toggleHudBtn');
-    const hudBodyEl = document.getElementById('hudBody');
-    if (toggleHudBtn && hudBodyEl) {
+    
+const statusEl = document.getElementById('status');
+const toggleHudBtn = document.getElementById('toggleHudBtn');
+const hudBodyEl = document.getElementById('hudBody');
+    
+if (toggleHudBtn && hudBodyEl) {
       toggleHudBtn.addEventListener('click', () => {
         const isHidden = hudBodyEl.style.display === 'none';
         hudBodyEl.style.display = isHidden ? 'block' : 'none';
         toggleHudBtn.textContent = isHidden ? 'Hide HUD' : 'Show HUD';
       });
-    }
+}
 
     window.onerror = function(msg, url, line) {
       statusEl.style.color = '#f55';
@@ -291,7 +312,6 @@ document.addEventListener('click', (e) => {
     const suaSelectEl     = document.getElementById('suaSelect');
 
     const altSelectEl     = document.getElementById('altSelect');
-    const renderModeEl    = document.getElementById('renderMode');
     const legendBoxEl     = document.getElementById('legendBox');
     
     if (typeof L === 'undefined') {
@@ -360,12 +380,18 @@ document.addEventListener('click', (e) => {
       }
     });
 
+ if (altSelectEl) {
+      altSelectEl.addEventListener('change', () => {
+        if (typeof renderAll === 'function') renderAll();
+      });
+    }
+
      function hexToRgbObj(hex) {
       const n = parseInt(hex, 16);
       return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
     }
 
-     const map = L.map('map').setView([40.8, -73.4], 8);
+    const map = L.map('map').setView([40.8, -73.4], 8);
     const esriHost = ['server', 'arcgisonline', 'com'].join('.');
     L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles Esri',
@@ -486,32 +512,37 @@ const nexradLayer = new SmoothRadarCanvas({
 }).addTo(map);
 
 // Product 70 (Icing Low) & 71 (Icing High)
+// Products 70 / 71 (Severity: 1=Trace, 2=Light, 3=Moderate, 4=Severe)
 const icingLayer = new SmoothRadarCanvas({
   palette: {
-    1: '66ffff', 
-    2: '66ffff', // Trace (1-2)
-    3: '00ccff', 
-    4: '00ccff', // Light (3-4)
-    5: '3388ff', 
-    6: '3388ff', // Moderate (5-6)
-    7: 'c328ff'  // Severe (7)
+    1: 'a5f3fc', // Trace (1)
+    2: '00ccff', // Light (2)
+    3: '2563eb', // Moderate (3)
+    4: 'd946ef'  // Severe (4)
   }
 }).addTo(map);
 
 // Product 90 (Turbulence Low) & 91 (Turbulence High)
 const turbLayer = new SmoothRadarCanvas({
-  palette: { 1: 'ffaa44', 2: 'ff6600', 3: 'ff2200', 4: 'cc0044' }
+  palette: {
+    1: 'fde047', // Light (Pale Amber-Yellow)
+    2: 'ffaa44', // Light-Moderate (Warm Amber)
+    3: 'ff6600', // Moderate (Bright Orange)
+    4: 'ff3300', // Moderate-Severe (Red-Orange)
+    5: 'e60026', // Severe (Crimson Red)
+    6: 'a80044'  // Extreme (Deep Magenta-Crimson)
+  }
 }).addTo(map);
 
 // Product 84 (Cloud Tops in feet)
 const cloudsLayer = new SmoothRadarCanvas({
   palette: {
-    1: '708090',
-    2: '90a4ae',
-    3: 'b0bec5',
-    4: 'cfd8dc',
-    5: 'e0f7fa',
-    6: 'ffffff'
+    1: 'cbd5e1', // 5k-10k ft  (Soft Cloud Gray-Blue)
+    2: '7dd3fc', // 10k-15k ft (Light Sky Cyan)
+    3: '38bdf8', // 15k-25k ft (Medium Sky Blue)
+    4: '3b82f6', // 25k-35k ft (Deep Cobalt Blue)
+    5: '8b5cf6', // 35k-45k ft (High-Altitude Violet)
+    6: 'e879f9'  // >45k ft    (Overshooting Top Magenta)
   }
 }).addTo(map);
 
@@ -594,10 +625,71 @@ async function loadAirports() {
 
 const markerStyles = {
   METAR: { color: '#2ecc71', offset: [0, 0] },
-  TAF:   { color: '#3498db', offset: [0.008, 0.008] },
-  NOTAM: { color: '#f39c12', offset: [-0.008, 0.008] },
-  PIREP: { color: '#9b59b6', offset: [0, -0.008] }
+  TAF:   { color: '#38bdf8', offset: [0.015, 0.015] },
+  PIREP: { color: '#ff9f1c', offset: [-0.015, 0.015] },
+  NOTAM: { color: '#10b981', offset: [0, -0.015] }
 };
+
+function decodePirepSummary(raw) {
+  const txt = String(raw || '').trim();
+  const isUrgent = /\bUUA\b/.test(txt);
+  const typeLabel = isUrgent ? 'Urgent (UUA)' : 'Routine (UA)';
+
+  // Extract reporting station (e.g., "ORF UA" or "ORF UUA")
+  const stnMatch = txt.match(/\b([A-Z0-9]{3,4})\s+U?UA\b/);
+  const repStn = stnMatch ? stnMatch[1] : '';
+
+  // Parse slash-delimited PIREP fields (/OV, /TM, /FL, /TP, /SK, /WX, /TA, /WV, /TB, /IC, /RM)
+  const fields = {};
+  const parts = txt.split('/');
+  for (let i = 1; i < parts.length; i++) {
+    const seg = parts[i].trim();
+    const code = seg.slice(0, 2).toUpperCase();
+    const val = seg.slice(2).trim();
+    if (code && val) fields[code] = val;
+  }
+
+  // Format Time (e.g., 0217 -> 02:17Z)
+  let timeStr = fields.TM || '';
+  if (/^\d{4}$/.test(timeStr)) {
+    timeStr = `${timeStr.slice(0, 2)}:${timeStr.slice(2, 4)}Z`;
+  }
+
+  // Format Altitude (e.g., FL090 -> 9,000 ft (FL090))
+  let altStr = fields.FL || '';
+  const flMatch = altStr.match(/^FL(\d{3})$/i);
+  if (flMatch) {
+    const ft = parseInt(flMatch[1], 10) * 100;
+    altStr = `${ft.toLocaleString()} ft (${altStr.toUpperCase()})`;
+  }
+
+   const rows = [];
+  rows.push(['PIREP Type', isUrgent ? '<span style="color:#ff5555;font-weight:bold;">Urgent (UUA)</span>' : typeLabel]);
+  if (repStn)    rows.push(['Station', repStn]);
+  if (fields.OV) rows.push(['Location', fields.OV]);
+  if (timeStr)   rows.push(['Time', timeStr]);
+  if (altStr)    rows.push(['Altitude', altStr]);
+  if (fields.TP) rows.push(['Aircraft Type', fields.TP]);
+  if (fields.SK) rows.push(['Sky Cover', fields.SK]);
+  if (fields.WX) rows.push(['Weather / Vis', fields.WX]);
+  if (fields.TA) rows.push(['Temp (�C)', fields.TA]);
+  if (fields.WV) rows.push(['Wind', fields.WV]);
+  if (fields.TB) rows.push(['Turbulence', `<span style="color:#ffaa00;">${fields.TB}</span>`]);
+  if (fields.IC) rows.push(['Icing', `<span style="color:#58a6ff;">${fields.IC}</span>`]);
+  if (fields.RM) rows.push(['Remarks', fields.RM]);
+
+   const gridHtml = rows.map(([label, val]) => `
+    <div style="display:flex; gap:8px; margin-bottom:2px;">
+      <span style="color:#8b949e; min-width:105px;">${label}:</span>
+      <span style="color:#e6edf3;">${val}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div style="font-size:11px; color:#8b949e; margin-bottom:6px; white-space:pre-wrap; word-break:break-word;">${txt}</div>
+    <div style="font-size:11.5px; line-height:1.45;">${gridHtml}</div>
+  `;
+}
 
 function decodeMetarSummary(station, raw) {
   const tokens = raw.trim().split(/\s+/);
@@ -763,7 +855,20 @@ function renderMetarBox() {
   // Reopen the panel whenever a station pin or NOTAM is clicked
   if (panel) panel.style.setProperty('display', 'block', 'important');
 
-  const stn = (selectedStation || (selectedReport && selectedReport.station) || '').trim();
+ // Render decoded PIREP directly without showing a "No METAR received yet" warning
+  if (selectedReport && selectedReport.type === 'PIREP') {
+    box.innerHTML = `
+      <div>
+        <strong style="color:#58a6ff; font-size:13px;">PIREP - ${selectedReport.station}</strong>
+        <div style="margin-top:4px;">
+          ${decodePirepSummary(selectedReport.raw)}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+ const stn = (selectedStation || (selectedReport && selectedReport.station) || '').trim();
   const m = latestDecodedMetars.find(item => item.station === stn);
   let html = '';
 
@@ -783,7 +888,7 @@ function renderMetarBox() {
         <div style="color:#8b949e; font-size:10px; margin-top:4px; word-break:break-word;">${m.raw}</div>
       </div>
     `;
-  } else if (stn) {
+  } else if (stn && (!selectedReport || selectedReport.type === 'METAR' || selectedReport.type === 'SPECI' || selectedReport.type === 'TAF')) {
     html += `<div style="color:#8b949e; margin-bottom:4px;">No METAR received yet for <b>${stn}</b>.</div>`;
   }
 
@@ -798,7 +903,7 @@ function renderMetarBox() {
         </div>
       </div>
     `;
-  } else if (m && m.tafHtml) {
+ } else if (m && m.tafHtml) {
     html += `
       <div style="border-top:1px solid #30363d; padding-top:6px; margin-top:6px;">
         <strong style="color:#58a6ff;">${m.station} - Decoded TAF</strong>
@@ -815,6 +920,7 @@ function renderMetarBox() {
       </div>
     `;
   }
+
   box.innerHTML = html;
 }
 
@@ -859,6 +965,41 @@ function mergeNotamGeoJson(incomingFeatures) {
   return Object.values(cachedNotamFeatures);
 }
 
+function extractPirepCoords(raw) {
+  const txt = String(raw || '').toUpperCase();
+
+  // 1. Match DMS format: e.g. 365654N0632425W (DDMMSSN DDDMMSSW)
+  const dms = txt.match(/\/OV\s+(\d{2})(\d{2})(\d{2})([NS])\s*(\d{3})(\d{2})(\d{2})([EW])/);
+  if (dms) {
+    let lat = parseInt(dms[1], 10) + parseInt(dms[2], 10) / 60 + parseInt(dms[3], 10) / 3600;
+    let lon = parseInt(dms[5], 10) + parseInt(dms[6], 10) / 60 + parseInt(dms[7], 10) / 3600;
+    if (dms[4] === 'S') lat = -lat;
+    if (dms[8] === 'W') lon = -lon;
+    return [lat, lon];
+  }
+
+  // 2. Match DM format: e.g. 3656N06324W (DDMMN DDDMMW)
+  const dm = txt.match(/\/OV\s+(\d{2})(\d{2})([NS])\s*(\d{3})(\d{2})([EW])/);
+  if (dm) {
+    let lat = parseInt(dm[1], 10) + parseInt(dm[2], 10) / 60;
+    let lon = parseInt(dm[4], 10) + parseInt(dm[5], 10) / 60;
+    if (dm[3] === 'S') lat = -lat;
+    if (dm[6] === 'W') lon = -lon;
+    return [lat, lon];
+  }
+
+  // 3. Fallback: match /OV <FIX/NAVAID> (e.g., /OV JASSI or /OV ORF270015) or reporting station (e.g., ORF UA)
+  const ovFix = txt.match(/\/OV\s+([A-Z]{3,5})/);
+  if (ovFix && airportCoords[ovFix[1]]) return airportCoords[ovFix[1]];
+  if (ovFix && airportCoords['K' + ovFix[1]]) return airportCoords['K' + ovFix[1]];
+
+  const repStn = txt.match(/\b([A-Z0-9]{3,4})\s+U?UA\b/);
+  if (repStn && airportCoords[repStn[1]]) return airportCoords[repStn[1]];
+  if (repStn && airportCoords['K' + repStn[1]]) return airportCoords['K' + repStn[1]];
+
+  return null;
+}
+
 const cachedReportsByKey = JSON.parse(localStorage.getItem('fisb_wx_cache') || '{}');
 async function pollFisbReports() {
   try {
@@ -867,26 +1008,43 @@ async function pollFisbReports() {
     const data = await res.json();
 
     // 1. Merge incoming METAR, SPECI, TAF, PIREP, and Text-NOTAM reports into persistent cache
-    (data.reports || []).forEach(r => {
+(data.reports || []).forEach(r => {
       const stn = (r.station || '').trim();
       if (!stn || !r.type) return;
-      const normType = (r.type === 'SPECI') ? 'METAR' : r.type;
-      const key = `${normType}_${stn}`;
-      const prev = cachedReportsByKey[key] || {};
 
-      const resolvedLat = (r.lat && r.lat !== 0) ? r.lat : (airportCoords[stn]?.[0] || prev.lat || 0);
-      const resolvedLon = (r.lon && r.lon !== 0) ? r.lon : (airportCoords[stn]?.[1] || prev.lon || 0);
+      const normType = (r.type === 'SPECI') ? 'METAR' : r.type;
+      const cleanStn = (stn === 'NIL=' || stn === 'NIL')
+        ? ((String(r.raw || '').match(/\/OV\s+([^\s/]+)/) || [])[1] || (String(r.raw || '').match(/\b([A-Z0-9]{3,4})\s+U?UA\b/) || [])[1] || 'PIREP')
+        : stn;
+
+      let key = `${normType}_${cleanStn}`;
+      if (normType === 'PIREP') {
+        const tmMatch = String(r.raw || '').match(/\/TM\s+(\d{4})/);
+        const tmTag = tmMatch ? tmMatch[1] : (r.ts || '0');
+        key = `PIREP_${cleanStn}_${tmTag}`;
+      }
+
+  const prev = cachedReportsByKey[key] || {};
+      const parsedCoords = (normType === 'PIREP' && typeof extractPirepCoords === 'function')
+        ? extractPirepCoords(r.raw)
+        : null;
+
+       const resolvedLat = (r.lat && r.lat !== 0)
+        ? r.lat
+        : (airportCoords[cleanStn]?.[0] || parsedCoords?.[0] || prev.lat || 0);
+      const resolvedLon = (r.lon && r.lon !== 0)
+        ? r.lon
+        : (airportCoords[cleanStn]?.[1] || parsedCoords?.[1] || prev.lon || 0);
 
       cachedReportsByKey[key] = {
         ...prev,
         ...r,
-        station: stn,
+        station: cleanStn,
         lat: resolvedLat,
         lon: resolvedLon
       };
     });
-
-      try {
+ try {
       localStorage.setItem('fisb_wx_cache', JSON.stringify(cachedReportsByKey));
     } catch (e) {}
 
@@ -895,7 +1053,7 @@ async function pollFisbReports() {
     Object.values(wxLayers).forEach(layer => layer.clearLayers());
     latestDecodedMetars = [];
 
-      // 2. Pre-index and decode all cached TAFs by station
+     // 2. Pre-index and decode all cached TAFs by station
     const decodedTafByStation = {};
     allReports.forEach(r => {
       if (r.type === 'TAF' && r.station && r.raw) {
@@ -905,41 +1063,72 @@ async function pollFisbReports() {
 
      // 3. Draw every cached METAR, SPECI, TAF, and PIREP from allReports
     allReports.forEach(r => {
-      const stn = r.station;
-      let decoded = null;
-      if (r.type === 'METAR' || r.type === 'SPECI') {
-        decoded = decodeMetarSummary(stn, r.raw);
-        decoded.tafHtml = decodedTafByStation[stn] || '';
-        latestDecodedMetars.push(decoded);
+      try {
+        const stn = r.station;
+        const cleanStn = (stn === 'NIL=' || stn === 'NIL')
+          ? ((String(r.raw || '').match(/\/OV\s+([^\s/]+)/) || [])[1] || (String(r.raw || '').match(/\b([A-Z0-9]{3,4})\s+U?UA\b/) || [])[1] || 'PIREP')
+          : stn;
+
+        let decoded = null;
+        if (r.type === 'METAR' || r.type === 'SPECI') {
+          decoded = decodeMetarSummary(cleanStn, r.raw);
+          decoded.tafHtml = decodedTafByStation[cleanStn] || '';
+          latestDecodedMetars.push(decoded);
+        }
+
+    const coords = (r.lat !== 0 && r.lon !== 0)
+          ? [r.lat, r.lon]
+          : (airportCoords[cleanStn] || (r.type === 'PIREP' && typeof extractPirepCoords === 'function' ? extractPirepCoords(r.raw) : null));
+
+        const layerKey = (r.type === 'SPECI') ? 'METAR' : r.type;
+        if (!coords || !wxLayers[layerKey]) return;
+
+         const style = markerStyles[layerKey] || { color: '#95a5a6', offset: [0, 0] };
+        const isPirep = (r.type === 'PIREP');
+        const isUrgentPirep = (isPirep && /\bUUA\b/.test(String(r.raw || '')));
+      
+       
+          const fillColor = decoded
+          ? decoded.catColor
+          : (isPirep ? (isUrgentPirep ? '#ff0055' : '#ffe600') : style.color);
+
+        const strokeColor = isPirep
+          ? (isUrgentPirep ? '#ffffff' : '#111827')
+          : '#111111';
+ 
+ const markerRadius = isPirep ? (isUrgentPirep ? 10 : 8) : 8;
+        const markerWeight = isPirep ? (isUrgentPirep ? 3 : 2) : 1.5;
+
+        const hoverLabel = decoded
+          ? `${cleanStn} (${decoded.cat})`
+          : (isPirep ? `${cleanStn} (${isUrgentPirep ? 'URGENT UUA' : 'PIREP UA'})` : `${cleanStn} (${r.type})`);
+
+  const marker = L.circleMarker([coords[0] + style.offset[0], coords[1] + style.offset[1]], {
+          radius: markerRadius,
+          fillColor: fillColor,
+          color: strokeColor,
+          weight: markerWeight,
+          fillOpacity: 0.95
+        })
+        .bindTooltip(hoverLabel, {
+          permanent: false,
+          direction: 'top',
+          offset: [0, -6]
+        })
+        .addTo(wxLayers[layerKey]);
+
+  if (isUrgentPirep) {
+          marker.bringToFront();
+        }
+
+        marker.on('click', () => {
+          selectedStation = cleanStn;
+          selectedReport = { ...r, station: cleanStn };
+          renderMetarBox();
+        });
+      } catch (itemErr) {
+        console.warn('Skipping malformed report:', r, itemErr);
       }
-
-const coords = (r.lat !== 0 && r.lon !== 0) ? [r.lat, r.lon] : airportCoords[stn];
-      const layerKey = (r.type === 'SPECI') ? 'METAR' : r.type;
-      if (!coords || !wxLayers[layerKey]) return;
-
-      const style = markerStyles[layerKey] || { color: '#95a5a6', offset: [0, 0] };
-      const fillColor = decoded ? decoded.catColor : style.color;
-    const hoverLabel = decoded ? `${stn} (${decoded.cat})` : `${stn} (${r.type})`;
-
-      const marker = L.circleMarker([coords[0] + style.offset[0], coords[1] + style.offset[1]], {
-        radius: 8,
-        fillColor: fillColor,
-        color: '#111',
-        weight: 1.5,
-        fillOpacity: 0.9
-      })
-      .bindTooltip(hoverLabel, {
-        permanent: false,
-        direction: 'top',
-        offset: [0, -6]
-      })
-      .addTo(wxLayers[layerKey]);
-
-      marker.on('click', () => {
-        selectedStation = stn;
-        selectedReport = { ...r, station: stn };
-        renderMetarBox();
-      });
     });
 
     renderMetarBox();
@@ -1118,6 +1307,40 @@ function filterByAlt(items) {
   const alt = i.alt ?? i.altitude ?? i.fl;
   return alt === undefined || Math.abs(alt - altNum) <= 1000;
 });
+}
+
+function filterCloudsByAlt(items) {
+  if (!altSelectEl || altSelectEl.value === 'all') return items;
+  const selAlt = parseInt(altSelectEl.value, 10);
+  if (isNaN(selAlt)) return items;
+ // Map raw 3-bit level (1..6) to altitude in feet if altitude_ft isn't attached to the bin
+  const levelToFt = { 1: 10000, 2: 15000, 3: 25000, 4: 35000, 5: 45000, 6: 50000 };
+
+  return items.filter(i => {
+    const topFt = i.altitude_ft ?? levelToFt[Number(i.top_level ?? i.level ?? i.val ?? 0)] ?? 0;
+    // Show cloud/echo tops that reach at or above the selected flight altitude
+    return topFt >= selAlt;
+  });
+}
+
+function filterGairmetsByAlt(features) {
+  if (!altSelectEl || altSelectEl.value === 'all') return features;
+  const selAlt = parseInt(altSelectEl.value, 10);
+  if (isNaN(selAlt)) return features;
+
+  return features.filter(f => {
+    const p = f.properties || {};
+    const baseFt = Number(p.alt_base_ft ?? 0);
+    const topFt  = Number(p.altitude_ft ?? 99900);
+
+    // Freezing-Level contours have baseFt === topFt (e.g., 27,000 ft): match within �3,000 ft
+    if (baseFt === topFt && baseFt > 0) {
+      return Math.abs(baseFt - selAlt) <= 3000;
+    }
+
+    // Volumetric G-AIRMETs (Icing, Turb, IFR, Mtn Obscn): match if selected altitude is inside [baseFt, topFt]
+    return selAlt >= baseFt && selAlt <= topFt;
+  });
 }
 
 let staticSuaGeoJSON = null;
@@ -1323,14 +1546,15 @@ function getNotamStyle(feature) {
 }
 
 function renderAll() {
-  const mode = renderModeEl.value;
-  const activeNexrad = [
+//  const mode = renderModeEl.value;
+  const mode = 'raw'; 
+const activeNexrad = [
     ...(toggle63El.checked ? buckets[63] : []),
     ...(toggle64El.checked ? buckets[64] : [])
   ];
   const activeIcing  = toggleIcingEl.checked  ? filterByAlt([...buckets[70], ...buckets[71]]) : [];
   const activeTurb   = toggleTurbEl.checked   ? filterByAlt([...buckets[90], ...buckets[91]]) : [];
-  const activeClouds = toggleCloudsEl.checked ? buckets[84] : [];
+  const activeClouds = toggleCloudsEl.checked ? filterCloudsByAlt(buckets[84]) : [];
   const activeLtng   = toggleLightningEl.checked ? buckets.lightning : [];
 
   // Render SmoothRadarCanvas layers
@@ -1702,8 +1926,11 @@ notamSelectEl.addEventListener('change', function() {
   renderAll();
 });
 
-[toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl, renderModeEl]
-  .forEach(el => el.addEventListener('change', renderAll));
+//[toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl, renderModeEl]
+
+[toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl]
+
+.forEach(el => el.addEventListener('change', renderAll));
 
   syncLegends();
   fetchSuaStatus().then(fetchFisbData);
