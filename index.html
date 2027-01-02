@@ -221,11 +221,11 @@
         <label><input type="checkbox" id="toggleTurb"> Turb</label>
         <label><input type="checkbox" id="toggleClouds"> Clouds</label>
         <label><input type="checkbox" id="toggleLightning"> Ltng</label>
-<label><input type="checkbox" id="toggleMetar" checked> METAR/TAF: <select id="metarSelect"><option value="all">All Stations</option></select></label>
-
+        <label><input type="checkbox" id="toggleMetar" checked> METAR/TAF: <select id="metarSelect"><option value="all">All Stations</option></select></label>
+        <label><input type="checkbox" id="togglePirep" checked> PIREP: <select id="pirepSelect"><option value="all">All PIREPs</option></select></label>
         <label><input type="checkbox" id="toggleNotam" checked> NOTAM: <select id="notamSelect"><option value="all">All NOTAMs</option></select></label>
-        <label><input type="checkbox" id="toggleSigmet" checked> SIGMET: <select id="sigmetSelect"><option value="all">All SIGMETs</option></select></label>
-        <label><input type="checkbox" id="toggleGairmet" checked> G-AIRMET: <select id="gairmetSelect"><option value="all">All G-AIRMETs</option></select></label>
+        <label><input type="checkbox" id="toggleSigmet"> SIGMET: <select id="sigmetSelect"><option value="all">All SIGMETs</option></select></label>
+        <label><input type="checkbox" id="toggleGairmet"> G-AIRMET: <select id="gairmetSelect"><option value="all">All G-AIRMETs</option></select></label>
         <label><input type="checkbox" id="toggleSua" checked> SUA: <select id="suaSelect"><option value="all">All Active SUAs</option></select></label>
         <label>Alt:
           <select id="altSelect">
@@ -253,7 +253,7 @@
   </div>
 
  <!-- 3. Bottom-Left Station Weather Box (closed completely before #map) -->
-   <div id="weatherPanel">
+ <div id="weatherPanel">
     <div class="panel-header">
       <span>STATION WEATHER &amp; REPORTS</span>
       <button id="closeWeatherBtn" type="button" title="Close panel" style="
@@ -285,7 +285,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-    
 const statusEl = document.getElementById('status');
 const toggleHudBtn = document.getElementById('toggleHudBtn');
 const hudBodyEl = document.getElementById('hudBody');
@@ -298,249 +297,325 @@ if (toggleHudBtn && hudBodyEl) {
       });
 }
 
-    window.onerror = function(msg, url, line) {
-      statusEl.style.color = '#f55';
-      statusEl.textContent = 'JS Error line ' + line + ': ' + msg;
-    };
-
-    const toggleLightningEl = document.getElementById('toggleLightning');
-    let lightningLayer = null;
-    let notamLayer = null;
-    let statusLightning = 'Ltng: wait';
-
-    const toggleCloudsEl  = document.getElementById('toggleClouds');
-    const toggle63El      = document.getElementById('toggle63');
-    const toggle64El      = document.getElementById('toggle64');
-    const toggleIcingEl   = document.getElementById('toggleIcing');
-    const toggleTurbEl    = document.getElementById('toggleTurb');
-
-    const toggleNotamEl   = document.getElementById('toggleNotam');
-    const toggleSigmetEl  = document.getElementById('toggleSigmet');
-    const toggleGairmetEl = document.getElementById('toggleGairmet');
-    const toggleSuaEl     = document.getElementById('toggleSua');
-
-    const notamSelectEl   = document.getElementById('notamSelect');
-    const sigmetSelectEl  = document.getElementById('sigmetSelect');
-    const gairmetSelectEl = document.getElementById('gairmetSelect');
-    const suaSelectEl     = document.getElementById('suaSelect');
-
-    const altSelectEl     = document.getElementById('altSelect');
-    const legendBoxEl     = document.getElementById('legendBox');
     
-    if (typeof L === 'undefined') {
-      statusEl.style.color = '#f55';
-      statusEl.textContent = 'ERROR: leaflet.js missing in /tmp';
-      throw new Error('Leaflet missing');
-    }
+window.onerror = function(msg, url, line) {
+  statusEl.style.color = '#f55';
+  statusEl.textContent = 'JS Error line ' + line + ': ' + msg;
+};
 
-    // Track active feature counts by FIS-B Product ID group
-    const productCounts = {
+    
+const toggleLightningEl = document.getElementById('toggleLightning');
+let lightningLayer = null;
+let notamLayer = null;
+let statusLightning = 'Ltng: wait';
+
+const toggleCloudsEl  = document.getElementById('toggleClouds');
+const toggle63El      = document.getElementById('toggle63');
+const toggle64El      = document.getElementById('toggle64');
+const toggleIcingEl   = document.getElementById('toggleIcing');
+const toggleTurbEl    = document.getElementById('toggleTurb');
+
+const toggleNotamEl   = document.getElementById('toggleNotam');
+const toggleSigmetEl  = document.getElementById('toggleSigmet');
+const toggleGairmetEl = document.getElementById('toggleGairmet');
+const toggleSuaEl     = document.getElementById('toggleSua');
+
+const notamSelectEl   = document.getElementById('notamSelect');
+const sigmetSelectEl  = document.getElementById('sigmetSelect');
+const gairmetSelectEl = document.getElementById('gairmetSelect');
+const suaSelectEl     = document.getElementById('suaSelect');
+
+const altSelectEl     = document.getElementById('altSelect');
+const legendBoxEl     = document.getElementById('legendBox');
+    
+    
+if (typeof L === 'undefined') {
+  statusEl.style.color = '#f55';
+  statusEl.textContent = 'ERROR: leaflet.js missing in /tmp';
+  throw new Error('Leaflet missing');
+}
+
+// Track active feature counts by FIS-B Product ID group
+const productCounts = {
       p63_64: 1,
       p70_71: 1,
       p84: 1,
       p90_91: 1,
       p101_103: 1,
       p8_13: 1
-    };
+};
 
-    function syncLegends() {
-      if (!legendBoxEl) return;
-      const showNexrad = (toggle63El.checked || toggle64El.checked) && productCounts.p63_64 > 0;
-      const showIcing  = toggleIcingEl.checked && productCounts.p70_71 > 0;
-      const showTurb   = toggleTurbEl.checked && productCounts.p90_91 > 0;
-      const showClouds = toggleCloudsEl.checked && productCounts.p84 > 0;
-      const showLtng   = toggleLightningEl.checked && productCounts.p101_103 > 0;
-      const showNotam  = (toggleNotamEl.checked || toggleSigmetEl.checked || toggleGairmetEl.checked || toggleSuaEl.checked) && productCounts.p8_13 > 0;
+function syncLegends() {
+  if (!legendBoxEl) return;
+  const showNexrad = (toggle63El.checked || toggle64El.checked) && productCounts.p63_64 > 0;
+  const showIcing  = toggleIcingEl.checked && productCounts.p70_71 > 0;
+  const showTurb   = toggleTurbEl.checked && productCounts.p90_91 > 0;
+  const showClouds = toggleCloudsEl.checked && productCounts.p84 > 0;
+  const showLtng   = toggleLightningEl.checked && productCounts.p101_103 > 0;
+  const showNotam  = (toggleNotamEl.checked || toggleSigmetEl.checked || toggleGairmetEl.checked || toggleSuaEl.checked) && productCounts.p8_13 > 0;
 
-      document.getElementById('legNexrad').style.display    = showNexrad ? 'flex' : 'none';
-      document.getElementById('legIcing').style.display     = showIcing  ? 'flex' : 'none';
-      document.getElementById('legTurb').style.display      = showTurb   ? 'flex' : 'none';
-      document.getElementById('legClouds').style.display    = showClouds ? 'flex' : 'none';
-      document.getElementById('legLightning').style.display = showLtng   ? 'flex' : 'none';
-      document.getElementById('legNotam').style.display     = showNotam  ? 'flex' : 'none';
+  document.getElementById('legNexrad').style.display    = showNexrad ? 'flex' : 'none';
+  document.getElementById('legIcing').style.display     = showIcing  ? 'flex' : 'none';
+  document.getElementById('legTurb').style.display      = showTurb   ? 'flex' : 'none';
+  document.getElementById('legClouds').style.display    = showClouds ? 'flex' : 'none';
+  document.getElementById('legLightning').style.display = showLtng   ? 'flex' : 'none';
+  document.getElementById('legNotam').style.display     = showNotam  ? 'flex' : 'none';
 
-      const anyVisible = showNexrad || showIcing || showTurb || showClouds || showLtng || showNotam;
-      legendBoxEl.style.display = anyVisible ? 'flex' : 'none';
-    }
+  const anyVisible = showNexrad || showIcing || showTurb || showClouds || showLtng || showNotam;
+  legendBoxEl.style.display = anyVisible ? 'flex' : 'none';
+}
 
-    // Wire independent layer checkboxes + synchronized dropdown filters
-    const polygonPairs = [
+// Wire independent layer checkboxes + synchronized dropdown filters
+const polygonPairs = [
       { toggle: toggleNotamEl,   select: notamSelectEl },
       { toggle: toggleSigmetEl,  select: sigmetSelectEl },
       { toggle: toggleGairmetEl, select: gairmetSelectEl },
       { toggle: toggleSuaEl,     select: suaSelectEl }
-    ];
+];
 
-    polygonPairs.forEach(({ toggle, select }) => {
-      if (toggle) {
-        toggle.addEventListener('change', () => {
-          syncLegends();
-          if (typeof renderAll === 'function') renderAll();
+polygonPairs.forEach(({ toggle, select }) => {
+  if (toggle) {
+    toggle.addEventListener('change', () => {
+      syncLegends();
+      if (typeof renderAll === 'function') renderAll();
+    });
+      
+  }
+  if (select) {
+    select.addEventListener('change', () => {
+      if (select.value !== 'all') {
+        if (toggle) toggle.checked = true;
+        polygonPairs.forEach(other => {
+          if (other.select && other.select !== select) other.select.value = 'all';
         });
+ 
+        // Find the matching cached NOTAM/SIGMET/G-AIRMET/SUA feature and display it in #weatherPanel
+            
+        const allVec = mergeNotamGeoJson(
+          (buckets.notam && Array.isArray(buckets.notam.features)) ? buckets.notam.features : []
+        );
+            
+        const matchedFeat = allVec.find(f => f._selectKey === select.value);
+        if (matchedFeat) {
+          const p = matchedFeat.properties || {};
+          const cat = p.category || 'NOTAM';
+          selectedStation = p.facility || cat;
+          selectedReport = {
+            type: cat,
+            station: p.station_name ? `${p.facility} - ${p.station_name}` : (p.facility || `Report #${p.report_id || ''}`),
+            raw: p.notam_text || `Report ID: ${p.report_id || 'N/A'}\nHazard: ${p.hazard || 'N/A'}\nAltitude: ${p.altitude || p.alt_desc || (p.altitude_ft ? `${p.alt_base_ft || 0} - ${p.altitude_ft} ft` : 'N/A')}\nValid: ${p.effective || p.valid || 'N/A'}`
+          };
+              
+          if (typeof renderMetarBox === 'function') renderMetarBox();
+        }
       }
-      if (select) {
-        select.addEventListener('change', () => {
-          if (select.value !== 'all') {
-            if (toggle) toggle.checked = true;
-            polygonPairs.forEach(other => {
-              if (other.select && other.select !== select) other.select.value = 'all';
-            });
           
- // Find the matching cached NOTAM/SIGMET/G-AIRMET/SUA feature and display it in #weatherPanel
-            const allVec = mergeNotamGeoJson(
-              (buckets.notam && Array.isArray(buckets.notam.features)) ? buckets.notam.features : []
-            );
-            const matchedFeat = allVec.find(f => f._selectKey === select.value);
-            if (matchedFeat) {
-              const p = matchedFeat.properties || {};
-              const cat = p.category || 'NOTAM';
-              selectedStation = p.facility || cat;
-              selectedReport = {
-                type: cat,
-                station: p.station_name ? `${p.facility} - ${p.station_name}` : (p.facility || `Report #${p.report_id || ''}`),
-                raw: p.notam_text || `Report ID: ${p.report_id || 'N/A'}\nHazard: ${p.hazard || 'N/A'}\nAltitude: ${p.altitude || p.alt_desc || (p.altitude_ft ? `${p.alt_base_ft || 0} - ${p.altitude_ft} ft` : 'N/A')}\nValid: ${p.effective || p.valid || 'N/A'}`
-              };
-              if (typeof renderMetarBox === 'function') renderMetarBox();
-            }
-          }
+      window._zoomToNotam = true;
+      syncLegends();
+      if (typeof renderAll === 'function') renderAll();
+    });
+  }
+});
 
-          window._zoomToNotam = true;
-          syncLegends();
-          if (typeof renderAll === 'function') renderAll();
-        });
+if (altSelectEl) {
+  altSelectEl.addEventListener('change', () => {
+    if (typeof renderAll === 'function') renderAll();
+  });
+}
+
+const toggleMetarEl = document.getElementById('toggleMetar');
+const togglePirepEl = document.getElementById('togglePirep');
+
+if (toggleMetarEl) {
+  toggleMetarEl.addEventListener('change', () => {
+    if (typeof wxLayers === 'undefined') return;
+    [wxLayers.METAR, wxLayers.TAF].forEach(lyr => {
+      if (!lyr) return;
+      if (toggleMetarEl.checked) {
+        if (!map.hasLayer(lyr)) map.addLayer(lyr);
+      } else {
+        if (map.hasLayer(lyr)) map.removeLayer(lyr);
       }
     });
+  });
+}
 
- if (altSelectEl) {
-      altSelectEl.addEventListener('change', () => {
-        if (typeof renderAll === 'function') renderAll();
-      });
+if (togglePirepEl) {
+  togglePirepEl.addEventListener('change', () => {
+    if (typeof wxLayers === 'undefined' || !wxLayers.PIREP) return;
+    if (togglePirepEl.checked) {
+      if (!map.hasLayer(wxLayers.PIREP)) map.addLayer(wxLayers.PIREP);
+    } else {
+      if (map.hasLayer(wxLayers.PIREP)) map.removeLayer(wxLayers.PIREP);
     }
+  });
+}
+
 const metarSelectEl = document.getElementById('metarSelect');
-    if (metarSelectEl) {
-      metarSelectEl.addEventListener('change', () => {
-        if (metarSelectEl.value === 'all') return;
-        const stn = metarSelectEl.value;
-        const rep = cachedReportsByKey[`METAR_${stn}`] || cachedReportsByKey[`TAF_${stn}`] || { type: 'METAR', station: stn, raw: '' };
-        selectedStation = stn;
-        selectedReport = rep;
-        renderMetarBox();
-
-        const coords = (rep.lat && rep.lat !== 0) ? [rep.lat, rep.lon] : airportCoords[stn];
-        if (coords) map.setView(coords, Math.max(map.getZoom(), 9));
+const pirepSelectEl = document.getElementById('pirepSelect');
+    
+if (metarSelectEl) {
+  metarSelectEl.addEventListener('change', () => {
+    const val = metarSelectEl.value;
+    if (val === 'all') return;
+    if (pirepSelectEl) pirepSelectEl.value = 'all';
+    const stn = val.startsWith('WX:') ? val.slice(3) : val;
+    const rep = cachedReportsByKey[`METAR_${stn}`] || cachedReportsByKey[`TAF_${stn}`] || { type: 'METAR', station: stn, raw: '' };
+    if (toggleMetarEl && !toggleMetarEl.checked) toggleMetarEl.checked = true;
+    if (typeof wxLayers !== 'undefined') {
+      [wxLayers.METAR, wxLayers.TAF].forEach(lyr => {
+        if (lyr && !map.hasLayer(lyr)) map.addLayer(lyr);
       });
     }
-
-     function hexToRgbObj(hex) {
-      const n = parseInt(hex, 16);
-      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-    }
-
-    const map = L.map('map').setView([40.8, -73.4], 8);
-    const esriHost = ['server', 'arcgisonline', 'com'].join('.');
-    L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles Esri',
-      maxZoom: 16
-    }).addTo(map);
-
-    setTimeout(() => {
-      map.invalidateSize();
-      map.dragging.enable();
-      map.scrollWheelZoom.enable();
-      map.touchZoom.enable();
-      map.doubleClickZoom.enable();
-    }, 150);
-
-    const SmoothRadarCanvas = L.Layer.extend({
-      initialize: function(options) {
-        this.palette = {};
-        for (const k in options.palette) {
-          this.palette[k] = hexToRgbObj(options.palette[k]);
-        }
-        this.blocks = [];
-        this.mode = 'contour';
-      },
-
-      onAdd: function(map) {
-        this._map = map;
-        this._canvas = L.DomUtil.create('canvas', 'leaflet-layer');
-        const size = map.getSize();
-        this._canvas.width = size.x;
-        this._canvas.height = size.y;
-        this._canvas.style.pointerEvents = 'none';
-        this._canvas.style.position = 'absolute';
-        this._canvas.style.filter = this.mode === 'soft' ? 'blur(4px)' : 'none';
-        map.getPanes().overlayPane.appendChild(this._canvas);
-        map.on('moveend zoomend resize', this._reset, this);
-        this._reset();
-      },
-
-      onRemove: function(map) {
-        L.DomUtil.remove(this._canvas);
-        map.off('moveend zoomend resize', this._reset, this);
-      },
-
-      setData: function(blocks, mode) {
-        this.blocks = blocks || [];
-        if (mode) {
-          this.mode = mode;
-          if (this._canvas) {
-              this._canvas.style.filter = mode === 'soft' ? 'blur(4px)' : 'none';
-            }
-        }
-        this._draw();
-      },
-
-      _reset: function() {
-        if (!this._map) return;
-        const topLeft = this._map.containerPointToLayerPoint([0, 0]);
-        L.DomUtil.setPosition(this._canvas, topLeft);
-         const size = this._map.getSize();
-        this._canvas.width = size.x;
-        this._canvas.height = size.y;
-       this._draw();
-      },
-
-      _draw: function() {
-      
-        if (!this._map || !this._canvas) return;
-        const ctx = this._canvas.getContext('2d');
-        ctx.clearRect(0, 0, this._canvas.width, this._canvas.height);
-      
-        if (!this.blocks.length) return;
-      
-        for (const b of this.blocks) {
-          const val = b.val ?? b.intensity ?? b.level ?? b.severity ?? b.top ?? b.top_level ?? (b.probability ? Math.ceil(b.probability / 25) : undefined);
-          const rgb = this.palette[val] || this._nearestPaletteColor(val);
-      
-          if (!rgb) continue;
         
-          const nw = this._map.latLngToContainerPoint([
-          b.latMax ?? b.lat_max ?? b.north,
-          b.lonMin ?? b.lon_min ?? b.west
-        ]);
-      
-        const se = this._map.latLngToContainerPoint([
-        b.latMin ?? b.lat_min ?? b.south,
-        b.lonMax ?? b.lon_max ?? b.east
-      ]);
-      
-      const w = Math.max(2, se.x - nw.x);
-      const h = Math.max(2, se.y - nw.y);
-      ctx.fillStyle = 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.65)';
-      ctx.fillRect(nw.x, nw.y, w, h);
+    selectedStation = stn;
+    selectedReport = rep;
+    
+    renderMetarBox();
+  
+    const coords = (rep.lat && rep.lat !== 0) ? [rep.lat, rep.lon] : airportCoords[stn];
+    if (coords) map.setView(coords, Math.max(map.getZoom(), 9));
+  });
+}
+
+if (pirepSelectEl) {
+  pirepSelectEl.addEventListener('change', () => {
+    const cacheKey = pirepSelectEl.value;
+    if (cacheKey === 'all') return;
+    if (metarSelectEl) metarSelectEl.value = 'all';
+  
+    const rep = cachedReportsByKey[cacheKey];
+    if (!rep) return;
+    if (togglePirepEl && !togglePirepEl.checked) togglePirepEl.checked = true;
+    if (typeof wxLayers !== 'undefined' && wxLayers.PIREP && !map.hasLayer(wxLayers.PIREP)) {
+      map.addLayer(wxLayers.PIREP);
     }
+  
+    selectedStation = rep.station;
+    selectedReport = rep;
+  
+    renderMetarBox();
+  
+    const coords = (rep.lat && rep.lat !== 0)
+    ? [rep.lat, rep.lon]
+    : (airportCoords[rep.station] || (typeof extractPirepCoords === 'function' ? extractPirepCoords(rep.raw) : null));
+  
+    if (coords) map.setView(coords, Math.max(map.getZoom(), 9));
+  });
+}
+     
+function hexToRgbObj(hex) {
+  const n = parseInt(hex, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+const map = L.map('map').setView([40.8, -73.4], 8);
+const esriHost = ['server', 'arcgisonline', 'com'].join('.');
+
+L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles Esri',
+  maxZoom: 16
+}).addTo(map);
+
+setTimeout(() => {
+  map.invalidateSize();
+  map.dragging.enable();
+  map.scrollWheelZoom.enable();
+  map.touchZoom.enable();
+  map.doubleClickZoom.enable();
+}, 150);
+
+const SmoothRadarCanvas = L.Layer.extend({
+  initialize: function(options) {
+    this.palette = {};
+    for (const k in options.palette) {
+      this.palette[k] = hexToRgbObj(options.palette[k]);
+    }
+
+    this.blocks = [];
+    this.mode = 'contour';
+  },
+
+  onAdd: function(map) {
+    this._map = map;
+    this._canvas = L.DomUtil.create('canvas', 'leaflet-layer');
+    const size = map.getSize();
+    this._canvas.width = size.x;
+    this._canvas.height = size.y;
+    this._canvas.style.pointerEvents = 'none';
+    this._canvas.style.position = 'absolute';
+    this._canvas.style.filter = this.mode === 'soft' ? 'blur(4px)' : 'none';
+    map.getPanes().overlayPane.appendChild(this._canvas);
+    map.on('moveend zoomend resize', this._reset, this);
+    this._reset();
   },
       
-  _nearestPaletteColor: function(val) {
-    if (typeof val !== 'number') return null;
-    const keys = Object.keys(this.palette).map(Number).sort((a, b) => a - b);
-    let chosen = keys[0];
-    for (const k of keys) {
-      if (val >= k) chosen = k;
+  onRemove: function(map) {
+    L.DomUtil.remove(this._canvas);
+    map.off('moveend zoomend resize', this._reset, this);
+  },
+
+  setData: function(blocks, mode) {
+    this.blocks = blocks || [];
+    if (mode) {
+      this.mode = mode;
+      if (this._canvas) {
+        this._canvas.style.filter = mode === 'soft' ? 'blur(4px)' : 'none';
+      }
     }
-    return this.palette[chosen];
+  
+    this._draw();
+  },
+
+  _reset: function() {
+    if (!this._map) return;
+    const topLeft = this._map.containerPointToLayerPoint([0, 0]);
+    L.DomUtil.setPosition(this._canvas, topLeft);
+    const size = this._map.getSize();
+    this._canvas.width = size.x;
+    this._canvas.height = size.y;
+    this._draw();
+  },
+
+  _draw: function() {
+    if (!this._map || !this._canvas) return;
+    const ctx = this._canvas.getContext('2d');
+    ctx.clearRect(0, 0, this._canvas.width, this._canvas.height);
+  
+    if (!this.blocks.length) return;
+    for (const b of this.blocks) {
+      const val = b.val ?? b.intensity ?? b.level ?? b.severity ?? b.top ?? b.top_level ?? (b.probability ? Math.ceil(b.probability / 25) : undefined);
+      const rgb = this.palette[val] || this._nearestPaletteColor(val);
+      if (!rgb) continue;
+      const nw = this._map.latLngToContainerPoint([
+      b.latMax ?? b.lat_max ?? b.north,
+      b.lonMin ?? b.lon_min ?? b.west
+    ]);
+  
+    const se = this._map.latLngToContainerPoint([
+    b.latMin ?? b.lat_min ?? b.south,
+    b.lonMax ?? b.lon_max ?? b.east
+  ]);
+      
+  const w = Math.max(2, se.x - nw.x);
+  const h = Math.max(2, se.y - nw.y);
+  
+  ctx.fillStyle = 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', 0.65)';
+  ctx.fillRect(nw.x, nw.y, w, h);
+}
+},
+      
+ 
+_nearestPaletteColor: function(val) {
+  if (typeof val !== 'number') return null;
+  const keys = Object.keys(this.palette).map(Number).sort((a, b) => a - b);
+  let chosen = keys[0];
+  for (const k of keys) {
+    if (val >= k) chosen = k;
   }
+
+  return this.palette[chosen];
+}
 });
       
 // Product 63 (Regional NEXRAD) & 64 (CONUS NEXRAD)
@@ -626,16 +701,13 @@ document.addEventListener('change', (e) => {
     if (show) {
       if (!map.hasLayer(metarLayer)) map.addLayer(metarLayer);
       if (!map.hasLayer(tafLayer))   map.addLayer(tafLayer);
-      if (!map.hasLayer(pirepLayer)) map.addLayer(pirepLayer);
     } else {
       if (map.hasLayer(metarLayer)) map.removeLayer(metarLayer);
       if (map.hasLayer(tafLayer))   map.removeLayer(tafLayer);
-      if (map.hasLayer(pirepLayer)) map.removeLayer(pirepLayer);
     }
   }
 });
 
-// <--- PASTE THE NEW BLOCK RIGHT HERE --->
 const toggleWxReportsEl = document.getElementById('toggleWxReports');
 if (toggleWxReportsEl) {
   toggleWxReportsEl.addEventListener('change', () => {
@@ -708,7 +780,7 @@ function decodePirepSummary(raw) {
     altStr = `${ft.toLocaleString()} ft (${altStr.toUpperCase()})`;
   }
 
-   const rows = [];
+  const rows = [];
   rows.push(['PIREP Type', isUrgent ? '<span style="color:#ff5555;font-weight:bold;">Urgent (UUA)</span>' : typeLabel]);
   if (repStn)    rows.push(['Station', repStn]);
   if (fields.OV) rows.push(['Location', fields.OV]);
@@ -723,14 +795,15 @@ function decodePirepSummary(raw) {
   if (fields.IC) rows.push(['Icing', `<span style="color:#58a6ff;">${fields.IC}</span>`]);
   if (fields.RM) rows.push(['Remarks', fields.RM]);
 
-   const gridHtml = rows.map(([label, val]) => `
-    <div style="display:flex; gap:8px; margin-bottom:2px;">
-      <span style="color:#8b949e; min-width:105px;">${label}:</span>
-      <span style="color:#e6edf3;">${val}</span>
+  const gridHtml = rows.map(([label, val]) => `
+  
+  <div style="display:flex; gap:8px; margin-bottom:2px;">
+    <span style="color:#8b949e; min-width:105px;">${label}:</span>
+    <span style="color:#e6edf3;">${val}</span>
     </div>
-  `).join('');
-
-  return `
+    `).join('');
+    return `
+  
     <div style="font-size:11px; color:#8b949e; margin-bottom:6px; white-space:pre-wrap; word-break:break-word;">${txt}</div>
     <div style="font-size:11.5px; line-height:1.45;">${gridHtml}</div>
   `;
@@ -758,8 +831,8 @@ function decodeMetarSummary(station, raw) {
       } else {
         visMiles = parseFloat(t);
       }
-
-     } else if (/^(FEW|SCT|BKN|OVC|VV)\d{3}/.test(t)) {
+     
+    } else if (/^(FEW|SCT|BKN|OVC|VV)\d{3}/.test(t)) {
       const layer = t.slice(0, 3);
       const altFt = parseInt(t.slice(3, 6), 10) * 100;
       clouds.push(`${layer} ${altFt.toLocaleString()} ft`);
@@ -783,10 +856,10 @@ function decodeMetarSummary(station, raw) {
  let cat = 'VFR', catColor = '#2ecc71';
   
  if (lowestCeiling < 500 || visMiles < 1) { cat = 'LIFR'; catColor = '#e056fd'; }
-  else if (lowestCeiling < 1000 || visMiles < 3) { cat = 'IFR'; catColor = '#ff5252'; }
-  else if (lowestCeiling <= 3000 || visMiles <= 5) { cat = 'MVFR'; catColor = '#3498db'; }
+ else if (lowestCeiling < 1000 || visMiles < 3) { cat = 'IFR'; catColor = '#ff5252'; }
+ else if (lowestCeiling <= 3000 || visMiles <= 5) { cat = 'MVFR'; catColor = '#3498db'; }
 
-  return { station, time, wind, vis, sky, tempDew, altim, cat, catColor, raw };
+ return { station, time, wind, vis, sky, tempDew, altim, cat, catColor, raw };
 }
 
 function decodeTafSummary(rawTaf) {
@@ -863,7 +936,8 @@ function decodeTafSummary(rawTaf) {
         wx.push(wxNames[t]);
       }
     }
-  let cat = 'VFR', catColor = '#2ecc71';
+  
+    let cat = 'VFR', catColor = '#2ecc71';
     if (lowestCeiling < 500 || visMiles < 1) {
       cat = 'LIFR'; catColor = '#e056fd';
     } else if (lowestCeiling < 1000 || visMiles < 3) {
@@ -874,12 +948,12 @@ function decodeTafSummary(rawTaf) {
 
     const badge = `<span style="background:${catColor}; color:#000; font-weight:bold; padding:0 4px; border-radius:3px; font-size:10px; margin-right:4px;">${cat}</span>`;
     const details = [wind, vis, ...wx, clouds.length ? clouds.join(', ') : '']
-      .filter(Boolean)
-      .join(' &bull; ');
-
+    .filter(Boolean)
+    .join(' &bull; ');
+  
     return `<div style="margin-bottom:4px;">${badge}<strong style="color:#38bdf8;">${label || 'Forecast'}:</strong> ${details || seg}</div>`;
   });
-
+  
   return lines.join('');
 }
 
@@ -917,7 +991,7 @@ function renderMetarBox() {
      return;
   }
 
- // Show persistent station label on the map for the active selection
+  // Show persistent station label on the map for the active selection
   const activeStn = (selectedStation || (selectedReport && selectedReport.station) || '').trim();
   const activeCoords = (selectedReport && selectedReport.lat && selectedReport.lon && selectedReport.lat !== 0)
     ? [selectedReport.lat, selectedReport.lon]
@@ -926,8 +1000,8 @@ function renderMetarBox() {
 
   // Reopen the panel whenever a station pin or NOTAM is clicked
   if (panel) panel.style.setProperty('display', 'block', 'important');
-
- // Render decoded PIREP directly without showing a "No METAR received yet" warning
+ 
+  // Render decoded PIREP directly without showing a "No METAR received yet" warning
   if (selectedReport && selectedReport.type === 'PIREP') {
     box.innerHTML = `
       <div>
@@ -940,7 +1014,7 @@ function renderMetarBox() {
     return;
   }
 
- const stn = (selectedStation || (selectedReport && selectedReport.station) || '').trim();
+  const stn = (selectedStation || (selectedReport && selectedReport.station) || '').trim();
   const m = latestDecodedMetars.find(item => item.station === stn);
   let html = '';
 
@@ -975,7 +1049,7 @@ function renderMetarBox() {
         </div>
       </div>
     `;
- } else if (m && m.tafHtml) {
+  } else if (m && m.tafHtml) {
     html += `
       <div style="border-top:1px solid #30363d; padding-top:6px; margin-top:6px;">
         <strong style="color:#58a6ff;">${m.station} - Decoded TAF</strong>
@@ -1025,7 +1099,8 @@ function mergeNotamGeoJson(incomingFeatures) {
         feat.properties.vertices = prevVerts;
       }
     }
- cachedNotamFeatures[key] = feat;
+ 
+    cachedNotamFeatures[key] = feat;
     updated = true;
   });
 
@@ -1080,7 +1155,7 @@ async function pollFisbReports() {
     const data = await res.json();
 
     // 1. Merge incoming METAR, SPECI, TAF, PIREP, and Text-NOTAM reports into persistent cache
-(data.reports || []).forEach(r => {
+    (data.reports || []).forEach(r => {
       const stn = (r.station || '').trim();
       if (!stn || !r.type) return;
 
@@ -1096,12 +1171,12 @@ async function pollFisbReports() {
         key = `PIREP_${cleanStn}_${tmTag}`;
       }
 
-  const prev = cachedReportsByKey[key] || {};
+      const prev = cachedReportsByKey[key] || {};
       const parsedCoords = (normType === 'PIREP' && typeof extractPirepCoords === 'function')
         ? extractPirepCoords(r.raw)
         : null;
 
-       const resolvedLat = (r.lat && r.lat !== 0)
+      const resolvedLat = (r.lat && r.lat !== 0)
         ? r.lat
         : (airportCoords[cleanStn]?.[0] || parsedCoords?.[0] || prev.lat || 0);
       const resolvedLon = (r.lon && r.lon !== 0)
@@ -1116,29 +1191,51 @@ async function pollFisbReports() {
         lon: resolvedLon
       };
     });
- try {
+
+    try {
       localStorage.setItem('fisb_wx_cache', JSON.stringify(cachedReportsByKey));
     } catch (e) {}
 
     const allReports = Object.values(cachedReportsByKey);
- if (metarSelectEl) {
+
+    if (metarSelectEl) {
       const prevStn = metarSelectEl.value;
-      const stations = [...new Set(
+      const wxStations = [...new Set(
         allReports
           .filter(r => r.type === 'METAR' || r.type === 'SPECI' || r.type === 'TAF')
           .map(r => r.station)
           .filter(Boolean)
       )].sort();
-
+ 
       metarSelectEl.innerHTML = '<option value="all">All Stations</option>' +
-        stations.map(s => `<option value="${s}">${s}</option>`).join('');
-      if (stations.includes(prevStn)) metarSelectEl.value = prevStn;
+      wxStations.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      if (wxStations.includes(prevStn)) metarSelectEl.value = prevStn;
     }
 
+    if (pirepSelectEl) {
+      const prevKey = pirepSelectEl.value;
+      const pirepEntries = Object.entries(cachedReportsByKey)
+        .filter(([, r]) => r && r.type === 'PIREP' && r.station)
+        .sort((a, b) => String(a[1].station).localeCompare(String(b[1].station)));
+
+      pirepSelectEl.innerHTML = '<option value="all">All PIREPs</option>' +
+        pirepEntries.map(([cacheKey, r]) => {
+          const isUrg = /\bUUA\b/.test(String(r.raw || ''));
+          const flMatch = String(r.raw || '').match(/\/FL(\d{3})/);
+          const flTag = flMatch ? ` FL${flMatch[1]}` : '';
+          return `<option value="${cacheKey}">${r.station}${flTag}${isUrg ? ' (UUA)' : ''}</option>`;
+        }).join('');
+
+      if ([...pirepSelectEl.options].some(o => o.value === prevKey)) {
+        pirepSelectEl.value = prevKey;
+      }
+    }
+      
     Object.values(wxLayers).forEach(layer => layer.clearLayers());
     latestDecodedMetars = [];
-
-     // 2. Pre-index and decode all cached TAFs by station
+  
+    // 2. Pre-index and decode all cached TAFs by station
     const decodedTafByStation = {};
     allReports.forEach(r => {
       if (r.type === 'TAF' && r.station && r.raw) {
@@ -1146,7 +1243,7 @@ async function pollFisbReports() {
       }
     });
 
-     // 3. Draw every cached METAR, SPECI, TAF, and PIREP from allReports
+    // 3. Draw every cached METAR, SPECI, TAF, and PIREP from allReports
     allReports.forEach(r => {
       try {
         const stn = r.station;
@@ -1161,48 +1258,49 @@ async function pollFisbReports() {
           latestDecodedMetars.push(decoded);
         }
 
-    const coords = (r.lat !== 0 && r.lon !== 0)
-          ? [r.lat, r.lon]
-          : (airportCoords[cleanStn] || (r.type === 'PIREP' && typeof extractPirepCoords === 'function' ? extractPirepCoords(r.raw) : null));
+        const coords = (r.lat !== 0 && r.lon !== 0)
+        ? [r.lat, r.lon]
+        : (airportCoords[cleanStn] || (r.type === 'PIREP' && typeof extractPirepCoords === 'function' ? extractPirepCoords(r.raw) : null));
 
         const layerKey = (r.type === 'SPECI') ? 'METAR' : r.type;
         if (!coords || !wxLayers[layerKey]) return;
 
-         const style = markerStyles[layerKey] || { color: '#95a5a6', offset: [0, 0] };
+        const style = markerStyles[layerKey] || { color: '#95a5a6', offset: [0, 0] };
         const isPirep = (r.type === 'PIREP');
         const isUrgentPirep = (isPirep && /\bUUA\b/.test(String(r.raw || '')));
-      
-       
-          const fillColor = decoded
-          ? decoded.catColor
-          : (isPirep ? (isUrgentPirep ? '#ff0055' : '#ffe600') : style.color);
+
+        const fillColor = decoded
+        ? decoded.catColor
+        : (isPirep ? (isUrgentPirep ? '#ff0055' : '#ffe600') : style.color);
 
         const strokeColor = isPirep
-          ? (isUrgentPirep ? '#ffffff' : '#111827')
-          : '#111111';
- 
- const markerRadius = isPirep ? (isUrgentPirep ? 10 : 8) : 8;
+        ? (isUrgentPirep ? '#ffffff' : '#111827')
+        : '#111111';
+
+        const markerRadius = isPirep ? (isUrgentPirep ? 10 : 8) : 8;
         const markerWeight = isPirep ? (isUrgentPirep ? 3 : 2) : 1.5;
-
+ 
         const hoverLabel = decoded
-          ? `${cleanStn} (${decoded.cat})`
-          : (isPirep ? `${cleanStn} (${isUrgentPirep ? 'URGENT UUA' : 'PIREP UA'})` : `${cleanStn} (${r.type})`);
-
-  const marker = L.circleMarker([coords[0] + style.offset[0], coords[1] + style.offset[1]], {
+        ? `${cleanStn} (${decoded.cat})`
+        : (isPirep ? `${cleanStn} (${isUrgentPirep ? 'URGENT UUA' : 'PIREP UA'})` : `${cleanStn} (${r.type})`);
+   
+        const marker = L.circleMarker([coords[0] + style.offset[0], coords[1] + style.offset[1]], {
           radius: markerRadius,
           fillColor: fillColor,
           color: strokeColor,
           weight: markerWeight,
           fillOpacity: 0.95
         })
+
         .bindTooltip(hoverLabel, {
           permanent: false,
           direction: 'top',
           offset: [0, -6]
         })
+        
         .addTo(wxLayers[layerKey]);
 
-  if (isUrgentPirep) {
+        if (isUrgentPirep) {
           marker.bringToFront();
         }
 
@@ -1212,11 +1310,13 @@ async function pollFisbReports() {
           renderMetarBox();
         });
       } catch (itemErr) {
+     
         console.warn('Skipping malformed report:', r, itemErr);
       }
     });
 
     renderMetarBox();
+
   } catch (e) {
     console.error('pollFisbReports error:', e);
   }
@@ -1398,7 +1498,7 @@ function filterCloudsByAlt(items) {
   if (!altSelectEl || altSelectEl.value === 'all') return items;
   const selAlt = parseInt(altSelectEl.value, 10);
   if (isNaN(selAlt)) return items;
- // Map raw 3-bit level (1..6) to altitude in feet if altitude_ft isn't attached to the bin
+  // Map raw 3-bit level (1..6) to altitude in feet if altitude_ft isn't attached to the bin
   const levelToFt = { 1: 10000, 2: 15000, 3: 25000, 4: 35000, 5: 45000, 6: 50000 };
 
   return items.filter(i => {
@@ -1546,8 +1646,7 @@ function buildNotamPopup(feature) {
   const hazardHtml = showHazard
     ? `<div><strong>Hazard:</strong> ${p.hazard}</div>`
     : '';
-
-    const textHtml = p.notam_text
+  const textHtml = p.notam_text
     ? `<pre style="font-family: monospace; font-size: 12px; white-space: pre-wrap; max-width: 300px; max-height: 180px; overflow-y: auto; margin: 6px 0 0; color: #0ff; background: #111; padding: 6px; border: 1px solid #333; border-radius: 3px;">${p.notam_text}</pre>`
     : `<div style="margin-top: 4px; color: #888; font-style: italic;">Awaiting Format 2 text...</div>`;
  return `
@@ -1633,10 +1732,12 @@ function getNotamStyle(feature) {
 function renderAll() {
 //  const mode = renderModeEl.value;
   const mode = 'raw'; 
-const activeNexrad = [
+
+  const activeNexrad = [
     ...(toggle63El.checked ? buckets[63] : []),
     ...(toggle64El.checked ? buckets[64] : [])
   ];
+
   const activeIcing  = toggleIcingEl.checked  ? filterByAlt([...buckets[70], ...buckets[71]]) : [];
   const activeTurb   = toggleTurbEl.checked   ? filterByAlt([...buckets[90], ...buckets[91]]) : [];
   const activeClouds = toggleCloudsEl.checked ? filterCloudsByAlt(buckets[84]) : [];
@@ -1663,7 +1764,7 @@ const activeNexrad = [
     }).bindPopup('Strikes: ' + count).addTo(lightningLayer);
   }
 
- // 1. Merge incoming features into persistent NOTAM cache so none vanish until updated
+  // 1. Merge incoming features into persistent NOTAM cache so none vanish until updated
   const rawNotamList = mergeNotamGeoJson(
     (buckets.notam && Array.isArray(buckets.notam.features)) ? buckets.notam.features : []
   );
@@ -1806,6 +1907,7 @@ const activeNexrad = [
     opt.textContent = 'SUA ' + title + ' [' + st.status + ']';
     suaSelectEl.appendChild(opt);
   }
+
   suaSelectEl.value = [...suaSelectEl.options].some(o => o.value === prevSuaVal) ? prevSuaVal : 'all';
 
   const selNotam   = notamSelectEl.value;
@@ -1876,8 +1978,8 @@ const activeNexrad = [
           fillOpacity: hasText ? 0.95 : 0.45
         });
       },
-
-     style: function(feature) {
+  
+      style: function(feature) {
         const p = feature.properties || {};
         const cat = p.category;
         if (cat === 'GAIRMET') return getGairmetStyle(feature);
@@ -1894,7 +1996,7 @@ const activeNexrad = [
         return baseStyle;
       },
 
- onEachFeature: function(feature, layer) {
+      onEachFeature: function(feature, layer) {
         const p = feature.properties || {};
         const cat = p.category || 'NOTAM';
         if (cat === 'GAIRMET') {
@@ -1907,122 +2009,123 @@ const activeNexrad = [
         const stnTitle = hasFac
           ? (p.station_name ? p.facility + ' - ' + p.station_name : p.facility)
           : (p.report_id ? `NOTAM #${p.report_id}` : '');
-      
-     if (stnTitle) {
-          layer.bindTooltip(stnTitle, {
-            permanent: false,
-            direction: 'top',
-            offset: [0, -6],
-            className: hasText ? 'notam-has-text' : ''
+    
+          if (stnTitle) {
+            layer.bindTooltip(stnTitle, {
+              permanent: false,
+              direction: 'top',
+              offset: [0, -6],
+              className: hasText ? 'notam-has-text' : ''
+            });
+          }
+        
+          layer.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            selectedStation = p.facility || 'NOTAM';
+            selectedReport = {
+              type: cat,
+              station: p.station_name ? `${p.facility} - ${p.station_name}` : (p.facility || `Report #${p.report_id || ''}`),
+              raw: p.notam_text || `Report ID: ${p.report_id || 'N/A'}\nAltitude: ${p.altitude || p.alt_desc || 'N/A'}\nEffective: ${p.effective || p.valid || 'N/A'}`
+            };
+       
+            renderMetarBox();
           });
         }
-
-        layer.on('click', (e) => {
-          L.DomEvent.stopPropagation(e);
-          selectedStation = p.facility || 'NOTAM';
-          selectedReport = {
-            type: cat,
-            station: p.station_name ? `${p.facility} - ${p.station_name}` : (p.facility || `Report #${p.report_id || ''}`),
-            raw: p.notam_text || `Report ID: ${p.report_id || 'N/A'}\nAltitude: ${p.altitude || p.alt_desc || 'N/A'}\nEffective: ${p.effective || p.valid || 'N/A'}`
-          };
-          renderMetarBox();
+      }).addTo(notamLayer);
+ 
+      if (openPopupKey && activeMapPopup) {
+        geoLayer.eachLayer(function(layer) {
+          if (layer._featureKey === openPopupKey && layer._popupHtml) {
+            activeMapPopup.setContent(layer._popupHtml);
+          }
         });
       }
- }).addTo(notamLayer);
 
- if (openPopupKey && activeMapPopup) {
-    geoLayer.eachLayer(function(layer) {
-      if (layer._featureKey === openPopupKey && layer._popupHtml) {
-        activeMapPopup.setContent(layer._popupHtml);
-      }
-    });
-  }
-
-  isRefreshingNotams = false;
-                  
-  if ((selNotam !== 'all' || selSigmet !== 'all' || selGairmet !== 'all') && geoLayer.getBounds().isValid() && window._zoomToNotam) {
-    map.fitBounds(geoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
-    window._zoomToNotam = false;
-  }
-}
-                
-// 5. Render Active SUA Layer (controlled independently by toggleSuaEl)
-suaLayer.clearLayers();
+      isRefreshingNotams = false;
   
-if (toggleSuaEl.checked && activeSuaFeatures.length > 0 && (!hasSpecificFilter || selSua !== 'all')) {
-  const filteredSuas = (selSua !== 'all')
-  ? activeSuaFeatures.filter(f => f._suaSelectKey === selSua)
-  : activeSuaFeatures;
-  
-  const suaGeoLayer = L.geoJSON({ type: 'FeatureCollection', features: filteredSuas }, {
-    style: function(feature) {
-      const cat = String(feature._liveStatus.category || '').toUpperCase();
-      const color = (cat === 'P' || cat === 'R') ? '#ff2288' : '#aa44ff';
-      return {
-        color: color,
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 0.22
-      };
-    },
-   
-    onEachFeature: function(feature, layer) {
-      const p = feature.properties || {};
-      const st = feature._liveStatus;
-      const title = (p.IDENT ? p.IDENT + ' - ' : '') + (p.NAME || st.designator || 'SUA');
-      layer.bindPopup(
-        '<div style="font-family: sans-serif; font-size: 13px; line-height: 1.4; min-width: 200px;">' +
-        '<div style="font-weight: bold; font-size: 14px; border-bottom: 1px solid #555; padding-bottom: 4px; margin-bottom: 6px; color: #aa44ff;">' +
-        'SUA ' + title + '</div>' +
-        '<div><strong>Status:</strong> ' + st.status + '</div>' +
-        '<div><strong>Altitude:</strong> ' + (st.altitude || 'N/A') + '</div>' +
-        '<div><strong>Effective:</strong> ' + (st.effective || 'N/A') + '</div>' +          '</div>'
-        );
+      if ((selNotam !== 'all' || selSigmet !== 'all' || selGairmet !== 'all') && geoLayer.getBounds().isValid() && window._zoomToNotam) {
+        map.fitBounds(geoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
+        window._zoomToNotam = false;
       }
-    }).addTo(suaLayer);
-
-    if (selSua !== 'all' && suaGeoLayer.getBounds().isValid() && window._zoomToNotam) {
-      map.fitBounds(suaGeoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
-      window._zoomToNotam = false;
     }
-  }
+
+    // 5. Render Active SUA Layer (controlled independently by toggleSuaEl)
+    suaLayer.clearLayers();
+
+    if (toggleSuaEl.checked && activeSuaFeatures.length > 0 && (!hasSpecificFilter || selSua !== 'all')) {
+      const filteredSuas = (selSua !== 'all')
+      ? activeSuaFeatures.filter(f => f._suaSelectKey === selSua)
+      : activeSuaFeatures;
   
-  // 6. Update Status Bar & Legends
-  if (typeof productCounts !== 'undefined') {
-    productCounts.p63_64   = activeNexrad.length;
-    productCounts.p70_71   = activeIcing.length;
-    productCounts.p84      = activeClouds.length;
-    productCounts.p90_91   = activeTurb.length;
-    productCounts.p101_103 = activeLtng.length;
-    productCounts.p8_13    = notamFeatures.length + sigmetFeatures.length + airmetFeatures.length + activeSuaFeatures.length;
-    if (typeof syncLegends === 'function') syncLegends();
-  }
+      const suaGeoLayer = L.geoJSON({ type: 'FeatureCollection', features: filteredSuas }, {
+        style: function(feature) {
+          const cat = String(feature._liveStatus.category || '').toUpperCase();
+          const color = (cat === 'P' || cat === 'R') ? '#ff2288' : '#aa44ff';
+          return {
+            color: color,
+            weight: 2,
+            fillColor: color,
+            fillOpacity: 0.22
+          };
+        },
+   
+        onEachFeature: function(feature, layer) {
+          const p = feature.properties || {};
+          const st = feature._liveStatus;
+          const title = (p.IDENT ? p.IDENT + ' - ' : '') + (p.NAME || st.designator || 'SUA');
+  
+          layer.bindPopup(
+          '<div style="font-family: sans-serif; font-size: 13px; line-height: 1.4; min-width: 200px;">' +
+            '<div style="font-weight: bold; font-size: 14px; border-bottom: 1px solid #555; padding-bottom: 4px; margin-bottom: 6px; color: #aa44ff;">' +
+              'SUA ' + title + '</div>' +
+              '<div><strong>Status:</strong> ' + st.status + '</div>' +
+              '<div><strong>Altitude:</strong> ' + (st.altitude || 'N/A') + '</div>' +
+              '<div><strong>Effective:</strong> ' + (st.effective || 'N/A') + '</div>' +          '</div>'
+            );
+          }
+        }).addTo(suaLayer);
+  
+        if (selSua !== 'all' && suaGeoLayer.getBounds().isValid() && window._zoomToNotam) {
+          map.fitBounds(suaGeoLayer.getBounds(), { padding: L.point(40, 40), maxZoom: 11 });
+          window._zoomToNotam = false;
+        }
+      }
+  
+      // 6. Update Status Bar & Legends
+      if (typeof productCounts !== 'undefined') {
+        productCounts.p63_64   = activeNexrad.length;
+        productCounts.p70_71   = activeIcing.length;
+        productCounts.p84      = activeClouds.length;
+        productCounts.p90_91   = activeTurb.length;
+        productCounts.p101_103 = activeLtng.length;
+        productCounts.p8_13    = notamFeatures.length + sigmetFeatures.length + airmetFeatures.length + activeSuaFeatures.length;
+  
+        if (typeof syncLegends === 'function') syncLegends();
+      }
 
-  const polyTotal = notamFeatures.length + sigmetFeatures.length + airmetFeatures.length + activeSuaFeatures.length;
-  statusEl.style.color = '#6f6';
-  statusEl.textContent =
-    `Live FIS-B | NEXRAD: ${activeNexrad.length} | Icing: ${activeIcing.length} | Turb: ${activeTurb.length} | ` +
-    `NOTAM: ${notamFeatures.length} | SIGMET: ${sigmetFeatures.length} | G-AIRMET: ${airmetFeatures.length} | ` +
-    `SUA: ${activeSuaFeatures.length} (${polyTotal} polygons) | Updated ${new Date().toLocaleTimeString()}`;
-}
+      const polyTotal = notamFeatures.length + sigmetFeatures.length + airmetFeatures.length + activeSuaFeatures.length;
+      statusEl.style.color = '#6f6';
+      statusEl.textContent =
+      `Live FIS-B | NEXRAD: ${activeNexrad.length} | Icing: ${activeIcing.length} | Turb: ${activeTurb.length} | ` +
+      `NOTAM: ${notamFeatures.length} | SIGMET: ${sigmetFeatures.length} | G-AIRMET: ${airmetFeatures.length} | ` +
+      `SUA: ${activeSuaFeatures.length} (${polyTotal} polygons) | Updated ${new Date().toLocaleTimeString()}`;
+    }
 
-notamSelectEl.addEventListener('change', function() {
-  window._zoomToNotam = true;
-  renderAll();
-});
+    notamSelectEl.addEventListener('change', function() {
+      window._zoomToNotam = true;
+      renderAll();
+    });
 
-//[toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl, renderModeEl]
+    [toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl]
 
-[toggle63El, toggle64El, toggleIcingEl, toggleTurbEl, toggleCloudsEl, toggleLightningEl, toggleNotamEl, altSelectEl]
+    .forEach(el => el.addEventListener('change', renderAll));
+    syncLegends();
+    fetchSuaStatus().then(fetchFisbData);
 
-.forEach(el => el.addEventListener('change', renderAll));
-
-  syncLegends();
-  fetchSuaStatus().then(fetchFisbData);
-  setInterval(async () => {
-    await fetchSuaStatus();
-    fetchFisbData();
-}, 5000);
+    setInterval(async () => {
+      await fetchSuaStatus();
+      fetchFisbData();
+    }, 5000);
 
 </script>
 </body>

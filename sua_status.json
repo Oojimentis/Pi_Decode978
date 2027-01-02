@@ -1,5 +1,0 @@
-{
-  "P51": {"designator": "P51", "category": "P", "status": "W", "altitude": "Surface to 2500 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "P73": {"designator": "P73", "category": "P", "status": "W", "altitude": "Surface to 1500 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"},
-  "P49": {"designator": "P49", "category": "P", "status": "W", "altitude": "Surface to 2000 ft MSL", "effective": "2027-01-01 00:00Z to 2027-12-31 23:59Z"}
-}
