@@ -152,6 +152,18 @@
       padding-top: 0;
       padding-left: 10px;
     }
+.selected-station-label {
+  background: rgba(15, 23, 42, 0.95) !important;
+  color: #38bdf8 !important;
+  border: 1.5px solid #38bdf8 !important;
+  border-radius: 4px !important;
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+}
+.selected-station-label::before {
+  border-top-color: #38bdf8 !important;
+}
 
     .swatch {
       display: inline-block;
@@ -209,7 +221,8 @@
         <label><input type="checkbox" id="toggleTurb"> Turb</label>
         <label><input type="checkbox" id="toggleClouds"> Clouds</label>
         <label><input type="checkbox" id="toggleLightning"> Ltng</label>
-        <label><input type="checkbox" id="toggleMetar" checked> METAR/TAF</label>
+<label><input type="checkbox" id="toggleMetar" checked> METAR/TAF: <select id="metarSelect"><option value="all">All Stations</option></select></label>
+
         <label><input type="checkbox" id="toggleNotam" checked> NOTAM: <select id="notamSelect"><option value="all">All NOTAMs</option></select></label>
         <label><input type="checkbox" id="toggleSigmet" checked> SIGMET: <select id="sigmetSelect"><option value="all">All SIGMETs</option></select></label>
         <label><input type="checkbox" id="toggleGairmet" checked> G-AIRMET: <select id="gairmetSelect"><option value="all">All G-AIRMETs</option></select></label>
@@ -372,7 +385,25 @@ if (toggleHudBtn && hudBodyEl) {
             polygonPairs.forEach(other => {
               if (other.select && other.select !== select) other.select.value = 'all';
             });
+          
+ // Find the matching cached NOTAM/SIGMET/G-AIRMET/SUA feature and display it in #weatherPanel
+            const allVec = mergeNotamGeoJson(
+              (buckets.notam && Array.isArray(buckets.notam.features)) ? buckets.notam.features : []
+            );
+            const matchedFeat = allVec.find(f => f._selectKey === select.value);
+            if (matchedFeat) {
+              const p = matchedFeat.properties || {};
+              const cat = p.category || 'NOTAM';
+              selectedStation = p.facility || cat;
+              selectedReport = {
+                type: cat,
+                station: p.station_name ? `${p.facility} - ${p.station_name}` : (p.facility || `Report #${p.report_id || ''}`),
+                raw: p.notam_text || `Report ID: ${p.report_id || 'N/A'}\nHazard: ${p.hazard || 'N/A'}\nAltitude: ${p.altitude || p.alt_desc || (p.altitude_ft ? `${p.alt_base_ft || 0} - ${p.altitude_ft} ft` : 'N/A')}\nValid: ${p.effective || p.valid || 'N/A'}`
+              };
+              if (typeof renderMetarBox === 'function') renderMetarBox();
+            }
           }
+
           window._zoomToNotam = true;
           syncLegends();
           if (typeof renderAll === 'function') renderAll();
@@ -383,6 +414,20 @@ if (toggleHudBtn && hudBodyEl) {
  if (altSelectEl) {
       altSelectEl.addEventListener('change', () => {
         if (typeof renderAll === 'function') renderAll();
+      });
+    }
+const metarSelectEl = document.getElementById('metarSelect');
+    if (metarSelectEl) {
+      metarSelectEl.addEventListener('change', () => {
+        if (metarSelectEl.value === 'all') return;
+        const stn = metarSelectEl.value;
+        const rep = cachedReportsByKey[`METAR_${stn}`] || cachedReportsByKey[`TAF_${stn}`] || { type: 'METAR', station: stn, raw: '' };
+        selectedStation = stn;
+        selectedReport = rep;
+        renderMetarBox();
+
+        const coords = (rep.lat && rep.lat !== 0) ? [rep.lat, rep.lon] : airportCoords[stn];
+        if (coords) map.setView(coords, Math.max(map.getZoom(), 9));
       });
     }
 
@@ -841,6 +886,25 @@ function decodeTafSummary(rawTaf) {
 let latestDecodedMetars = [];
 let selectedStation = null;
 let selectedReport = null;
+let selectedStationBadge = null;
+
+function updateSelectedStationLabel(stn, coords) {
+  if (selectedStationBadge) {
+    map.removeLayer(selectedStationBadge);
+    selectedStationBadge = null;
+  }
+  if (!stn || !coords || !coords[0] || !coords[1]) return;
+
+  selectedStationBadge = L.tooltip({
+    permanent: true,
+    direction: 'top',
+    offset: [0, -10],
+    className: 'selected-station-label'
+  })
+  .setLatLng(coords)
+  .setContent(`<strong>${stn}</strong>`)
+  .addTo(map);
+}
 
 function renderMetarBox() {
   const box = document.getElementById('metarContent');
@@ -848,9 +912,17 @@ function renderMetarBox() {
   if (!box) return;
 
   if (!selectedStation && !selectedReport) {
+    updateSelectedStationLabel(null, null);
     box.innerHTML = '<span style="color:#8b949e;">Click any station pin on the map to view decoded weather.</span>';
-    return;
+     return;
   }
+
+ // Show persistent station label on the map for the active selection
+  const activeStn = (selectedStation || (selectedReport && selectedReport.station) || '').trim();
+  const activeCoords = (selectedReport && selectedReport.lat && selectedReport.lon && selectedReport.lat !== 0)
+    ? [selectedReport.lat, selectedReport.lon]
+    : (airportCoords[activeStn] || (selectedReport && selectedReport.type === 'PIREP' && typeof extractPirepCoords === 'function' ? extractPirepCoords(selectedReport.raw) : null));
+  updateSelectedStationLabel(activeStn, activeCoords);
 
   // Reopen the panel whenever a station pin or NOTAM is clicked
   if (panel) panel.style.setProperty('display', 'block', 'important');
@@ -1049,6 +1121,19 @@ async function pollFisbReports() {
     } catch (e) {}
 
     const allReports = Object.values(cachedReportsByKey);
+ if (metarSelectEl) {
+      const prevStn = metarSelectEl.value;
+      const stations = [...new Set(
+        allReports
+          .filter(r => r.type === 'METAR' || r.type === 'SPECI' || r.type === 'TAF')
+          .map(r => r.station)
+          .filter(Boolean)
+      )].sort();
+
+      metarSelectEl.innerHTML = '<option value="all">All Stations</option>' +
+        stations.map(s => `<option value="${s}">${s}</option>`).join('');
+      if (stations.includes(prevStn)) metarSelectEl.value = prevStn;
+    }
 
     Object.values(wxLayers).forEach(layer => layer.clearLayers());
     latestDecodedMetars = [];
